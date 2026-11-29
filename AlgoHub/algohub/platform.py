@@ -10,6 +10,9 @@ from .core.artifacts import ArtifactStore
 from .core.events import TaskEventBus
 from .core.executor import Executor
 from .core.registry import DiscoveryReport, Registry, discover
+from .core.sandbox.runner import (Sandbox, make_cli_runner,
+                                  make_code_runner, make_skill_runner)
+from .core.skills.loader import SkillIndex
 from .core.store import Store
 
 
@@ -26,11 +29,23 @@ class Platform:
         self.events = TaskEventBus()
         self.executor = Executor(self.store, self.artifacts, self.registry,
                                  self.events, gpu_limit=cfg.gpu_limit)
-        # 技能系统 / 沙箱 (批次5 装配后注入 executor 钩子)
-        self.skills = None
+
+        # T2 技能系统: 目录加载, 失败仅记录
+        self.skills = SkillIndex()
+        if cfg.skills_dirs:
+            self.skills.load_dirs(cfg.skills_dirs)
+
+        # T3 沙箱 + 执行器钩子注入 (skill/code/cli 三类步骤)
+        self.sandbox = Sandbox(data / "sandbox", cfg.sandbox,
+                               self.artifacts)
+        self.executor.skill_runner = make_skill_runner(self.skills,
+                                                       self.sandbox)
+        self.executor.code_runner = make_code_runner(self.sandbox)
+        self.executor.cli_runner = make_cli_runner(self.sandbox)
+
         self.discovery: DiscoveryReport | None = None
         # Agent: 规则路由为基线, LLM 运行时可替换 (批次6)
-        self.agent = RuleAgent(self.registry)
+        self.agent = RuleAgent(self.registry, skills=self.skills)
 
     def load_adapters(self) -> DiscoveryReport:
         self.discovery = discover(self.registry, self.cfg.adapters,

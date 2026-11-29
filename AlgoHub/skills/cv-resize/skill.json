@@ -1,0 +1,23 @@
+{
+  "id": "cv.resize",
+  "name": "图像缩放",
+  "version": "1.0.0",
+  "description": "按宽高缩放图片，可保持纵横比。",
+  "triggers": ["缩放", " resize", "改尺寸", "调整大小", "缩小图片", "放大图片"],
+  "category": "cv/geometry",
+  "entry": "scripts/run.py",
+  "inputs": ["image"],
+  "params_schema": {
+    "type": "object",
+    "required": ["image"],
+    "properties": {
+      "image": {"type": "string", "description": "输入图片工件 id"},
+      "width": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "目标宽 px (keep_aspect 时可与 height 二选一)"},
+      "height": {"type": "integer", "minimum": 1, "maximum": 10000, "description": "目标高 px"},
+      "keep_aspect": {"type": "boolean", "default": true, "description": "保持纵横比"}
+    }
+  },
+  "runtime": {"packages": ["Pillow"], "device": "cpu", "typical_seconds": [1, 20]},
+  "permission": "auto",
+  "origin": "builtin"
+}

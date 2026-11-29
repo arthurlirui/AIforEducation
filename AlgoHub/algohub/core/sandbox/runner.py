@@ -1,0 +1,230 @@
+"""runner — 受控子进程沙箱 + skill/code/cli 三类步骤的执行器钩子.
+
+沙箱契约 (工作目录内):
+    params.json   已校验参数 (工件 id 参数已替换为 in/<name>.<ext> 相对路径)
+    in/           输入工件按 manifest.inputs 物化
+    out/          脚本写产物, 平台执行后逐文件入库
+隔离: 独立临时工作目录 / -I 隔离模式 / 超时 / 输出截断 / 环境变量裁剪(剥离凭据).
+"""
+
+from __future__ import annotations
+
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+from ...config import SandboxConfig
+from ..artifacts import ArtifactStore
+from ..plan import PlanStep
+from ..registry import RunContext
+from ..skills.loader import SkillIndex
+from .ast_check import check_code
+
+#: cli 步白名单 (可执行文件名 → shutil.which 解析)
+CLI_WHITELIST = ("ffmpeg", "magick", "soffice", "git")
+
+_SECRET_MARKERS = ("key", "secret", "token", "password", "credential")
+
+_EXT_BY_MEDIA = {"image/png": ".png", "image/jpeg": ".jpg",
+                 "image/webp": ".webp", "image/gif": ".gif",
+                 "image/bmp": ".bmp"}
+
+_EXT_TO_MEDIA = {
+    ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
+    ".webp": "image/webp", ".bmp": "image/bmp", ".gif": "image/gif",
+    ".json": "application/json", ".txt": "text/plain", ".csv": "text/csv",
+    ".yaml": "application/yaml", ".mp4": "video/mp4",
+}
+
+
+class SandboxError(RuntimeError):
+    pass
+
+
+def _stripped_env() -> dict[str, str]:
+    """剥离疑似凭据的环境变量 (Windows 下保留系统必需键)."""
+    env = {}
+    for k, v in os.environ.items():
+        if any(m in k.lower() for m in _SECRET_MARKERS):
+            continue
+        env[k] = v
+    return env
+
+
+class Sandbox:
+    """T3 沙箱执行器; run_script/run_source 返回步骤输出契约 dict."""
+
+    def __init__(self, work_root: Path, cfg: SandboxConfig,
+                 artifacts: ArtifactStore):
+        self.work_root = Path(work_root)
+        self.work_root.mkdir(parents=True, exist_ok=True)
+        self.cfg = cfg
+        self.artifacts = artifacts
+
+    # ------------------------------------------------------------- 核心
+    def run_script(self, script: Path, params: dict,
+                   input_names: list[str] | None = None,
+                   task_id: str | None = None,
+                   log=None) -> dict:
+        """执行技能脚本: 物化输入 → 子进程 → 收集 out/ 产物."""
+        input_names = input_names or []
+        workdir = Path(tempfile.mkdtemp(prefix="job_", dir=self.work_root))
+        try:
+            (workdir / "in").mkdir()
+            (workdir / "out").mkdir()
+            run_params = dict(params)
+            for name in input_names:
+                sha = params.get(name)
+                if not isinstance(sha, str) or not self.artifacts.exists(sha):
+                    raise SandboxError(f"输入参数 {name} 不是有效工件 id")
+                info = self.artifacts.get(sha)
+                ext = _EXT_BY_MEDIA.get(info.media_type, ".bin")
+                rel = f"in/{name}{ext}"
+                (workdir / rel).write_bytes(self.artifacts.read_bytes(sha))
+                run_params[name] = rel
+            (workdir / "params.json").write_text(
+                _json(run_params), encoding="utf-8")
+
+            stdout, stderr = self._exec([sys.executable, "-I", str(script)],
+                                        cwd=workdir)
+            if log and stdout:
+                for line in stdout.splitlines()[-20:]:
+                    log(line)
+            return self._collect_outputs(workdir, task_id, stderr)
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+    def run_source(self, source: str, params: dict,
+                   task_id: str | None = None, log=None) -> dict:
+        """执行 LLM 生成代码 (先过 AST 强制检查)."""
+        errors = check_code(source)
+        if errors:
+            raise SandboxError("静态检查未通过: " + "; ".join(errors[:5]))
+        workdir = Path(tempfile.mkdtemp(prefix="code_", dir=self.work_root))
+        try:
+            (workdir / "out").mkdir()
+            (workdir / "params.json").write_text(_json(params),
+                                                 encoding="utf-8")
+            script = workdir / "_generated.py"
+            script.write_text(source, encoding="utf-8")
+            stdout, stderr = self._exec(
+                [sys.executable, "-I", str(script)], cwd=workdir)
+            if log and stdout:
+                for line in stdout.splitlines()[-20:]:
+                    log(line)
+            return self._collect_outputs(workdir, task_id, stderr)
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+    def run_cli(self, argv: list[str], params: dict,
+                task_id: str | None = None, log=None) -> dict:
+        """CLI 白名单执行; argv 中 $key 引用被物化的输入工件路径."""
+        if not argv:
+            raise SandboxError("cli 步缺少命令")
+        exe = shutil.which(argv[0]) if argv[0] in CLI_WHITELIST else None
+        if exe is None:
+            raise SandboxError(
+                f"可执行文件 {argv[0]!r} 不在白名单 {CLI_WHITELIST}")
+        workdir = Path(tempfile.mkdtemp(prefix="cli_", dir=self.work_root))
+        try:
+            (workdir / "in").mkdir()
+            (workdir / "out").mkdir()
+            real_argv = [exe]
+            for arg in argv[1:]:
+                if arg.startswith("$"):
+                    sha = params.get(arg[1:])
+                    if not isinstance(sha, str) or \
+                            not self.artifacts.exists(sha):
+                        raise SandboxError(f"cli 参数 {arg} 不是有效工件引用")
+                    info = self.artifacts.get(sha)
+                    ext = _EXT_BY_MEDIA.get(info.media_type, ".bin")
+                    rel = f"in/{arg[1:]}{ext}"
+                    (workdir / rel).write_bytes(self.artifacts.read_bytes(sha))
+                    real_argv.append(rel)
+                else:
+                    real_argv.append(arg)
+            stdout, stderr = self._exec(real_argv, cwd=workdir)
+            if log and stdout:
+                for line in stdout.splitlines()[-20:]:
+                    log(line)
+            outs = self._ingest_dir(workdir / "out", task_id)
+            if not outs:
+                outs = [self.artifacts.save_text(
+                    stdout, title="cli-stdout", task_id=task_id).id]
+            return {"result": outs[0], "outputs": outs,
+                    "data": {"outputs": outs}}
+        finally:
+            shutil.rmtree(workdir, ignore_errors=True)
+
+    # ------------------------------------------------------------- 内部
+    def _exec(self, argv: list[str], cwd: Path) -> tuple[str, str]:
+        try:
+            proc = subprocess.run(
+                argv, cwd=str(cwd), env=_stripped_env(),
+                capture_output=True, text=True, encoding="utf-8",
+                errors="replace", timeout=self.cfg.timeout_s)
+        except subprocess.TimeoutExpired:
+            raise SandboxError(f"沙箱执行超时 (>{self.cfg.timeout_s}s)")
+        limit = self.cfg.output_limit
+        return proc.stdout[:limit], proc.stderr[:limit]
+
+    def _collect_outputs(self, workdir: Path, task_id, stderr) -> dict:
+        if stderr.strip():
+            raise SandboxError(f"沙箱执行出错: {stderr.strip()[-400:]}")
+        outs = self._ingest_dir(workdir / "out", task_id)
+        if not outs:
+            raise SandboxError("脚本未在 out/ 产生任何输出文件")
+        return {"result": outs[0], "outputs": outs, "data": {"outputs": outs}}
+
+    def _ingest_dir(self, out_dir: Path, task_id) -> list[str]:
+        ids: list[str] = []
+        for f in sorted(out_dir.iterdir()):
+            if not f.is_file():
+                continue
+            media = _EXT_TO_MEDIA.get(f.suffix.lower(),
+                                      "application/octet-stream")
+            ids.append(self.artifacts.save_bytes(
+                f.read_bytes(), media, title=f.name,
+                task_id=task_id).id)
+        return ids
+
+
+def _json(obj) -> str:
+    import json
+    return json.dumps(obj, ensure_ascii=False, indent=2)
+
+
+# ---------------------------------------------------------------------------
+# 执行器钩子 (platform 装配时注入 executor)
+# ---------------------------------------------------------------------------
+
+def make_skill_runner(skills: SkillIndex, sandbox: Sandbox):
+    def skill_runner(step: PlanStep, params: dict, ctx: RunContext) -> dict:
+        skill = skills.require(step.skill or "")
+        err = skills.validate_params(skill.id, params)
+        if err:
+            raise SandboxError(f"技能参数校验失败: {err}")
+        return sandbox.run_script(
+            skill.entry_path(), params,
+            input_names=skill.manifest.inputs, task_id=ctx.task_id,
+            log=lambda line: ctx.reporter.log(line, key=step.key))
+    return skill_runner
+
+
+def make_code_runner(sandbox: Sandbox):
+    def code_runner(step: PlanStep, params: dict, ctx: RunContext) -> dict:
+        return sandbox.run_source(
+            step.source or "", params, task_id=ctx.task_id,
+            log=lambda line: ctx.reporter.log(line, key=step.key))
+    return code_runner
+
+
+def make_cli_runner(sandbox: Sandbox):
+    def cli_runner(step: PlanStep, params: dict, ctx: RunContext) -> dict:
+        return sandbox.run_cli(
+            step.cli or [], params, task_id=ctx.task_id,
+            log=lambda line: ctx.reporter.log(line, key=step.key))
+    return cli_runner

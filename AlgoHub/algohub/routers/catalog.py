@@ -13,6 +13,14 @@ async def list_algorithms(request: Request):
     return {"algorithms": plat.registry.tool_infos()}
 
 
+@router.get("/skills")
+async def list_skills(request: Request):
+    plat = request.app.state.platform
+    skills = plat.skills.list() if plat.skills else []
+    return {"skills": skills,
+            "failures": plat.skills.failures if plat.skills else {}}
+
+
 @router.get("/health")
 async def health(request: Request):
     plat = request.app.state.platform

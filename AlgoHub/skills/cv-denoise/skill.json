@@ -1,0 +1,22 @@
+{
+  "id": "cv.denoise",
+  "name": "图像去噪",
+  "version": "1.0.0",
+  "description": "中值滤波或高斯模糊去噪。界面常缺的通用图像处理操作。",
+  "triggers": ["去噪", "噪声", "降噪", "denoise", "中值滤波", "高斯滤波"],
+  "category": "cv/filter",
+  "entry": "scripts/run.py",
+  "inputs": ["image"],
+  "params_schema": {
+    "type": "object",
+    "required": ["image"],
+    "properties": {
+      "image": {"type": "string", "description": "输入图片工件 id"},
+      "method": {"type": "string", "enum": ["median", "gaussian"], "default": "median", "description": "滤波方法"},
+      "size": {"type": "integer", "minimum": 1, "maximum": 15, "default": 3, "description": "中值窗口/高斯半径"}
+    }
+  },
+  "runtime": {"packages": ["Pillow"], "device": "cpu", "typical_seconds": [1, 30]},
+  "permission": "auto",
+  "origin": "builtin"
+}

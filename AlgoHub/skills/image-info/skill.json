@@ -1,0 +1,20 @@
+{
+  "id": "image.info",
+  "name": "图像信息读取",
+  "version": "1.0.0",
+  "description": "读取图片尺寸/模式/格式等元信息，输出 JSON 工件。",
+  "triggers": ["图片信息", "图像信息", "元信息", "尺寸是多少", "image info"],
+  "category": "cv/inspect",
+  "entry": "scripts/run.py",
+  "inputs": ["image"],
+  "params_schema": {
+    "type": "object",
+    "required": ["image"],
+    "properties": {
+      "image": {"type": "string", "description": "输入图片工件 id"}
+    }
+  },
+  "runtime": {"packages": ["Pillow"], "device": "cpu", "typical_seconds": [1, 5]},
+  "permission": "auto",
+  "origin": "builtin"
+}

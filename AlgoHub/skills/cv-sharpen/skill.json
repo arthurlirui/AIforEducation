@@ -1,0 +1,22 @@
+{
+  "id": "cv.sharpen",
+  "name": "图像锐化",
+  "version": "1.0.0",
+  "description": "Unsharp Mask 锐化，增强边缘清晰度。",
+  "triggers": ["锐化", "清晰", "sharpen", "变清楚"],
+  "category": "cv/filter",
+  "entry": "scripts/run.py",
+  "inputs": ["image"],
+  "params_schema": {
+    "type": "object",
+    "required": ["image"],
+    "properties": {
+      "image": {"type": "string", "description": "输入图片工件 id"},
+      "percent": {"type": "integer", "minimum": 10, "maximum": 300, "default": 150, "description": "锐化强度 %"},
+      "radius": {"type": "integer", "minimum": 1, "maximum": 10, "default": 2, "description": "边缘半径 px"}
+    }
+  },
+  "runtime": {"packages": ["Pillow"], "device": "cpu", "typical_seconds": [1, 20]},
+  "permission": "auto",
+  "origin": "builtin"
+}
