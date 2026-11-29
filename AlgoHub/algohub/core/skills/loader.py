@@ -134,6 +134,11 @@ class SkillIndex:
                 self.failures[sub.name] = f"{type(e).__name__}: {e}"
 
     # ------------------------------------------------------------- 查询
+    def register(self, skill: Skill) -> None:
+        """运行时注册 (动态沉淀的技能不经目录加载)."""
+        with self._lock:
+            self._skills[skill.id] = skill
+
     def get(self, skill_id: str) -> Skill | None:
         return self._skills.get(skill_id)
 

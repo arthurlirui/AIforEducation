@@ -123,13 +123,14 @@ def test_sandbox_timeout(sandbox, tmp_path):
 def test_sandbox_code_source_ok_and_ast_rejected(sandbox):
     sb, arts = sandbox["sb"], sandbox["arts"]
     sha = arts.save_bytes(b"{}", "application/json", title="参数").id
+    # 新契约: 64 位十六进制工件参数被物化为 in/<key>.<ext> 相对路径
     src = ("import json\nfrom pathlib import Path\n"
            "p = json.loads(Path('params.json').read_text())\n"
-           "Path('out').mkdir(exist_ok=True)\n"
-           "(Path('out') / 'ok.txt').write_text(str(p['image'] == %r))\n"
-           % sha)
+           "(Path('out') / 'ok.txt').write_text(p['image'])\n")
     out = sb.run_source(src, {"image": sha}, task_id="t9")
-    assert arts.read_bytes(out["result"]) == b"True"
+    assert arts.read_bytes(out["result"]).decode("utf-8") \
+        .replace("\\", "/").startswith("in/image")
+    assert (sb.work_root.exists() is True)
     # 危险代码被 AST 打回
     with pytest.raises(SandboxError, match="静态检查"):
         sb.run_source("import os\nos.system('dir')", {})

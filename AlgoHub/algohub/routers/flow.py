@@ -1,0 +1,64 @@
+"""flow — Agent 流程端点: 失败重规划 / code 步沉淀为技能."""
+
+from __future__ import annotations
+
+from fastapi import APIRouter, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from algohub.core.agent.replan import build_replan
+from algohub.core.plan import validate_plan
+from algohub.core.store import new_id
+from algohub.routers.plans import _plan_view
+
+router = APIRouter(prefix="/api", tags=["flow"])
+
+
+class ReplanResult(BaseModel):
+    plan: dict
+    note: str = ""
+
+
+@router.post("/tasks/{task_id}/replan")
+async def replan_task(task_id: str, request: Request):
+    """失败任务 → 重规划草稿 (LLM 修订优先, 无 LLM 走确定性重试)."""
+    plat = request.app.state.platform
+    task = plat.store.get_task(task_id)
+    if task is None:
+        raise HTTPException(404, f"任务不存在: {task_id}")
+    if task["status"] != "failed":
+        raise HTTPException(409, f"仅失败任务可重规划 (当前 {task['status']})")
+    llm = getattr(plat.agent, "llm", None)
+    spec = build_replan(plat.store, plat.registry, plat.skills, task_id,
+                        llm_agent=plat.agent if llm is not None else None)
+    if spec is None:
+        raise HTTPException(409, "无可重试步骤或重试额度已耗尽")
+    errors = validate_plan(spec, plat.registry, plat.skills)
+    if errors:
+        raise HTTPException(422, "; ".join(errors))
+    pid = new_id("plan")
+    plat.store.save_plan(pid, "replan", spec.model_dump(), "draft",
+                         replan_of=task["plan_id"])
+    return ReplanResult(plan=_plan_view(plat, pid),
+                        note="重规划草稿已生成, 确认后可运行")
+
+
+class CrystallizeBody(BaseModel):
+    name: str | None = None
+    triggers: list[str] = Field(default_factory=list)
+    skill_id: str | None = None
+
+
+@router.post("/tasks/{task_id}/steps/{step_key}/crystallize")
+async def crystallize_step(task_id: str, step_key: str,
+                           body: CrystallizeBody, request: Request):
+    """成功的 code 步 → 沉淀为技能 (能力飞轮); 需人工确认入库."""
+    plat = request.app.state.platform
+    try:
+        skill = plat.crystallizer.from_code_step(
+            task_id, step_key, name=body.name, triggers=body.triggers,
+            skill_id=body.skill_id)
+    except (KeyError, ValueError) as e:
+        raise HTTPException(422, str(e))
+    plat.events.publish(task_id, {"type": "skill.suggested",
+                                  "skill_id": skill.id})
+    return skill.info()

@@ -42,7 +42,7 @@ def test_health_and_catalog(client):
     body = r.json()
     assert body["algorithms"] >= 4
     assert "echo" in body["adapters_loaded"]
-    assert body["agent"] == "rule"
+    assert body["agent"] == "layered"
     algos = client.get("/api/algorithms").json()["algorithms"]
     ids = [a["id"] for a in algos]
     assert "echo.run" in ids and "echo.slow" in ids

@@ -9,7 +9,7 @@ from fastapi import FastAPI
 
 from .config import AlgoHubConfig, load_config
 from .platform import Platform
-from .routers import artifacts, catalog, plans, tasks, uploads
+from .routers import artifacts, catalog, flow, plans, tasks, uploads
 
 
 def create_app(cfg: AlgoHubConfig | None = None,
@@ -28,7 +28,7 @@ def create_app(cfg: AlgoHubConfig | None = None,
     app = FastAPI(title="AlgoHub", version=__import__("algohub").__version__,
                   lifespan=lifespan)
     for r in (catalog.router, uploads.router, plans.router, tasks.router,
-              artifacts.router):
+              artifacts.router, flow.router):
         app.include_router(r)
     return app
 

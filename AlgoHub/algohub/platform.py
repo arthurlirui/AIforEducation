@@ -5,7 +5,6 @@ from __future__ import annotations
 from pathlib import Path
 
 from .config import AlgoHubConfig
-from .core.agent.router import RuleAgent
 from .core.artifacts import ArtifactStore
 from .core.events import TaskEventBus
 from .core.executor import Executor
@@ -44,8 +43,20 @@ class Platform:
         self.executor.cli_runner = make_cli_runner(self.sandbox)
 
         self.discovery: DiscoveryReport | None = None
-        # Agent: 规则路由为基线, LLM 运行时可替换 (批次6)
-        self.agent = RuleAgent(self.registry, skills=self.skills)
+        # Agent: 分层运行时 (规则→技能→LLM); LLM 可选, 初始化失败仅降级
+        llm = None
+        if cfg.llm.enabled:
+            try:
+                from .core.agent.runtime import PydanticAIRuntime
+                llm = PydanticAIRuntime(cfg.llm, self.registry, self.skills)
+            except Exception as e:  # 未安装/配置错 → 纯规则路由
+                self.agent_llm_error = str(e)
+        from .core.agent.runtime import LayeredAgent
+        from .core.skills.crystallizer import Crystallizer
+        self.agent = LayeredAgent(self.registry, skills=self.skills, llm=llm)
+        self.crystallizer = Crystallizer(self.skills,
+                                         data / "skills_crystallized",
+                                         self.store, self.artifacts)
 
     def load_adapters(self) -> DiscoveryReport:
         self.discovery = discover(self.registry, self.cfg.adapters,

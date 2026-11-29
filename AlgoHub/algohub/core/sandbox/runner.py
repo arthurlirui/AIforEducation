@@ -99,14 +99,21 @@ class Sandbox:
 
     def run_source(self, source: str, params: dict,
                    task_id: str | None = None, log=None) -> dict:
-        """执行 LLM 生成代码 (先过 AST 强制检查)."""
+        """执行 LLM 生成代码 (先过 AST 强制检查).
+
+        参数中"长得像工件 id"(64 位十六进制且已入库)的值会被物化为
+        in/<key>.<ext> 并替换为相对路径 —— 与技能脚本契约一致,
+        这也是 code 步能沉淀为技能的前提.
+        """
         errors = check_code(source)
         if errors:
             raise SandboxError("静态检查未通过: " + "; ".join(errors[:5]))
         workdir = Path(tempfile.mkdtemp(prefix="code_", dir=self.work_root))
         try:
+            (workdir / "in").mkdir()
             (workdir / "out").mkdir()
-            (workdir / "params.json").write_text(_json(params),
+            run_params = self._materialize_ref_params(params, workdir)
+            (workdir / "params.json").write_text(_json(run_params),
                                                  encoding="utf-8")
             script = workdir / "_generated.py"
             script.write_text(source, encoding="utf-8")
@@ -160,6 +167,23 @@ class Sandbox:
             shutil.rmtree(workdir, ignore_errors=True)
 
     # ------------------------------------------------------------- 内部
+    def _materialize_ref_params(self, params: dict, workdir: Path) -> dict:
+        """把参数中 64 位十六进制且已入库的值物化为 in/<key>.<ext>."""
+        out = dict(params)
+        for key, value in list(out.items()):
+            if not isinstance(value, str) or len(value) != 64:
+                continue
+            if not all(c in "0123456789abcdef" for c in value):
+                continue
+            if not self.artifacts.exists(value):
+                continue
+            info = self.artifacts.get(value)
+            ext = _EXT_BY_MEDIA.get(info.media_type, ".bin")
+            rel = f"in/{key}{ext}"
+            (workdir / rel).write_bytes(self.artifacts.read_bytes(value))
+            out[key] = rel
+        return out
+
     def _exec(self, argv: list[str], cwd: Path) -> tuple[str, str]:
         try:
             proc = subprocess.run(
