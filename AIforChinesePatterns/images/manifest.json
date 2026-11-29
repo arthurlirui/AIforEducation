@@ -7,7 +7,8 @@
     "category": "植物花卉纹",
     "meaning": "庄严、富贵、圆满",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "813408e02e62dc2597bc042c2d9d61e87466d15834cac226d702c747591e4daa"
   },
   {
     "file": "003_牡丹纹.png",
@@ -17,7 +18,8 @@
     "category": "植物花卉纹",
     "meaning": "富贵、繁荣、华美",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "688ea05afe40acb075a5d74c3f2dfccd8d09c87fce2e0806600d8fef337f82ee"
   },
   {
     "file": "005_莲瓣纹.png",
@@ -27,7 +29,8 @@
     "category": "植物花卉纹",
     "meaning": "清净、庄重、安宁",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "33f9b7618138c56b4fe586d4ee96a3d60e103ffaf383b7e4a09d60f0663d4da2"
   },
   {
     "file": "006_卷草纹.png",
@@ -37,7 +40,8 @@
     "category": "植物花卉纹",
     "meaning": "生命力、延展、装饰韵律",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "eb709d544e706e3fa9473d058432e80fc18c61ac8608079f544af0dfb3131e83"
   },
   {
     "file": "041_回纹.png",
@@ -47,7 +51,8 @@
     "category": "几何锦纹",
     "meaning": "循环往复、生生不息",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "3b520d77307f21e70dc4276455bb3803c21e0aea91ebebc1af93e072674ff078"
   },
   {
     "file": "043_云雷纹.png",
@@ -57,7 +62,8 @@
     "category": "几何锦纹",
     "meaning": "神秘、礼制、祥瑞",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "e3086cd7bdfe50fa7e062ffc760bff4a695bc9622dae5e1a7c826ad9154b8ba9"
   },
   {
     "file": "051_冰裂纹.png",
@@ -67,7 +73,8 @@
     "category": "几何锦纹",
     "meaning": "雅致、清冷、自然变化",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "2610bd1cec3af64425feb63e12105032444bff7b02418667977c8587e9e65e26"
   },
   {
     "file": "092_团寿纹.png",
@@ -77,6 +84,7 @@
     "category": "文字福寿与组合纹",
     "meaning": "圆满长寿、安康",
     "source": "Wenyang 中国传统纹样图鉴 https://github.com/dososo/chinese-traditional-patterns",
-    "license": "CC BY-NC 4.0 (非商用; 研究用途)"
+    "license": "CC BY-NC 4.0 (非商用; 研究用途)",
+    "sha256": "22cc1b5a0fda7b52366432a6000d17a06d6a74eed50aa5010dfb3cfe4d2d6010"
   }
 ]

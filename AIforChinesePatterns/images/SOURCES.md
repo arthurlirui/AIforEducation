@@ -12,3 +12,13 @@
 | 092_团寿纹.png | 团寿纹 (Round Longevity Pattern) | 文字福寿与组合纹 | 圆满长寿、安康 | [Wenyang](https://github.com/dososo/chinese-traditional-patterns) | CC BY-NC 4.0 |
 
 全部来自开源项目「中国传统纹样图鉴 Wenyàng」(100 张 1086×1448 高清卡片), 内容许可 CC BY-NC 4.0——本项目用于算法研究与论文 demo 属非商用范畴。
+
+## 获取原图
+
+原图 (8 张, 共约 20MB) 不入库。克隆 Wenyang 图鉴后按 manifest.json 的文件名复制到本目录, 并以其中的 sha256 字段校验:
+
+```bash
+git clone https://github.com/dososo/chinese-traditional-patterns /tmp/wenyang
+# 按 manifest.json 逐条复制 002/003/005/006/041/043/051/092 八张
+sha256sum images/*.png   # 对照 manifest.json
+```

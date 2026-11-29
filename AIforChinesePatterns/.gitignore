@@ -3,3 +3,6 @@ demos/output/
 
 __pycache__/
 *.pyc
+
+# Wenyang 纹样原图不入库 (CC BY-NC, 20MB 二进制); 来源与 sha256 见 images/SOURCES.md 与 images/manifest.json
+images/*.png
