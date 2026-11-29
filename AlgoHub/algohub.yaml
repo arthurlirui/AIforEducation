@@ -1,0 +1,42 @@
+# AlgoHub 配置样例 — 实际启动时按路径加载, 支持 ${ENV_VAR} 环境变量替换
+host: 127.0.0.1
+port: 8720
+
+# 数据目录: 工件库 / SQLite / 沙箱工作区
+data_dir: ./data
+
+# 启用的适配器模块名 (algohub.adapters.* 下的模块名, import 失败仅降级单项)
+adapters: [echo, dotartkit, fcp]
+
+# 技能目录 (相对 AlgoHub 根或绝对路径)
+skills_dirs: [./skills]
+
+# 兄弟项目导入路径 (适配器懒加载子项目包用)
+module_paths:
+  - ../DotArtKit
+  - ../AIforChinesePatterns/src
+
+# 单步 deterministic 工具免确认直通
+auto_approve: true
+
+# GPU 并发上限 (device=gpu 的步骤互斥)
+gpu_limit: 1
+
+# Agent 运行时 LLM (留空 enabled=false → 仅规则路由+技能匹配)
+llm:
+  enabled: false
+  base_url: ""          # OpenAI-compatible 端点, 如 GLM
+  model: ""
+  api_key_env: ALGOHUB_LLM_API_KEY
+
+# T3 动态接管沙箱
+sandbox:
+  timeout_s: 120
+  memory_mb: 2048
+  output_limit: 1000000
+
+# 宿主注册表 (观测层 probe 只读端点)
+hosts: {}
+#  artrealm3d:
+#    url: http://127.0.0.1:8721/algohub/probe
+#    token: ""

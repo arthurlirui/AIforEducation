@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "algohub"
+version = "0.2.0"
+description = "AlgoHub — Agent 驱动的通用算法中台 (AIforEducation monorepo)"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.110",
+    "pydantic>=2.6",
+    "uvicorn>=0.29",
+    "python-multipart>=0.0.9",
+    "PyYAML>=6.0",
+]
+
+[project.optional-dependencies]
+llm = ["pydantic-ai-slim[openai]>=1.0"]   # AgentRuntime 的 PydanticAI 实现 (可选)
+monitor = ["psutil>=5.9"]                   # probe 运行时指标 (可选)
+image = ["Pillow>=10.0", "numpy>=1.26"]     # 图像工件缩略图/适配器 (可选)
+
+[tool.setuptools.packages.find]
+where = [".", "probe"]
+include = ["algohub*", "algohub_probe*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
