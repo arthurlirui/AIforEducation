@@ -150,9 +150,21 @@ if _HAS_TORCH:
                      coverage_weight: float = 0.5,
                      histogram_weight: float = 0.3,
                      target_radius_hist: Optional[np.ndarray] = None,
-                     n_hist_bins: int = 20):
+                     n_hist_bins: int = 20,
+                     r_min: float = 1.0,
+                     r_max: float = 18.0,
+                     alpha: float = 1.5,
+                     density_alignment_weight: float = 0.5,
+                     density_beta: float = 0.6):
             super().__init__()
             self.target_coverage = target_coverage
+            # depth_align 的幂律锚点参数 (修复: 见 forward 内注释)
+            self.r_min = r_min
+            self.r_max = r_max
+            self.alpha = alpha
+            # density 锚定: 见 forward 内 density_align 注释
+            self.density_align_w = density_alignment_weight
+            self.density_beta = density_beta
             self.depth_align_w = depth_alignment_weight
             self.curv_w = curvature_weight
             self.concav_w = concavity_weight
@@ -176,7 +188,25 @@ if _HAS_TORCH:
             r_min = radius.min()
             r_max = radius.max() + 1e-8
             r_norm = (radius - r_min) / (r_max - r_min)
-            losses['depth_align'] = F.mse_loss(r_norm, near_weight)
+            # depth_align 锚定到绝对幂律目标而非 min-max 归一比较:
+            # 旧实现 r_norm vs near_weight 是尺度无关的, 与 coverage 项
+            # (可用 density→0 + radius→max 的退化解满足) 组合时训练会
+            # 塌缩成"半径全图最大"——渲染时大点粘连成单一巨块
+            # (2026-11-29 真实数据训练实测发现). 锚定后 radius 被约束在
+            # 幂律附近, 曲率/凹度项在其上做修正.
+            r_target = self.r_min + (self.r_max - self.r_min) * \
+                torch.pow(near_weight.clamp(0.0, 1.0), self.alpha)
+            losses['depth_align'] = F.mse_loss(radius, r_target)
+            # density 锚定: coverage 项 ((density·π·r²−target)²) 的最优解
+            # 之一是 density→0, 无锚训练时 density head 会整体塌缩到 ~0
+            # (2026-11-29 真实数据训练实测: density p90≈0.02). 渲染期
+            # learned_depth_to_density 将其与亮度密度复合并归一化后,
+            # 塌缩的 density head 会把复合场放大成尖峰分布, 点采样坍缩
+            # 成巨块. 锚定到深度先验 (1-d̂)^β (β 与主管线 beta 一致),
+            # 凹度项在其上做修正.
+            density_target = torch.pow(near_weight.clamp(0.0, 1.0),
+                                       self.density_beta)
+            losses['density_align'] = F.mse_loss(density, density_target)
 
             # 曲率对齐: κ ∈ [-1,1] → 目标 0.5+0.5κ (凸面半径大)
             if kappa is not None:
@@ -210,6 +240,7 @@ if _HAS_TORCH:
 
             losses['total'] = (
                 self.depth_align_w * losses['depth_align'] +
+                self.density_align_w * losses['density_align'] +
                 self.curv_w * losses['curvature_align'] +
                 self.concav_w * losses['concavity_density'] +
                 self.coverage_w * losses['coverage'] +
@@ -246,7 +277,13 @@ def train_depth_radius_net(
         raise ImportError("train_depth_radius_net 需要 torch: pip install torch")
 
     model = DepthRadiusNet(r_min=r_min, r_max=r_max).to(device)
-    criterion = StipplePerceptualLoss(target_coverage=0.28)
+    # 损失的 target_hist 是 register_buffer, 必须随模型迁移到同一 device,
+    # 否则 CUDA 训练时 histogram 项 CPU/CUDA 混用报错 (CPU 训练不显形).
+    # r_min/r_max/alpha 与 DepthRadiusNet 及固定幂律基线保持一致,
+    # 保证 depth_align 锚点与 M2 基线可比.
+    criterion = StipplePerceptualLoss(target_coverage=0.28,
+                                      r_min=r_min, r_max=r_max,
+                                      alpha=1.5).to(device)
     optimizer = torch.optim.Adam(model.parameters(), lr=lr)
 
     from .ops.geometry import geometry_fields
