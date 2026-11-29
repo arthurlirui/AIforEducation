@@ -14,6 +14,10 @@
 - **2026-11-23** 审阅修复轮：对称归并配色索引/镜像位姿检测（三阶矩规范化）/
   重建误差相位对齐三项 bug 修复，聚类频域预筛提速 ~20×（宝相花 0.8s），
   GUI 归并模式支持改色同步与母题阶数覆盖，92 测全绿
+- **2026-11-29** 审阅修复轮：孔洞填充全边播种（四角全前景曾致整幅变实心）/
+  边界全前景时跳过填充、标题栏剥离与边框剥离彻底解耦（0=关，各自独立）、
+  连通域标记改 8-连通与 Moore 追踪一致、点击命中测试去整图重渲染，
+  94 测全绿
 
 ## 核心思想
 
@@ -30,7 +34,7 @@ L3  LoRA + ControlNet 对称感知扩散渲染   ← 规划中
 ## 快速开始
 
 ```bash
-py -m pytest tests           # 82 tests
+py -m pytest tests           # 94 tests
 py -m fcp.gui                # 启动 GUI 编辑器（可带图片路径参数）
 py demos/demo.py             # 谐波收敛 / 团花 / 栅格往返 → demos/output/
 py demos/demo_decompose.py   # 掩膜 → 部件分解 → EFD 重建三联对比
@@ -69,7 +73,18 @@ spec = dec.to_pattern().to_spec().to_json()  # → PatternSpec
 AIforChinesePatterns/
   docs/        # survey.md 调研 · design-fourier-pattern.md 算法设计 · design-gui.md GUI 设计
   src/fcp/     # 核心五模块 + gui/ (imio/pipeline/fill/app)
-  tests/       # 82 项单元测试（含 tests/gui/）
+  tests/       # 94 项单元测试（含 tests/gui/）
   demos/       # demo.py / demo_decompose.py / demo_gui_screenshot.py + 输出
   data/        # 规划：纹样图像 + 结构标注 + 文化知识库
 ```
+
+## 已知限制
+
+- **只提取外轮廓**：孔洞（如回字内孔）不生成内轮廓，含孔部件重建为
+  实心；补全需轮廓树（见 design-fourier-pattern.md §6）。
+- **连通域标记是纯 Python BFS**（O(H×W) 逐像素，1024² 约 数秒）：
+  核心层刻意只用 numpy 不引 cv2，大图请先用 `max_side` 限缩。
+- **`images/` 真实纹样未入库**（20MB 二进制）：8 张 Wenyang 纹样是
+  symmetry 阈值校准（tol=0.18，推导见 design-gui.md §2.3）的数据
+  基础，出处与下载方式见 `images/SOURCES.md`。
+- `demos/output/` 为生成产物，已 gitignore。

@@ -6,6 +6,13 @@
 约定:
     mask 中前景为 True (或 >0)。像素 (r, c) 的"角点"坐标取
     (c + 0.5, r + 0.5)，即像素中心，使轮廓落在像素中心连线上。
+
+已知限制:
+    - 只提取外边界: 孔洞（如回字内孔）不生成内轮廓, 含孔部件
+      会被重建为实心（补全需轮廓树, 见 docs/design-fourier-pattern.md）;
+    - 连通域标记是纯 Python BFS, O(H×W) 逐像素循环——1024² 掩膜
+      约数秒。核心层刻意只用 numpy 不引 cv2; 大图请先用
+      PreprocessParams.max_side 限缩。
 """
 
 from __future__ import annotations
@@ -94,9 +101,9 @@ def extract_contours(
         raise ValueError("mask 必须是二维数组")
     bin_mask = m != 0 if m.dtype != bool else m
 
-    # 连通域标记 (4-连通前景, 简单两遍 BFS)
-    labels = np.zeros(bin_mask.shape, dtype=np.int32)
-    label_id = 0
+    # 连通域标记 (8-连通前景, 简单两遍 BFS)。8-连通与 Moore 追踪的
+    # 8 邻域配套: 若用 4-连通分域, 对角相接的两个域会被分开计数,
+    # 但追踪会跨对角接缝走出横跨两域的边界（计数与边界不一致）。
     contours: List[np.ndarray] = []
     n_rows, n_cols = bin_mask.shape
     visited = np.zeros(bin_mask.shape, dtype=bool)
@@ -105,7 +112,6 @@ def extract_contours(
             if not bin_mask[r, c] or visited[r, c]:
                 continue
             # BFS 收集该连通域
-            label_id += 1
             stack = [(r, c)]
             visited[r, c] = True
             area = 0
@@ -113,8 +119,7 @@ def extract_contours(
             while stack:
                 rr, cc = stack.pop()
                 area += 1
-                labels[rr, cc] = label_id
-                for dr, dc in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                for dr, dc in _NEIGHBORS:
                     nr, nc = rr + dr, cc + dc
                     if (
                         0 <= nr < n_rows and 0 <= nc < n_cols

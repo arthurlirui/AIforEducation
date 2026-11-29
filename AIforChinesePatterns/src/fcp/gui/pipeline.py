@@ -136,16 +136,29 @@ def preprocess(
         binary = cv2.morphologyEx(binary, cv2.MORPH_CLOSE, kc)
 
     # 孔洞填充: 闭运算只能补 ≤核尺寸的小缝, 线稿描边围合的是几十像素
-    # 的大洞。从四角 flood fill 把"外部背景"标成哨兵值, 其余背景像素
-    # 即被围合的孔洞 → 并入前景。
+    # 的大洞。沿整条图像边界 flood fill 把"外部背景"标成哨兵值, 其余
+    # 背景像素即被围合的孔洞 → 并入前景。
+    # 播种必须覆盖整条边界而非只四角: 外部背景可能只与边中段连通
+    # （四角恰好是前景时旧实现会把全部背景误判为孔洞 → 整幅变实心）。
+    # 反之若整条边界都是前景（如带实心卡片边框的素材）, 外部背景
+    # 不可达、无从界定, 跳过填充——先剥边框再开孔洞填充。
     if p.fill_holes:
         ff = binary.astype(np.uint8) * 255
         h, w = ff.shape
         mask2 = np.zeros((h + 2, w + 2), np.uint8)
-        for seed in ((0, 0), (w - 1, 0), (0, h - 1), (w - 1, h - 1)):
-            if ff[seed[1], seed[0]] == 0:
-                cv2.floodFill(ff, mask2, seed, 100)  # 哨兵: 外部背景
-        binary = ff != 100
+        seeded = False
+        for x in range(w):
+            for y in (0, h - 1):
+                if ff[y, x] == 0:
+                    cv2.floodFill(ff, mask2, (x, y), 100)  # 哨兵: 外部背景
+                    seeded = True
+        for y in range(1, h - 1):
+            for x in (0, w - 1):
+                if ff[y, x] == 0:
+                    cv2.floodFill(ff, mask2, (x, y), 100)
+                    seeded = True
+        if seeded:
+            binary = ff != 100
 
     # 边框剥离（真实纹样测试的经验教训: 主体常经卡片装饰边框与图边
     # 连通成单一连通域, 必须在掩膜阶段切断, 而非事后丢部件）

@@ -65,6 +65,7 @@ class PatternApp(tk.Tk):
         self._merge_motif_canonicals = None   # 归并母题原始曲线（阶数覆盖还原用）
         self.view = self.VIEW_FILL
         self._photo: ImageTk.PhotoImage | None = None
+        self._view_img_size: tuple[int, int] | None = None  # 当前视图源图尺寸
         self._decompose_ms = 0.0
 
         self._build_ui()
@@ -154,14 +155,14 @@ class PatternApp(tk.Tk):
                         variable=self.strip_border_var).pack(side=tk.LEFT)
         self.strip_band_var = tk.IntVar(value=28)
         ttk.Label(row, text="带宽").pack(side=tk.LEFT, padx=(6, 0))
-        ttk.Spinbox(row, from_=4, to=80, textvariable=self.strip_band_var,
+        ttk.Spinbox(row, from_=0, to=80, textvariable=self.strip_band_var,
                     width=4).pack(side=tk.LEFT, padx=2)
-        self.strip_title_var = tk.IntVar(value=12)
+        self.strip_title_var = tk.IntVar(value=0)
         ttk.Label(row, text="标题栏%").pack(side=tk.LEFT, padx=(6, 0))
         ttk.Spinbox(row, from_=0, to=40, textvariable=self.strip_title_var,
                     width=3).pack(side=tk.LEFT, padx=2)
         ttk.Label(pp, text="（卡片类素材必开: 切断主体与装饰边框的连通; "
-                          "标题栏 0=只剥四边）",
+                          "带宽/标题栏独立生效, 0=关）",
                   foreground="#888").pack(anchor=tk.W, padx=6)
 
         # ---------- 分解参数 ----------
@@ -282,8 +283,8 @@ class PatternApp(tk.Tk):
             fill_holes=self.fill_holes_var.get(),
             strip_border=(int(self.strip_band_var.get())
                           if self.strip_border_var.get() else 0),
-            strip_title=(int(self.strip_title_var.get()) / 100.0
-                         if self.strip_border_var.get() else 0.0),
+            # 标题栏剥离独立生效（0=关）: 只剥标题不剥四边是合法组合
+            strip_title=int(self.strip_title_var.get()) / 100.0,
             max_side=self.params.max_side,
         )
 
@@ -429,13 +430,14 @@ class PatternApp(tk.Tk):
             return
         state = self.fill_state
         parts = state.decomposition.parts
-        # 画布坐标 → 文档坐标（复用 render_fill 的缩放体系逆推）
+        # 画布坐标 → 文档坐标（复用 render_fill 的缩放体系逆推）。
+        # 源图尺寸用 _refresh_view 的缓存——调 _current_image() 会为取
+        # 一个尺寸把整幅图重渲染一遍。
+        if self._view_img_size is None:
+            return
         w = self.canvas.winfo_width()
         h = self.canvas.winfo_height()
-        img = self._current_image()
-        if img is None:
-            return
-        iw, ih = img.size
+        iw, ih = self._view_img_size
         scale = min(w / iw, h / ih)
         dw, dh = iw * scale, ih * scale
         ox, oy = (w - dw) / 2, (h - dh) / 2
@@ -548,6 +550,7 @@ class PatternApp(tk.Tk):
         img = self._current_image()
         if img is None:
             return
+        self._view_img_size = (img.width, img.height)
         w = max(1, self.canvas.winfo_width())
         h = max(1, self.canvas.winfo_height())
         scale = min(w / img.width, h / img.height)

@@ -1,0 +1,5 @@
+# 生成产物（demo 脚本输出）
+demos/output/
+
+__pycache__/
+*.pyc

@@ -139,6 +139,39 @@ class TestPipeline:
                                              blur_kind="none", fill_holes=True))
         assert np.array_equal(a, b)
 
+    def test_fill_holes_seeds_whole_border(self):
+        """四角全为前景、外部背景只接边中段时仍能正确区分内外。
+
+        修复前只从四角播种: 四角是前景 → 无种子 → 全部背景被误判为
+        孔洞, 整幅变实心。
+        """
+        img = np.full((32, 32), 255, np.uint8)
+        img[0, 0] = img[0, 31] = img[31, 0] = img[31, 31] = 0    # 四角前景
+        img[8:25, 8:25] = 0                                       # 实心方块
+        img[12:21, 12:21] = 255                                   # 中央挖洞
+        m = preprocess(img, PreprocessParams(
+            invert=True, thresh_mode="manual", threshold=128,
+            blur_kind="none", fill_holes=True))
+        assert m[16, 16]                      # 洞被填充
+        assert not m[0, 16]                   # 边中段外部背景保持背景
+        assert not m[4, 4]                    # 方块外背景保持背景
+        assert m[0, 0] and m[31, 31]          # 前景不变
+
+    def test_fill_holes_all_border_foreground_noop(self):
+        """整条边界都是前景时外部背景不可达, 跳过填充（防整幅变实心）。"""
+        img = np.full((32, 32), 255, np.uint8)
+        img[0, :] = img[-1, :] = 0            # 实心边框环
+        img[:, 0] = img[:, -1] = 0
+        img[12:21, 12:21] = 0                 # 中央独立方块
+        base = preprocess(img, PreprocessParams(
+            invert=True, thresh_mode="manual", threshold=128, blur_kind="none"))
+        filled = preprocess(img, PreprocessParams(
+            invert=True, thresh_mode="manual", threshold=128,
+            blur_kind="none", fill_holes=True))
+        # 边框与中央方块之间的"围合"背景不该被填（外部无从界定）
+        assert not filled[6, 6]
+        assert np.array_equal(base, filled)
+
     def test_strip_border_cuts_edge_contact(self):
         """边框剥离: 贴边像素带清零, 中央区域不受影响。"""
         img, mask_ref = _baoxiang_parts(size=200)
@@ -448,18 +481,26 @@ class TestMergeGuiFeatures:
             app.destroy()
 
     def test_collect_params_strip_title_knob(self, tmp_path):
-        """标题栏剥离比例是独立旋钮（修复前: 0.12 硬编码绑定边框勾选,
-        主体进入顶部 12% 的素材会被静默裁掉且无法关闭）。"""
+        """标题栏剥离与边框剥离彻底独立（第一轮修复: 0.12 硬编码无法关;
+        第二轮: 旋钮仍被边框勾选门控, "只剥标题不剥四边"做不到）。
+
+        现在两者各自生效: 标题栏 >0 时无论边框勾选与否都剥离; 默认 0=关。
+        """
         app = _make_app()
         try:
+            # 只剥标题, 不剥四边: 合法组合
             app.strip_border_var.set(False)
             app.strip_title_var.set(15)
-            assert app._collect_params().strip_title == 0.0
-            app.strip_border_var.set(True)
             assert app._collect_params().strip_title == 0.15
+            assert app._collect_params().strip_border == 0
+            # 只剥四边: 标题栏 0=关
+            app.strip_border_var.set(True)
             app.strip_title_var.set(0)
             assert app._collect_params().strip_title == 0.0
             assert app._collect_params().strip_border == int(
                 app.strip_band_var.get())
+            # 勾选边框 + 带宽 0: 边框剥离本身也是关
+            app.strip_band_var.set(0)
+            assert app._collect_params().strip_border == 0
         finally:
             app.destroy()
