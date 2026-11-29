@@ -29,6 +29,12 @@ class ChainInput(BaseModel):
     text: str = ""
 
 
+class PingInput(BaseModel):
+    """零参数工具: 规则路由直通 draft_plan 的测试路径."""
+
+    text: str = "pong"
+
+
 @algorithm(
     id="echo.run",
     name="回显测试工具",
@@ -76,6 +82,20 @@ def echo_slow(params: EchoInput, ctx: RunContext) -> EchoOutput:
         time.sleep(0.1)
         ctx.progress((i + 1) / 10, f"阶段 {i + 1}/10")
     out = ctx.save_bytes(b"slow-done", "text/plain", title="slow")
+    return EchoOutput(result=out.id)
+
+
+@algorithm(
+    id="echo.ping",
+    name="零参数工具",
+    description="无需输入, 直接产出一个文本工件. 规则直通测试用.",
+    deterministic=True,
+    examples=("ping 测试",),
+    typical_seconds=(0, 1),
+)
+def echo_ping(params: PingInput, ctx: RunContext) -> EchoOutput:
+    out = ctx.save_bytes(params.text.encode("utf-8"), "text/plain",
+                         title="ping")
     return EchoOutput(result=out.id)
 
 

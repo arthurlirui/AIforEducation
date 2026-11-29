@@ -1,0 +1,237 @@
+"""executor — TaskRunner: DAG 拓扑执行 / GPU 互斥 / 协作取消 / 确定性缓存.
+
+skill / code / cli 三类步骤通过可注入的 runner 钩子执行
+(批次5 沙箱与技能系统装配时注入; 未注入时报"未启用"失败, 不阻塞平台).
+"""
+
+from __future__ import annotations
+
+import concurrent.futures
+import hashlib
+import json
+import threading
+from typing import Any, Callable
+
+from pydantic import BaseModel
+
+from .artifacts import ArtifactStore
+from .events import TaskEventBus
+from .plan import PlanSpec, PlanStep, resolve_params, topo_order
+from .registry import Registry, Reporter, RunContext, TaskCancelled
+from .store import Store, new_id
+
+#: 步骤 runner 钩子: (step, 已解析 params, ctx) → 输出 dict
+StepRunner = Callable[[PlanStep, dict, RunContext], dict]
+
+
+def normalize_output(out: Any) -> dict:
+    """把工具返回值规范为 {"result", "outputs", "data"} 契约."""
+    if isinstance(out, BaseModel):
+        d = out.model_dump()
+    elif isinstance(out, dict):
+        d = out
+    else:
+        d = {"result": out}
+    result = d.get("result")
+    outputs = d.get("outputs") or ([result] if result else [])
+    return {"result": result, "outputs": outputs, "data": d}
+
+
+def cache_key(tool_id: str, version: str, params: dict) -> str:
+    blob = json.dumps([tool_id, version, params], ensure_ascii=False,
+                      sort_keys=True, default=str)
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()
+
+
+class Executor:
+    def __init__(self, store: Store, artifacts: ArtifactStore,
+                 registry: Registry, events: TaskEventBus,
+                 gpu_limit: int = 1, workers: int = 4):
+        self.store = store
+        self.artifacts = artifacts
+        self.registry = registry
+        self.events = events
+        self._pool = concurrent.futures.ThreadPoolExecutor(
+            max_workers=workers, thread_name_prefix="algohub-task")
+        self._gpu = threading.Semaphore(gpu_limit)
+        self._cancels: dict[str, threading.Event] = {}
+        self._lock = threading.Lock()
+        # 钩子 (批次5 注入)
+        self.skill_runner: StepRunner | None = None
+        self.code_runner: StepRunner | None = None
+        self.cli_runner: StepRunner | None = None
+
+    # ------------------------------------------------------------------ 提交
+    def submit(self, plan_id: str, spec: PlanSpec,
+               approvals: dict[str, str] | None = None) -> str:
+        task_id = new_id("task")
+        self.store.create_task(task_id, plan_id)
+        for step in spec.steps:
+            self.store.init_step(task_id, step.key, step.kind, step.target())
+        cancel = threading.Event()
+        with self._lock:
+            self._cancels[task_id] = cancel
+        self._pool.submit(self._run, task_id, spec,
+                          approvals or {}, cancel)
+        return task_id
+
+    def cancel(self, task_id: str) -> bool:
+        with self._lock:
+            ev = self._cancels.get(task_id)
+        if ev is None:
+            return False
+        ev.set()
+        return True
+
+    def shutdown(self) -> None:
+        """服务关闭时收尾线程池 (不等待运行中的任务)."""
+        self._pool.shutdown(wait=False)
+
+    # ------------------------------------------------------------------ 执行
+    def _publish(self, task_id: str, **event) -> None:
+        self.events.publish(task_id, event)
+
+    def _run(self, task_id: str, spec: PlanSpec,
+             approvals: dict[str, str], cancel: threading.Event) -> None:
+        task = self.store.get_task(task_id)
+        if task and task["status"] == "cancelled":  # 排队期已取消
+            self._finish(task_id, "cancelled", "排队期取消")
+            return
+        self.store.set_task_status(task_id, "running")
+        self._publish(task_id, type="task.state", state="running")
+
+        reporter = Reporter()
+        state: dict[str, Any] = {"key": ""}
+        lock = threading.Lock()
+
+        def _on_progress(key: str, fraction: float, message: str) -> None:
+            with lock:
+                k = key or state["key"]
+            self._publish(task_id, type="step.progress", key=k,
+                          fraction=fraction, message=message)
+
+        def _on_log(key: str, line: str) -> None:
+            with lock:
+                k = key or state["key"]
+            self._publish(task_id, type="log", key=k, line=line)
+
+        reporter.subscribe(on_progress=_on_progress, on_log=_on_log)
+
+        results: dict[str, dict] = {}
+        first_error: str | None = None
+        failed_key: str | None = None
+
+        for step in topo_order(spec.steps):
+            if cancel.is_set():
+                self.store.set_step(task_id, step.key, "cancelled",
+                                    finished=True)
+                self._publish(task_id, type="step.state", key=step.key,
+                              state="cancelled")
+                continue
+            if first_error is not None:
+                self.store.set_step(task_id, step.key, "skipped",
+                                    error="前序步骤失败", finished=True)
+                self._publish(task_id, type="step.state", key=step.key,
+                              state="skipped")
+                continue
+
+            with lock:
+                state["key"] = step.key
+            self.store.set_step(task_id, step.key, "running", started=True)
+            self._publish(task_id, type="step.state", key=step.key,
+                          state="running")
+            ctx = RunContext(self.artifacts, reporter, cancel,
+                             device="cpu", task_id=task_id)
+            try:
+                params = resolve_params(step.params, results)
+                output = self._run_step(task_id, step, params, ctx, approvals)
+            except TaskCancelled:
+                self.store.set_step(task_id, step.key, "cancelled",
+                                    error="已取消", finished=True)
+                self._publish(task_id, type="step.state", key=step.key,
+                              state="cancelled")
+                if first_error is None:
+                    first_error, failed_key = "任务已取消", step.key
+                continue
+            except Exception as e:
+                self.store.set_step(task_id, step.key, "failed",
+                                    error=str(e), finished=True)
+                self._publish(task_id, type="step.state", key=step.key,
+                              state="failed", error=str(e))
+                if first_error is None:
+                    first_error, failed_key = str(e), step.key
+                continue
+
+            results[step.key] = output
+            self.store.set_step(task_id, step.key, "succeeded",
+                                output=output, finished=True)
+            self._publish(task_id, type="step.state", key=step.key,
+                          state="succeeded")
+            for aid in output.get("outputs", []):
+                if isinstance(aid, str) and self.artifacts.exists(aid):
+                    self._publish(task_id, type="artifact.created",
+                                  artifact_id=aid, key=step.key)
+
+        if cancel.is_set():
+            self._finish(task_id, "cancelled", "任务已取消")
+        elif first_error is not None:
+            self._finish(task_id, "failed",
+                         f"步骤 {failed_key}: {first_error}")
+        else:
+            self._finish(task_id, "succeeded", None)
+
+    def _finish(self, task_id: str, status: str, error: str | None) -> None:
+        self.store.set_task_status(task_id, status, error=error)
+        with self._lock:
+            self._cancels.pop(task_id, None)
+        self._publish(task_id, type="task.state", state=status, error=error)
+        self._publish(task_id, type="done", outcome=status)
+
+    # -------------------------------------------------------------- 步骤分派
+    def _run_step(self, task_id: str, step: PlanStep, params: dict,
+                  ctx: RunContext, approvals: dict[str, str]) -> dict:
+        if step.kind == "tool":
+            return self._run_tool(task_id, step, params, ctx)
+        if step.kind == "skill":
+            if self.skill_runner is None:
+                raise RuntimeError("技能系统未启用")
+            return self.skill_runner(step, params, ctx)
+        if step.kind == "code":
+            if approvals.get(step.key) != "approve":
+                raise RuntimeError("code 步未经审批, 拒绝执行")
+            if self.code_runner is None:
+                raise RuntimeError("沙箱未启用")
+            return self.code_runner(step, params, ctx)
+        if step.kind == "cli":
+            if approvals.get(step.key) != "approve":
+                raise RuntimeError("cli 步未经审批, 拒绝执行")
+            if self.cli_runner is None:
+                raise RuntimeError("CLI 白名单未启用")
+            return self.cli_runner(step, params, ctx)
+        raise RuntimeError(f"未知步骤类型: {step.kind}")
+
+    def _run_tool(self, task_id: str, step: PlanStep, params: dict,
+                  ctx: RunContext) -> dict:
+        algo = self.registry.require(step.tool or "")
+        if algo.deterministic:
+            key = cache_key(algo.id, algo.version, params)
+            cached = self.store.cache_get(key)
+            if cached is not None:
+                self._publish(task_id, type="step.progress", key=step.key,
+                              fraction=1.0, message="缓存命中")
+                return cached
+
+        if algo.device == "gpu":
+            with self._gpu:
+                output = self._invoke(algo, params, ctx)
+        else:
+            output = self._invoke(algo, params, ctx)
+
+        if algo.deterministic:
+            self.store.cache_put(cache_key(algo.id, algo.version, params),
+                                 output)
+        return output
+
+    def _invoke(self, algo, params: dict, ctx: RunContext) -> dict:
+        validated = algo.input_model.model_validate(params)
+        return normalize_output(algo.fn(validated, ctx))
