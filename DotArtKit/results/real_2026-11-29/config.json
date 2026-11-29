@@ -1,0 +1,25 @@
+{
+  "run": "real_2026-11-29",
+  "created": "2026-11-29T21:22:14",
+  "git_head": "5eaa1bd13ef946d8dc18d8f2104f60259916ce19",
+  "mode": "ablation",
+  "seed": 42,
+  "palette": "black_red",
+  "versions": {
+    "numpy": "2.2.6",
+    "cv2": "4.11.0",
+    "torch": "2.5.1+cu121",
+    "ultralytics": "8.4.177",
+    "scipy": "1.17.1"
+  },
+  "depth_model": {
+    "path": "models/yolo26x-depth.pt",
+    "sha256": "a01d5e38f66db8617720d7765ef6228343e75c49b2790fbeb10316c5b8db817c"
+  },
+  "sem_model": {
+    "path": "models/yolo26x-sem.pt",
+    "sha256": "eae8ff0d95bf96863c59c40bade61037870c7a39f2c53a8c49fd1b5022ed331d"
+  },
+  "max_images": 35,
+  "test_manifest_exists": true
+}

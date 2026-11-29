@@ -1,0 +1,2102 @@
+[
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "config": "full",
+    "time": 35.67,
+    "n_cc": 3331,
+    "b_max": 0.0021952807418699188,
+    "coverage": 0.09240689574864498,
+    "n_total_dots": 6151
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 26.46,
+    "n_cc": 3525,
+    "b_max": 0.0015349762872628725,
+    "coverage": 0.07874428353658537,
+    "n_total_dots": 6471
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "config": "no_cross_prune",
+    "time": 31.23,
+    "n_cc": 3270,
+    "b_max": 0.017664136602303523,
+    "coverage": 0.0989623030995935,
+    "n_total_dots": 6506
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "config": "no_edge",
+    "time": 31.55,
+    "n_cc": 2392,
+    "b_max": 0.0017533134315718157,
+    "coverage": 0.07432196392276423,
+    "n_total_dots": 2792
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "config": "no_bg_fill",
+    "time": 31.26,
+    "n_cc": 1859,
+    "b_max": 0.0021926342310298105,
+    "coverage": 0.08142519901761518,
+    "n_total_dots": 4428
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "config": "no_semantic",
+    "time": 47.21,
+    "n_cc": 5068,
+    "b_max": 0.005381679793360433,
+    "coverage": 0.4373610581808943,
+    "n_total_dots": 9908
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "config": "full",
+    "time": 33.4,
+    "n_cc": 1045,
+    "b_max": 0.018386524822695035,
+    "coverage": 0.26345238095238094,
+    "n_total_dots": 3735
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 27.93,
+    "n_cc": 1245,
+    "b_max": 0.02489108409321175,
+    "coverage": 0.21419452887537993,
+    "n_total_dots": 4303
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "config": "no_cross_prune",
+    "time": 33.39,
+    "n_cc": 885,
+    "b_max": 0.2787664640324215,
+    "coverage": 0.3144908814589666,
+    "n_total_dots": 4376
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "config": "no_edge",
+    "time": 33.7,
+    "n_cc": 815,
+    "b_max": 0.008794326241134751,
+    "coverage": 0.2484726443768997,
+    "n_total_dots": 959
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "config": "no_bg_fill",
+    "time": 33.81,
+    "n_cc": 474,
+    "b_max": 0.0170871327254306,
+    "coverage": 0.25546099290780144,
+    "n_total_dots": 3038
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "config": "no_semantic",
+    "time": 36.92,
+    "n_cc": 1496,
+    "b_max": 0.019346504559270516,
+    "coverage": 0.45687436676798376,
+    "n_total_dots": 4746
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "config": "full",
+    "time": 45.67,
+    "n_cc": 2767,
+    "b_max": 0.007966196277239709,
+    "coverage": 0.37060310419188863,
+    "n_total_dots": 8321
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 37.45,
+    "n_cc": 3725,
+    "b_max": 0.002081993417070218,
+    "coverage": 0.29368757566585957,
+    "n_total_dots": 10175
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "config": "no_cross_prune",
+    "time": 45.67,
+    "n_cc": 2226,
+    "b_max": 0.10343995914043584,
+    "coverage": 0.43796108883171914,
+    "n_total_dots": 10430
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "config": "no_edge",
+    "time": 45.54,
+    "n_cc": 2110,
+    "b_max": 0.00406349311440678,
+    "coverage": 0.3548066737288136,
+    "n_total_dots": 2508
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "config": "no_bg_fill",
+    "time": 45.54,
+    "n_cc": 2002,
+    "b_max": 0.007955555765738498,
+    "coverage": 0.36534905606840196,
+    "n_total_dots": 7352
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "config": "no_semantic",
+    "time": 49.27,
+    "n_cc": 4636,
+    "b_max": 0.009405029888014527,
+    "coverage": 0.44646167524213076,
+    "n_total_dots": 11189
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "config": "full",
+    "time": 50.07,
+    "n_cc": 1701,
+    "b_max": 0.0033731448898408813,
+    "coverage": 0.480195025627295,
+    "n_total_dots": 3234
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 41.26,
+    "n_cc": 3607,
+    "b_max": 0.000957437652998776,
+    "coverage": 0.35708360426866587,
+    "n_total_dots": 5744
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "config": "no_cross_prune",
+    "time": 49.87,
+    "n_cc": 1303,
+    "b_max": 0.03741895846083231,
+    "coverage": 0.5790812423500612,
+    "n_total_dots": 6099
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "config": "no_edge",
+    "time": 49.85,
+    "n_cc": 1629,
+    "b_max": 0.0033731448898408813,
+    "coverage": 0.47700595738984086,
+    "n_total_dots": 1934
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "config": "no_bg_fill",
+    "time": 50.06,
+    "n_cc": 1380,
+    "b_max": 0.0033731448898408813,
+    "coverage": 0.4781546435128519,
+    "n_total_dots": 2882
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "config": "no_semantic",
+    "time": 50.38,
+    "n_cc": 2659,
+    "b_max": 0.0032595911107711137,
+    "coverage": 0.5044501128365974,
+    "n_total_dots": 4298
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "config": "full",
+    "time": 40.81,
+    "n_cc": 5701,
+    "b_max": 0.0036639089373464375,
+    "coverage": 0.37663520231879605,
+    "n_total_dots": 12199
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 40.91,
+    "n_cc": 5701,
+    "b_max": 0.0036639089373464375,
+    "coverage": 0.37663520231879605,
+    "n_total_dots": 12199
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "config": "no_cross_prune",
+    "time": 40.79,
+    "n_cc": 5701,
+    "b_max": 0.0036639089373464375,
+    "coverage": 0.37663520231879605,
+    "n_total_dots": 12199
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "config": "no_edge",
+    "time": 40.69,
+    "n_cc": 5592,
+    "b_max": 0.0011433219441031942,
+    "coverage": 0.35735709075552824,
+    "n_total_dots": 7300
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "config": "no_bg_fill",
+    "time": 40.57,
+    "n_cc": 5550,
+    "b_max": 0.003617120316339066,
+    "coverage": 0.3742501823556511,
+    "n_total_dots": 11703
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "config": "no_semantic",
+    "time": 48.76,
+    "n_cc": 4388,
+    "b_max": 0.004712453931203931,
+    "coverage": 0.45714522228194104,
+    "n_total_dots": 10210
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "config": "full",
+    "time": 38.4,
+    "n_cc": 4026,
+    "b_max": 0.005495008024924471,
+    "coverage": 0.4206845378587613,
+    "n_total_dots": 9716
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 38.68,
+    "n_cc": 4026,
+    "b_max": 0.005495008024924471,
+    "coverage": 0.4206845378587613,
+    "n_total_dots": 9716
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "config": "no_cross_prune",
+    "time": 38.57,
+    "n_cc": 4026,
+    "b_max": 0.005495008024924471,
+    "coverage": 0.4206845378587613,
+    "n_total_dots": 9716
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "config": "no_edge",
+    "time": 38.87,
+    "n_cc": 4176,
+    "b_max": 0.0012863481873111782,
+    "coverage": 0.40740358289274925,
+    "n_total_dots": 6306
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "config": "no_bg_fill",
+    "time": 38.39,
+    "n_cc": 3921,
+    "b_max": 0.005495008024924471,
+    "coverage": 0.4172931221676737,
+    "n_total_dots": 9001
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "config": "no_semantic",
+    "time": 46.45,
+    "n_cc": 2514,
+    "b_max": 0.010277508969033233,
+    "coverage": 0.5276314081382175,
+    "n_total_dots": 7337
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "config": "full",
+    "time": 36.62,
+    "n_cc": 3459,
+    "b_max": 0.00204093992248062,
+    "coverage": 0.31882418846899224,
+    "n_total_dots": 7867
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 36.4,
+    "n_cc": 3459,
+    "b_max": 0.00204093992248062,
+    "coverage": 0.31882418846899224,
+    "n_total_dots": 7867
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "config": "no_cross_prune",
+    "time": 36.46,
+    "n_cc": 3459,
+    "b_max": 0.00204093992248062,
+    "coverage": 0.31882418846899224,
+    "n_total_dots": 7867
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "config": "no_edge",
+    "time": 36.49,
+    "n_cc": 3309,
+    "b_max": 0.0015882388565891473,
+    "coverage": 0.3028464147286822,
+    "n_total_dots": 4137
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "config": "no_bg_fill",
+    "time": 36.66,
+    "n_cc": 2987,
+    "b_max": 0.002007630813953488,
+    "coverage": 0.31388838420542636,
+    "n_total_dots": 7168
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "config": "no_semantic",
+    "time": 45.45,
+    "n_cc": 2606,
+    "b_max": 0.006442284399224806,
+    "coverage": 0.40119004360465116,
+    "n_total_dots": 6330
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "config": "full",
+    "time": 36.0,
+    "n_cc": 3549,
+    "b_max": 0.0022992840417867433,
+    "coverage": 0.2609194884726225,
+    "n_total_dots": 5751
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 36.05,
+    "n_cc": 3549,
+    "b_max": 0.0022992840417867433,
+    "coverage": 0.2609194884726225,
+    "n_total_dots": 5751
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "config": "no_cross_prune",
+    "time": 36.18,
+    "n_cc": 3549,
+    "b_max": 0.0022992840417867433,
+    "coverage": 0.2609194884726225,
+    "n_total_dots": 5751
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "config": "no_edge",
+    "time": 36.15,
+    "n_cc": 3474,
+    "b_max": 0.0022992840417867433,
+    "coverage": 0.2557636887608069,
+    "n_total_dots": 4303
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "config": "no_bg_fill",
+    "time": 36.17,
+    "n_cc": 2748,
+    "b_max": 0.0022992840417867433,
+    "coverage": 0.2544437815201729,
+    "n_total_dots": 4805
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "config": "no_semantic",
+    "time": 43.91,
+    "n_cc": 2727,
+    "b_max": 0.006192869686599423,
+    "coverage": 0.32181392966498557,
+    "n_total_dots": 4388
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "config": "full",
+    "time": 39.09,
+    "n_cc": 3726,
+    "b_max": 0.012912962793255132,
+    "coverage": 0.4415379857038123,
+    "n_total_dots": 19504
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 39.14,
+    "n_cc": 3726,
+    "b_max": 0.012912962793255132,
+    "coverage": 0.4415379857038123,
+    "n_total_dots": 19504
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "config": "no_cross_prune",
+    "time": 39.28,
+    "n_cc": 3726,
+    "b_max": 0.012912962793255132,
+    "coverage": 0.4415379857038123,
+    "n_total_dots": 19504
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "config": "no_edge",
+    "time": 38.99,
+    "n_cc": 4529,
+    "b_max": 0.0017827277309384164,
+    "coverage": 0.3866614736070381,
+    "n_total_dots": 6249
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "config": "no_bg_fill",
+    "time": 39.08,
+    "n_cc": 3728,
+    "b_max": 0.012745429343841642,
+    "coverage": 0.43940300815615835,
+    "n_total_dots": 19046
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "config": "no_semantic",
+    "time": 46.93,
+    "n_cc": 2682,
+    "b_max": 0.016539990377565983,
+    "coverage": 0.5425993172653959,
+    "n_total_dots": 17375
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "config": "full",
+    "time": 38.21,
+    "n_cc": 3017,
+    "b_max": 0.005276667587814995,
+    "coverage": 0.35315452056979213,
+    "n_total_dots": 9441
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 38.04,
+    "n_cc": 3017,
+    "b_max": 0.005276667587814995,
+    "coverage": 0.35315452056979213,
+    "n_total_dots": 9441
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "config": "no_cross_prune",
+    "time": 38.29,
+    "n_cc": 3017,
+    "b_max": 0.005276667587814995,
+    "coverage": 0.35315452056979213,
+    "n_total_dots": 9441
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "config": "no_edge",
+    "time": 38.12,
+    "n_cc": 3099,
+    "b_max": 0.000980266803051613,
+    "coverage": 0.334679309771184,
+    "n_total_dots": 4016
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "config": "no_bg_fill",
+    "time": 38.07,
+    "n_cc": 2550,
+    "b_max": 0.005265668801806,
+    "coverage": 0.34926644971561266,
+    "n_total_dots": 8845
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "config": "no_semantic",
+    "time": 45.76,
+    "n_cc": 1948,
+    "b_max": 0.006764253395531468,
+    "coverage": 0.4569775611016934,
+    "n_total_dots": 7546
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "config": "full",
+    "time": 40.25,
+    "n_cc": 3893,
+    "b_max": 0.005995773306495589,
+    "coverage": 0.24222697997472026,
+    "n_total_dots": 9464
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 33.06,
+    "n_cc": 4350,
+    "b_max": 0.004352338376718508,
+    "coverage": 0.20639557529017682,
+    "n_total_dots": 10537
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "config": "no_cross_prune",
+    "time": 40.33,
+    "n_cc": 3606,
+    "b_max": 0.09066408340809204,
+    "coverage": 0.2789894131630594,
+    "n_total_dots": 10687
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "config": "no_edge",
+    "time": 40.23,
+    "n_cc": 2518,
+    "b_max": 0.00343638725759963,
+    "coverage": 0.21498591520981436,
+    "n_total_dots": 3103
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "config": "no_bg_fill",
+    "time": 40.12,
+    "n_cc": 2866,
+    "b_max": 0.005995773306495589,
+    "coverage": 0.23414298889048038,
+    "n_total_dots": 8055
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "config": "no_semantic",
+    "time": 47.51,
+    "n_cc": 4367,
+    "b_max": 0.007332634747843306,
+    "coverage": 0.41027825313421135,
+    "n_total_dots": 11879
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "config": "full",
+    "time": 41.46,
+    "n_cc": 3205,
+    "b_max": 0.0047770776307785884,
+    "coverage": 0.2655667864203163,
+    "n_total_dots": 8662
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 34.13,
+    "n_cc": 3687,
+    "b_max": 0.0032409519464720194,
+    "coverage": 0.22154900395377128,
+    "n_total_dots": 9890
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "config": "no_cross_prune",
+    "time": 41.21,
+    "n_cc": 2807,
+    "b_max": 0.21207682291666666,
+    "coverage": 0.311024463959854,
+    "n_total_dots": 10058
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "config": "no_edge",
+    "time": 41.55,
+    "n_cc": 2452,
+    "b_max": 0.003718540906326034,
+    "coverage": 0.24588465632603407,
+    "n_total_dots": 3225
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "config": "no_bg_fill",
+    "time": 41.46,
+    "n_cc": 2107,
+    "b_max": 0.004769949437347932,
+    "coverage": 0.2573337230079075,
+    "n_total_dots": 7005
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "config": "no_semantic",
+    "time": 49.55,
+    "n_cc": 6296,
+    "b_max": 0.0049790431113138685,
+    "coverage": 0.4425574532390511,
+    "n_total_dots": 13584
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "config": "full",
+    "time": 25.74,
+    "n_cc": 2592,
+    "b_max": 0.008774266098484848,
+    "coverage": 0.06305190577651515,
+    "n_total_dots": 4012
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 21.4,
+    "n_cc": 2662,
+    "b_max": 0.002956321022727273,
+    "coverage": 0.050954367897727275,
+    "n_total_dots": 4229
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "config": "no_cross_prune",
+    "time": 25.4,
+    "n_cc": 2550,
+    "b_max": 0.015956439393939394,
+    "coverage": 0.06843335700757576,
+    "n_total_dots": 4254
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "config": "no_edge",
+    "time": 25.24,
+    "n_cc": 1730,
+    "b_max": 0.004324988162878788,
+    "coverage": 0.049530954071969696,
+    "n_total_dots": 1799
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "config": "no_bg_fill",
+    "time": 25.78,
+    "n_cc": 1117,
+    "b_max": 0.008768347537878788,
+    "coverage": 0.0513671875,
+    "n_total_dots": 2387
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "config": "no_semantic",
+    "time": 47.18,
+    "n_cc": 1428,
+    "b_max": 0.006229285037878788,
+    "coverage": 0.5629498106060606,
+    "n_total_dots": 3896
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "config": "full",
+    "time": 35.39,
+    "n_cc": 3741,
+    "b_max": 0.012132432725694444,
+    "coverage": 0.14813774956597223,
+    "n_total_dots": 9812
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 29.59,
+    "n_cc": 3892,
+    "b_max": 0.011075846354166667,
+    "coverage": 0.12678087022569445,
+    "n_total_dots": 10275
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "config": "no_cross_prune",
+    "time": 35.39,
+    "n_cc": 3644,
+    "b_max": 0.06935085720486112,
+    "coverage": 0.16300320095486112,
+    "n_total_dots": 10336
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "config": "no_edge",
+    "time": 35.38,
+    "n_cc": 2252,
+    "b_max": 0.004037814670138889,
+    "coverage": 0.1127658420138889,
+    "n_total_dots": 2669
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "config": "no_bg_fill",
+    "time": 35.48,
+    "n_cc": 2498,
+    "b_max": 0.01209445529513889,
+    "coverage": 0.13796793619791667,
+    "n_total_dots": 8195
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "config": "no_semantic",
+    "time": 46.72,
+    "n_cc": 4792,
+    "b_max": 0.011249457465277777,
+    "coverage": 0.41932915581597224,
+    "n_total_dots": 13190
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "config": "full",
+    "time": 40.01,
+    "n_cc": 5373,
+    "b_max": 0.0024307505616174585,
+    "coverage": 0.3810938001444159,
+    "n_total_dots": 14854
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 40.2,
+    "n_cc": 5373,
+    "b_max": 0.0024307505616174585,
+    "coverage": 0.3810938001444159,
+    "n_total_dots": 14854
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "config": "no_cross_prune",
+    "time": 40.28,
+    "n_cc": 5373,
+    "b_max": 0.0024307505616174585,
+    "coverage": 0.3810938001444159,
+    "n_total_dots": 14854
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "config": "no_edge",
+    "time": 39.72,
+    "n_cc": 5420,
+    "b_max": 0.001360167281771502,
+    "coverage": 0.35442950698010267,
+    "n_total_dots": 7452
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "config": "no_bg_fill",
+    "time": 40.24,
+    "n_cc": 5149,
+    "b_max": 0.0024307505616174585,
+    "coverage": 0.37790586890243905,
+    "n_total_dots": 14215
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "config": "no_semantic",
+    "time": 48.15,
+    "n_cc": 4194,
+    "b_max": 0.0064535863286264445,
+    "coverage": 0.46470334563543003,
+    "n_total_dots": 12575
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "config": "full",
+    "time": 37.31,
+    "n_cc": 2665,
+    "b_max": 0.0042018825010027355,
+    "coverage": 0.14831240197809112,
+    "n_total_dots": 6764
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 30.71,
+    "n_cc": 2928,
+    "b_max": 0.003835613806288293,
+    "coverage": 0.12345896950002522,
+    "n_total_dots": 7370
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "config": "no_cross_prune",
+    "time": 37.19,
+    "n_cc": 2521,
+    "b_max": 0.09520584300642952,
+    "coverage": 0.1684607828302843,
+    "n_total_dots": 7461
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "config": "no_edge",
+    "time": 37.74,
+    "n_cc": 2225,
+    "b_max": 0.002269665026263267,
+    "coverage": 0.13380455902450036,
+    "n_total_dots": 2579
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "config": "no_bg_fill",
+    "time": 37.2,
+    "n_cc": 1083,
+    "b_max": 0.0042018825010027355,
+    "coverage": 0.13821179217073645,
+    "n_total_dots": 5003
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "config": "no_semantic",
+    "time": 49.13,
+    "n_cc": 6589,
+    "b_max": 0.006974716652136007,
+    "coverage": 0.38843815823287964,
+    "n_total_dots": 11369
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "config": "full",
+    "time": 38.39,
+    "n_cc": 5145,
+    "b_max": 0.0027396779892078604,
+    "coverage": 0.386065194108012,
+    "n_total_dots": 17149
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 38.1,
+    "n_cc": 5145,
+    "b_max": 0.0027396779892078604,
+    "coverage": 0.386065194108012,
+    "n_total_dots": 17149
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "config": "no_cross_prune",
+    "time": 38.19,
+    "n_cc": 5145,
+    "b_max": 0.0027396779892078604,
+    "coverage": 0.386065194108012,
+    "n_total_dots": 17149
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "config": "no_edge",
+    "time": 37.96,
+    "n_cc": 5398,
+    "b_max": 0.001307739626848552,
+    "coverage": 0.34247582142851923,
+    "n_total_dots": 7212
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "config": "no_bg_fill",
+    "time": 38.29,
+    "n_cc": 5025,
+    "b_max": 0.002720682888482686,
+    "coverage": 0.38247365890935975,
+    "n_total_dots": 16524
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "config": "no_semantic",
+    "time": 45.55,
+    "n_cc": 4480,
+    "b_max": 0.007067638631359158,
+    "coverage": 0.4496710194670559,
+    "n_total_dots": 15698
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "config": "full",
+    "time": 27.91,
+    "n_cc": 3289,
+    "b_max": 0.002157197118346165,
+    "coverage": 0.05853567461761481,
+    "n_total_dots": 5180
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 21.4,
+    "n_cc": 3473,
+    "b_max": 0.0010750309784922452,
+    "coverage": 0.048745044035837536,
+    "n_total_dots": 5549
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "config": "no_cross_prune",
+    "time": 27.53,
+    "n_cc": 3236,
+    "b_max": 0.017210009204358157,
+    "coverage": 0.06385255902562237,
+    "n_total_dots": 5586
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "config": "no_edge",
+    "time": 27.51,
+    "n_cc": 2221,
+    "b_max": 0.0013449779166755857,
+    "coverage": 0.044203513829131916,
+    "n_total_dots": 2334
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "config": "no_bg_fill",
+    "time": 27.43,
+    "n_cc": 1473,
+    "b_max": 0.002139359214941979,
+    "coverage": 0.046748388048129044,
+    "n_total_dots": 3137
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "config": "no_semantic",
+    "time": 49.94,
+    "n_cc": 3754,
+    "b_max": 0.0046794766596979925,
+    "coverage": 0.4829374507971164,
+    "n_total_dots": 7985
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "config": "full",
+    "time": 39.17,
+    "n_cc": 4407,
+    "b_max": 0.0015176485313751669,
+    "coverage": 0.35124958277703605,
+    "n_total_dots": 8128
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 39.31,
+    "n_cc": 4407,
+    "b_max": 0.0015176485313751669,
+    "coverage": 0.35124958277703605,
+    "n_total_dots": 8128
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "config": "no_cross_prune",
+    "time": 39.14,
+    "n_cc": 4407,
+    "b_max": 0.0015176485313751669,
+    "coverage": 0.35124958277703605,
+    "n_total_dots": 8128
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "config": "no_edge",
+    "time": 39.73,
+    "n_cc": 4347,
+    "b_max": 0.0011278058244325768,
+    "coverage": 0.34258699098798395,
+    "n_total_dots": 5443
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "config": "no_bg_fill",
+    "time": 39.07,
+    "n_cc": 4014,
+    "b_max": 0.0015176485313751669,
+    "coverage": 0.34741895443925236,
+    "n_total_dots": 7490
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "config": "no_semantic",
+    "time": 47.11,
+    "n_cc": 3178,
+    "b_max": 0.00559730682576769,
+    "coverage": 0.44673105807743657,
+    "n_total_dots": 6241
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "config": "full",
+    "time": 42.84,
+    "n_cc": 5955,
+    "b_max": 0.0018198164682539683,
+    "coverage": 0.38951099537037037,
+    "n_total_dots": 16654
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 43.3,
+    "n_cc": 5955,
+    "b_max": 0.0018198164682539683,
+    "coverage": 0.38951099537037037,
+    "n_total_dots": 16654
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "config": "no_cross_prune",
+    "time": 42.69,
+    "n_cc": 5955,
+    "b_max": 0.0018198164682539683,
+    "coverage": 0.38951099537037037,
+    "n_total_dots": 16654
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "config": "no_edge",
+    "time": 42.48,
+    "n_cc": 6056,
+    "b_max": 0.0009145585317460317,
+    "coverage": 0.3641090029761905,
+    "n_total_dots": 8233
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "config": "no_bg_fill",
+    "time": 42.89,
+    "n_cc": 5801,
+    "b_max": 0.0018115492724867725,
+    "coverage": 0.3874772652116402,
+    "n_total_dots": 16124
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "config": "no_semantic",
+    "time": 52.56,
+    "n_cc": 4469,
+    "b_max": 0.006339905753968254,
+    "coverage": 0.4847532242063492,
+    "n_total_dots": 14102
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "config": "full",
+    "time": 40.83,
+    "n_cc": 3287,
+    "b_max": 0.0042937557585995085,
+    "coverage": 0.20123905866093367,
+    "n_total_dots": 5684
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 33.82,
+    "n_cc": 3905,
+    "b_max": 0.0014168554207616708,
+    "coverage": 0.1649010960534398,
+    "n_total_dots": 6730
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "config": "no_cross_prune",
+    "time": 40.75,
+    "n_cc": 3065,
+    "b_max": 0.0323069429514742,
+    "coverage": 0.2326114289004914,
+    "n_total_dots": 6866
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "config": "no_edge",
+    "time": 40.77,
+    "n_cc": 2437,
+    "b_max": 0.0031696291461916462,
+    "coverage": 0.18987062346437347,
+    "n_total_dots": 2998
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "config": "no_bg_fill",
+    "time": 41.02,
+    "n_cc": 1970,
+    "b_max": 0.004287757217444717,
+    "coverage": 0.19254117398648649,
+    "n_total_dots": 4151
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "config": "no_semantic",
+    "time": 49.03,
+    "n_cc": 4661,
+    "b_max": 0.005630230727886978,
+    "coverage": 0.430865613482801,
+    "n_total_dots": 8397
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "config": "full",
+    "time": 36.31,
+    "n_cc": 3221,
+    "b_max": 0.013143233387358184,
+    "coverage": 0.36380514333468394,
+    "n_total_dots": 16385
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 36.51,
+    "n_cc": 3221,
+    "b_max": 0.013143233387358184,
+    "coverage": 0.36380514333468394,
+    "n_total_dots": 16385
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "config": "no_cross_prune",
+    "time": 35.94,
+    "n_cc": 3221,
+    "b_max": 0.013143233387358184,
+    "coverage": 0.36380514333468394,
+    "n_total_dots": 16385
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "config": "no_edge",
+    "time": 35.88,
+    "n_cc": 3583,
+    "b_max": 0.0023298217179902755,
+    "coverage": 0.31718813310372773,
+    "n_total_dots": 4730
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "config": "no_bg_fill",
+    "time": 36.09,
+    "n_cc": 2833,
+    "b_max": 0.013133736831442464,
+    "coverage": 0.35904103778363045,
+    "n_total_dots": 15694
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "config": "no_semantic",
+    "time": 43.86,
+    "n_cc": 2727,
+    "b_max": 0.01261934005267423,
+    "coverage": 0.4453030034440843,
+    "n_total_dots": 14800
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "config": "full",
+    "time": 38.24,
+    "n_cc": 4467,
+    "b_max": 0.016500885953608248,
+    "coverage": 0.39440899990795286,
+    "n_total_dots": 15924
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 38.27,
+    "n_cc": 4467,
+    "b_max": 0.016500885953608248,
+    "coverage": 0.39440899990795286,
+    "n_total_dots": 15924
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "config": "no_cross_prune",
+    "time": 38.22,
+    "n_cc": 4467,
+    "b_max": 0.016500885953608248,
+    "coverage": 0.39440899990795286,
+    "n_total_dots": 15924
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "config": "no_edge",
+    "time": 38.25,
+    "n_cc": 4957,
+    "b_max": 0.0012541421207658322,
+    "coverage": 0.35891620259572904,
+    "n_total_dots": 7223
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "config": "no_bg_fill",
+    "time": 38.39,
+    "n_cc": 4305,
+    "b_max": 0.01640164764359352,
+    "coverage": 0.3905329528718704,
+    "n_total_dots": 15158
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "config": "no_semantic",
+    "time": 45.63,
+    "n_cc": 3578,
+    "b_max": 0.01759826030927835,
+    "coverage": 0.47760665960972015,
+    "n_total_dots": 14147
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "config": "full",
+    "time": 26.69,
+    "n_cc": 4316,
+    "b_max": 0.005835239424904943,
+    "coverage": 0.11685517169676807,
+    "n_total_dots": 9241
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 22.52,
+    "n_cc": 4344,
+    "b_max": 0.015443054895437262,
+    "coverage": 0.10658269961977186,
+    "n_total_dots": 9416
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "config": "no_cross_prune",
+    "time": 26.78,
+    "n_cc": 4256,
+    "b_max": 0.05276593690589353,
+    "coverage": 0.12501485266159695,
+    "n_total_dots": 9436
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "config": "no_edge",
+    "time": 26.7,
+    "n_cc": 1309,
+    "b_max": 0.005077753683460076,
+    "coverage": 0.05463365910171103,
+    "n_total_dots": 1339
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "config": "no_bg_fill",
+    "time": 26.74,
+    "n_cc": 3466,
+    "b_max": 0.005835239424904943,
+    "coverage": 0.10586977186311787,
+    "n_total_dots": 7980
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "config": "no_semantic",
+    "time": 43.07,
+    "n_cc": 3161,
+    "b_max": 0.020957105513307983,
+    "coverage": 0.4973933578897338,
+    "n_total_dots": 11809
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "config": "full",
+    "time": 39.95,
+    "n_cc": 3378,
+    "b_max": 0.003288818903228342,
+    "coverage": 0.41942330294282093,
+    "n_total_dots": 17155
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 40.0,
+    "n_cc": 3378,
+    "b_max": 0.003288818903228342,
+    "coverage": 0.41942330294282093,
+    "n_total_dots": 17155
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "config": "no_cross_prune",
+    "time": 39.79,
+    "n_cc": 3378,
+    "b_max": 0.003288818903228342,
+    "coverage": 0.41942330294282093,
+    "n_total_dots": 17155
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "config": "no_edge",
+    "time": 39.59,
+    "n_cc": 3490,
+    "b_max": 0.0011854455183186198,
+    "coverage": 0.3789609411549916,
+    "n_total_dots": 4623
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "config": "no_bg_fill",
+    "time": 39.55,
+    "n_cc": 3142,
+    "b_max": 0.003288818903228342,
+    "coverage": 0.41727555459198484,
+    "n_total_dots": 16769
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "config": "no_semantic",
+    "time": 48.74,
+    "n_cc": 2136,
+    "b_max": 0.010259492122175692,
+    "coverage": 0.537468319443969,
+    "n_total_dots": 14712
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "config": "full",
+    "time": 41.22,
+    "n_cc": 8561,
+    "b_max": 0.0012414508149010477,
+    "coverage": 0.29134417745925495,
+    "n_total_dots": 14074
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 41.32,
+    "n_cc": 8561,
+    "b_max": 0.0012414508149010477,
+    "coverage": 0.29134417745925495,
+    "n_total_dots": 14074
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "config": "no_cross_prune",
+    "time": 41.07,
+    "n_cc": 8561,
+    "b_max": 0.0012414508149010477,
+    "coverage": 0.29134417745925495,
+    "n_total_dots": 14074
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "config": "no_edge",
+    "time": 41.63,
+    "n_cc": 8819,
+    "b_max": 0.0012414508149010477,
+    "coverage": 0.2805064937427241,
+    "n_total_dots": 10605
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "config": "no_bg_fill",
+    "time": 41.32,
+    "n_cc": 8156,
+    "b_max": 0.0012414508149010477,
+    "coverage": 0.28635108956635624,
+    "n_total_dots": 13045
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "config": "no_semantic",
+    "time": 49.1,
+    "n_cc": 7624,
+    "b_max": 0.004350762150756694,
+    "coverage": 0.35192402139115253,
+    "n_total_dots": 12518
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "config": "full",
+    "time": 40.94,
+    "n_cc": 5224,
+    "b_max": 0.0014729377962379522,
+    "coverage": 0.37453440751198275,
+    "n_total_dots": 9531
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 40.97,
+    "n_cc": 5224,
+    "b_max": 0.0014729377962379522,
+    "coverage": 0.37453440751198275,
+    "n_total_dots": 9531
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "config": "no_cross_prune",
+    "time": 41.16,
+    "n_cc": 5224,
+    "b_max": 0.0014729377962379522,
+    "coverage": 0.37453440751198275,
+    "n_total_dots": 9531
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "config": "no_edge",
+    "time": 40.42,
+    "n_cc": 5210,
+    "b_max": 0.0010562514459864262,
+    "coverage": 0.3657525004209259,
+    "n_total_dots": 6659
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "config": "no_bg_fill",
+    "time": 40.56,
+    "n_cc": 5027,
+    "b_max": 0.0014729377962379522,
+    "coverage": 0.3729221704998177,
+    "n_total_dots": 9245
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "config": "no_semantic",
+    "time": 49.24,
+    "n_cc": 3860,
+    "b_max": 0.00669847533979924,
+    "coverage": 0.4715108877478466,
+    "n_total_dots": 7432
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "config": "full",
+    "time": 41.82,
+    "n_cc": 6235,
+    "b_max": 0.005091619174090263,
+    "coverage": 0.36476604142459285,
+    "n_total_dots": 14014
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 41.88,
+    "n_cc": 6235,
+    "b_max": 0.005091619174090263,
+    "coverage": 0.36476604142459285,
+    "n_total_dots": 14014
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "config": "no_cross_prune",
+    "time": 41.11,
+    "n_cc": 6235,
+    "b_max": 0.005091619174090263,
+    "coverage": 0.36476604142459285,
+    "n_total_dots": 14014
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "config": "no_edge",
+    "time": 41.42,
+    "n_cc": 6265,
+    "b_max": 0.0014132499677234917,
+    "coverage": 0.3464422066065401,
+    "n_total_dots": 7794
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "config": "no_bg_fill",
+    "time": 41.07,
+    "n_cc": 6008,
+    "b_max": 0.005091619174090263,
+    "coverage": 0.36294241870930855,
+    "n_total_dots": 13681
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "config": "no_semantic",
+    "time": 49.46,
+    "n_cc": 5212,
+    "b_max": 0.008221287740459986,
+    "coverage": 0.439995665726037,
+    "n_total_dots": 12189
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "config": "full",
+    "time": 41.33,
+    "n_cc": 3205,
+    "b_max": 0.0047770776307785884,
+    "coverage": 0.2655667864203163,
+    "n_total_dots": 8662
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 34.55,
+    "n_cc": 3687,
+    "b_max": 0.0032409519464720194,
+    "coverage": 0.22154900395377128,
+    "n_total_dots": 9890
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "config": "no_cross_prune",
+    "time": 41.22,
+    "n_cc": 2807,
+    "b_max": 0.21207682291666666,
+    "coverage": 0.311024463959854,
+    "n_total_dots": 10058
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "config": "no_edge",
+    "time": 41.22,
+    "n_cc": 2452,
+    "b_max": 0.003718540906326034,
+    "coverage": 0.24588465632603407,
+    "n_total_dots": 3225
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "config": "no_bg_fill",
+    "time": 41.39,
+    "n_cc": 2107,
+    "b_max": 0.004769949437347932,
+    "coverage": 0.2573337230079075,
+    "n_total_dots": 7005
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "config": "no_semantic",
+    "time": 49.51,
+    "n_cc": 6296,
+    "b_max": 0.0049790431113138685,
+    "coverage": 0.4425574532390511,
+    "n_total_dots": 13584
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "config": "full",
+    "time": 25.3,
+    "n_cc": 2592,
+    "b_max": 0.008774266098484848,
+    "coverage": 0.06305190577651515,
+    "n_total_dots": 4012
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 21.57,
+    "n_cc": 2662,
+    "b_max": 0.002956321022727273,
+    "coverage": 0.050954367897727275,
+    "n_total_dots": 4229
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "config": "no_cross_prune",
+    "time": 25.45,
+    "n_cc": 2550,
+    "b_max": 0.015956439393939394,
+    "coverage": 0.06843335700757576,
+    "n_total_dots": 4254
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "config": "no_edge",
+    "time": 25.3,
+    "n_cc": 1730,
+    "b_max": 0.004324988162878788,
+    "coverage": 0.049530954071969696,
+    "n_total_dots": 1799
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "config": "no_bg_fill",
+    "time": 25.36,
+    "n_cc": 1117,
+    "b_max": 0.008768347537878788,
+    "coverage": 0.0513671875,
+    "n_total_dots": 2387
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "config": "no_semantic",
+    "time": 47.02,
+    "n_cc": 1428,
+    "b_max": 0.006229285037878788,
+    "coverage": 0.5629498106060606,
+    "n_total_dots": 3896
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "config": "full",
+    "time": 40.71,
+    "n_cc": 7095,
+    "b_max": 0.0031301275357995227,
+    "coverage": 0.3510730534009546,
+    "n_total_dots": 17908
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "config": "no_depth_emphasis",
+    "time": 40.93,
+    "n_cc": 7095,
+    "b_max": 0.0031301275357995227,
+    "coverage": 0.3510730534009546,
+    "n_total_dots": 17908
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "config": "no_cross_prune",
+    "time": 40.9,
+    "n_cc": 7095,
+    "b_max": 0.0031301275357995227,
+    "coverage": 0.3510730534009546,
+    "n_total_dots": 17908
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "config": "no_edge",
+    "time": 40.66,
+    "n_cc": 7171,
+    "b_max": 0.0009136336515513126,
+    "coverage": 0.322848299522673,
+    "n_total_dots": 9259
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "config": "no_bg_fill",
+    "time": 40.84,
+    "n_cc": 6864,
+    "b_max": 0.0031301275357995227,
+    "coverage": 0.346925576148568,
+    "n_total_dots": 17014
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "config": "no_semantic",
+    "time": 48.37,
+    "n_cc": 6324,
+    "b_max": 0.012984319063245823,
+    "coverage": 0.40991968414379476,
+    "n_total_dots": 16318
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "config": "full",
+    "time": 39.58,
+    "n_cc": 6124,
+    "b_max": 0.0022692838985147357,
+    "coverage": 0.3663964119372089,
+    "n_total_dots": 14398
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "config": "no_depth_emphasis",
+    "time": 39.61,
+    "n_cc": 6124,
+    "b_max": 0.0022692838985147357,
+    "coverage": 0.3663964119372089,
+    "n_total_dots": 14398
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "config": "no_cross_prune",
+    "time": 39.44,
+    "n_cc": 6124,
+    "b_max": 0.0022692838985147357,
+    "coverage": 0.3663964119372089,
+    "n_total_dots": 14398
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "config": "no_edge",
+    "time": 39.63,
+    "n_cc": 6376,
+    "b_max": 0.0014495602510253233,
+    "coverage": 0.3443574797442676,
+    "n_total_dots": 8304
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "config": "no_bg_fill",
+    "time": 39.21,
+    "n_cc": 5981,
+    "b_max": 0.0021529446532756184,
+    "coverage": 0.363867704894138,
+    "n_total_dots": 13917
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "config": "no_semantic",
+    "time": 47.16,
+    "n_cc": 5194,
+    "b_max": 0.010719257354445563,
+    "coverage": 0.4369568327910855,
+    "n_total_dots": 12777
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "config": "full",
+    "time": 40.05,
+    "n_cc": 6362,
+    "b_max": 0.0029195676813471502,
+    "coverage": 0.3387040054242228,
+    "n_total_dots": 13681
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "config": "no_depth_emphasis",
+    "time": 40.3,
+    "n_cc": 6362,
+    "b_max": 0.0029195676813471502,
+    "coverage": 0.3387040054242228,
+    "n_total_dots": 13681
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "config": "no_cross_prune",
+    "time": 40.64,
+    "n_cc": 6362,
+    "b_max": 0.0029195676813471502,
+    "coverage": 0.3387040054242228,
+    "n_total_dots": 13681
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "config": "no_edge",
+    "time": 41.93,
+    "n_cc": 6449,
+    "b_max": 0.0010005970693005182,
+    "coverage": 0.32023786633743523,
+    "n_total_dots": 7955
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "config": "no_bg_fill",
+    "time": 40.01,
+    "n_cc": 6090,
+    "b_max": 0.002913242794689119,
+    "coverage": 0.3357148639896373,
+    "n_total_dots": 13118
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "config": "no_semantic",
+    "time": 48.44,
+    "n_cc": 5121,
+    "b_max": 0.00808700008095855,
+    "coverage": 0.4186784022830311,
+    "n_total_dots": 11792
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "config": "full",
+    "time": 37.63,
+    "n_cc": 3945,
+    "b_max": 0.001866181438791733,
+    "coverage": 0.4090104580683625,
+    "n_total_dots": 8144
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "config": "no_depth_emphasis",
+    "time": 37.47,
+    "n_cc": 3945,
+    "b_max": 0.001866181438791733,
+    "coverage": 0.4090104580683625,
+    "n_total_dots": 8144
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "config": "no_cross_prune",
+    "time": 37.44,
+    "n_cc": 3945,
+    "b_max": 0.001866181438791733,
+    "coverage": 0.4090104580683625,
+    "n_total_dots": 8144
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "config": "no_edge",
+    "time": 37.44,
+    "n_cc": 3849,
+    "b_max": 0.0009687996820349761,
+    "coverage": 0.39740815033783783,
+    "n_total_dots": 5636
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "config": "no_bg_fill",
+    "time": 37.35,
+    "n_cc": 3861,
+    "b_max": 0.001866181438791733,
+    "coverage": 0.40596898598966613,
+    "n_total_dots": 7577
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "config": "no_semantic",
+    "time": 45.61,
+    "n_cc": 2603,
+    "b_max": 0.005617175079491256,
+    "coverage": 0.5196523499602543,
+    "n_total_dots": 6055
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "config": "full",
+    "time": 36.46,
+    "n_cc": 4213,
+    "b_max": 0.006173513986013986,
+    "coverage": 0.411935232736014,
+    "n_total_dots": 11374
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "config": "no_depth_emphasis",
+    "time": 36.54,
+    "n_cc": 4213,
+    "b_max": 0.006173513986013986,
+    "coverage": 0.411935232736014,
+    "n_total_dots": 11374
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "config": "no_cross_prune",
+    "time": 36.64,
+    "n_cc": 4213,
+    "b_max": 0.006173513986013986,
+    "coverage": 0.411935232736014,
+    "n_total_dots": 11374
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "config": "no_edge",
+    "time": 36.56,
+    "n_cc": 4453,
+    "b_max": 0.00132655430506993,
+    "coverage": 0.39398321405157344,
+    "n_total_dots": 7104
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "config": "no_bg_fill",
+    "time": 36.53,
+    "n_cc": 4150,
+    "b_max": 0.006173513986013986,
+    "coverage": 0.40679803594842656,
+    "n_total_dots": 10428
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "config": "no_semantic",
+    "time": 43.08,
+    "n_cc": 3425,
+    "b_max": 0.007148369208916084,
+    "coverage": 0.4848393793706294,
+    "n_total_dots": 9820
+  }
+]

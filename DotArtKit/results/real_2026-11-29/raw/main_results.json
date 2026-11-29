@@ -1,0 +1,1052 @@
+[
+  {
+    "category": "portrait",
+    "filename": "portrait_01.jpg",
+    "secord_time": 40.36,
+    "secord": {
+      "n_cc": 852,
+      "b_max": 0.0022468877032520325,
+      "coverage": 0.49833137491531165
+    },
+    "fixed_time": 35.8,
+    "fixed": {
+      "n_cc": 3331,
+      "b_max": 0.0021952807418699188,
+      "coverage": 0.09240689574864498
+    },
+    "fixed_stats": {
+      "n_total_dots": 6151,
+      "radius_range": [
+        0.5163370370864868,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.09178628895663957
+    },
+    "learned_time": 35.65,
+    "learned": {
+      "n_cc": 3745,
+      "b_max": 0.0043627731199186994,
+      "coverage": 0.0861452511009485
+    }
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_02.jpg",
+    "secord_time": 32.26,
+    "secord": {
+      "n_cc": 2876,
+      "b_max": 0.0028470111448834854,
+      "coverage": 0.39427304964539006
+    },
+    "fixed_time": 34.92,
+    "fixed": {
+      "n_cc": 1045,
+      "b_max": 0.018386524822695035,
+      "coverage": 0.26345238095238094
+    },
+    "fixed_stats": {
+      "n_total_dots": 3735,
+      "radius_range": [
+        0.5107625722885132,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.34345238095238095
+    },
+    "learned_time": 34.35,
+    "learned": {
+      "n_cc": 1071,
+      "b_max": 0.03707193515704154,
+      "coverage": 0.26421225937183385
+    }
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_03.jpg",
+    "secord_time": 42.29,
+    "secord": {
+      "n_cc": 1007,
+      "b_max": 0.0020075098365617433,
+      "coverage": 0.5103969620157385
+    },
+    "fixed_time": 47.26,
+    "fixed": {
+      "n_cc": 2767,
+      "b_max": 0.007966196277239709,
+      "coverage": 0.37060310419188863
+    },
+    "fixed_stats": {
+      "n_total_dots": 8321,
+      "radius_range": [
+        0.7000303762164571,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.6266339096549637
+    },
+    "learned_time": 46.98,
+    "learned": {
+      "n_cc": 2991,
+      "b_max": 0.0060745497881355935,
+      "coverage": 0.3709613347457627
+    }
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_04.jpg",
+    "secord_time": 42.14,
+    "secord": {
+      "n_cc": 710,
+      "b_max": 0.00261890873623011,
+      "coverage": 0.5158951384638923
+    },
+    "fixed_time": 52.01,
+    "fixed": {
+      "n_cc": 1701,
+      "b_max": 0.0033731448898408813,
+      "coverage": 0.480195025627295
+    },
+    "fixed_stats": {
+      "n_total_dots": 3234,
+      "radius_range": [
+        0.7005732000540883,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.8578605511780906
+    },
+    "learned_time": 51.95,
+    "learned": {
+      "n_cc": 1983,
+      "b_max": 0.0028854612913096697,
+      "coverage": 0.4829167304161567
+    }
+  },
+  {
+    "category": "portrait",
+    "filename": "portrait_05.jpg",
+    "secord_time": 42.28,
+    "secord": {
+      "n_cc": 968,
+      "b_max": 0.0019315302518427518,
+      "coverage": 0.49922258906633904
+    },
+    "fixed_time": 42.72,
+    "fixed": {
+      "n_cc": 5701,
+      "b_max": 0.0036639089373464375,
+      "coverage": 0.37663520231879605
+    },
+    "fixed_stats": {
+      "n_total_dots": 12199,
+      "radius_range": [
+        0.6672619581222534,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 42.33,
+    "learned": {
+      "n_cc": 7561,
+      "b_max": 0.0024498042076167076,
+      "coverage": 0.31920157017813267
+    }
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_01.jpg",
+    "secord_time": 38.97,
+    "secord": {
+      "n_cc": 1727,
+      "b_max": 0.0024915620279456195,
+      "coverage": 0.47248660545694865
+    },
+    "fixed_time": 39.99,
+    "fixed": {
+      "n_cc": 4026,
+      "b_max": 0.005495008024924471,
+      "coverage": 0.4206845378587613
+    },
+    "fixed_stats": {
+      "n_total_dots": 9716,
+      "radius_range": [
+        0.7006228943032825,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 39.14,
+    "learned": {
+      "n_cc": 5882,
+      "b_max": 0.0032586503965256796,
+      "coverage": 0.3789873843466767
+    }
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_02.jpg",
+    "secord_time": 39.03,
+    "secord": {
+      "n_cc": 1015,
+      "b_max": 0.0022438226744186046,
+      "coverage": 0.49359102470930233
+    },
+    "fixed_time": 37.5,
+    "fixed": {
+      "n_cc": 3459,
+      "b_max": 0.00204093992248062,
+      "coverage": 0.31882418846899224
+    },
+    "fixed_stats": {
+      "n_total_dots": 7867,
+      "radius_range": [
+        0.588336169719696,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 37.09,
+    "learned": {
+      "n_cc": 3798,
+      "b_max": 0.002735889050387597,
+      "coverage": 0.3032567223837209
+    }
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_03.jpg",
+    "secord_time": 38.79,
+    "secord": {
+      "n_cc": 1150,
+      "b_max": 0.0022655124279538905,
+      "coverage": 0.4846311014048991
+    },
+    "fixed_time": 35.93,
+    "fixed": {
+      "n_cc": 3549,
+      "b_max": 0.0022992840417867433,
+      "coverage": 0.2609194884726225
+    },
+    "fixed_stats": {
+      "n_total_dots": 5751,
+      "radius_range": [
+        0.6088327765464783,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 37.3,
+    "learned": {
+      "n_cc": 3830,
+      "b_max": 0.0026735860951008646,
+      "coverage": 0.24915852395533142
+    }
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_04.jpg",
+    "secord_time": 38.81,
+    "secord": {
+      "n_cc": 1121,
+      "b_max": 0.00287384301686217,
+      "coverage": 0.5011942127932552
+    },
+    "fixed_time": 39.27,
+    "fixed": {
+      "n_cc": 3726,
+      "b_max": 0.012912962793255132,
+      "coverage": 0.4415379857038123
+    },
+    "fixed_stats": {
+      "n_total_dots": 19504,
+      "radius_range": [
+        0.7016482756825365,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 40.08,
+    "learned": {
+      "n_cc": 5290,
+      "b_max": 0.00784972965542522,
+      "coverage": 0.40619701933651026
+    }
+  },
+  {
+    "category": "landscape",
+    "filename": "landscape_05.jpg",
+    "secord_time": 38.98,
+    "secord": {
+      "n_cc": 899,
+      "b_max": 0.0019660329991077236,
+      "coverage": 0.5056265664677261
+    },
+    "fixed_time": 39.33,
+    "fixed": {
+      "n_cc": 3017,
+      "b_max": 0.005276667587814995,
+      "coverage": 0.35315452056979213
+    },
+    "fixed_stats": {
+      "n_total_dots": 9441,
+      "radius_range": [
+        0.7003890298974733,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 39.39,
+    "learned": {
+      "n_cc": 3311,
+      "b_max": 0.00480646948593049,
+      "coverage": 0.3420704939692282
+    }
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_01.jpg",
+    "secord_time": 39.96,
+    "secord": {
+      "n_cc": 1015,
+      "b_max": 0.0022578383553588793,
+      "coverage": 0.5123282748707743
+    },
+    "fixed_time": 40.36,
+    "fixed": {
+      "n_cc": 3893,
+      "b_max": 0.005995773306495589,
+      "coverage": 0.24222697997472026
+    },
+    "fixed_stats": {
+      "n_total_dots": 9464,
+      "radius_range": [
+        0.7003324988997424,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.37296298250772086
+    },
+    "learned_time": 41.78,
+    "learned": {
+      "n_cc": 4628,
+      "b_max": 0.0077987772241027075,
+      "coverage": 0.23467446670033948
+    }
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_02.jpg",
+    "secord_time": 40.18,
+    "secord": {
+      "n_cc": 1391,
+      "b_max": 0.0029213712743309003,
+      "coverage": 0.4793864526307786
+    },
+    "fixed_time": 41.64,
+    "fixed": {
+      "n_cc": 3205,
+      "b_max": 0.0047770776307785884,
+      "coverage": 0.2655667864203163
+    },
+    "fixed_stats": {
+      "n_total_dots": 8662,
+      "radius_range": [
+        0.7000303762164571,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.42521218255778587
+    },
+    "learned_time": 43.76,
+    "learned": {
+      "n_cc": 3785,
+      "b_max": 0.004811530565693431,
+      "coverage": 0.2565591259884428
+    }
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_03.jpg",
+    "secord_time": 38.42,
+    "secord": {
+      "n_cc": 732,
+      "b_max": 0.0028956557765151517,
+      "coverage": 0.5278512665719697
+    },
+    "fixed_time": 25.52,
+    "fixed": {
+      "n_cc": 2592,
+      "b_max": 0.008774266098484848,
+      "coverage": 0.06305190577651515
+    },
+    "fixed_stats": {
+      "n_total_dots": 4012,
+      "radius_range": [
+        0.665691614151001,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.035643051609848486
+    },
+    "learned_time": 26.4,
+    "learned": {
+      "n_cc": 2600,
+      "b_max": 0.006261837121212121,
+      "coverage": 0.06426964962121212
+    }
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_04.jpg",
+    "secord_time": 39.61,
+    "secord": {
+      "n_cc": 734,
+      "b_max": 0.002435980902777778,
+      "coverage": 0.5179972330729167
+    },
+    "fixed_time": 35.78,
+    "fixed": {
+      "n_cc": 3741,
+      "b_max": 0.012132432725694444,
+      "coverage": 0.14813774956597223
+    },
+    "fixed_stats": {
+      "n_total_dots": 9812,
+      "radius_range": [
+        0.7000115437099472,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.15923936631944444
+    },
+    "learned_time": 37.36,
+    "learned": {
+      "n_cc": 4126,
+      "b_max": 0.0077202690972222225,
+      "coverage": 0.1420871310763889
+    }
+  },
+  {
+    "category": "still_life",
+    "filename": "stilllife_05.jpg",
+    "secord_time": 40.31,
+    "secord": {
+      "n_cc": 1011,
+      "b_max": 0.00186662588254172,
+      "coverage": 0.5152852715821566
+    },
+    "fixed_time": 40.61,
+    "fixed": {
+      "n_cc": 5373,
+      "b_max": 0.0024307505616174585,
+      "coverage": 0.3810938001444159
+    },
+    "fixed_stats": {
+      "n_total_dots": 14854,
+      "radius_range": [
+        0.70228656652148,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 41.08,
+    "learned": {
+      "n_cc": 7604,
+      "b_max": 0.0017525473363286265,
+      "coverage": 0.3295378189184852
+    }
+  },
+  {
+    "category": "animal",
+    "filename": "animal_01.jpg",
+    "secord_time": 40.97,
+    "secord": {
+      "n_cc": 645,
+      "b_max": 0.001501101207846076,
+      "coverage": 0.5015275205891042
+    },
+    "fixed_time": 37.51,
+    "fixed": {
+      "n_cc": 2665,
+      "b_max": 0.0042018825010027355,
+      "coverage": 0.14831240197809112
+    },
+    "fixed_stats": {
+      "n_total_dots": 6764,
+      "radius_range": [
+        0.7001186846960261,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.17971063572236592
+    },
+    "learned_time": 38.72,
+    "learned": {
+      "n_cc": 2922,
+      "b_max": 0.003558210303078338,
+      "coverage": 0.14053069331661708
+    }
+  },
+  {
+    "category": "animal",
+    "filename": "animal_02.jpg",
+    "secord_time": 38.34,
+    "secord": {
+      "n_cc": 924,
+      "b_max": 0.002165441482669893,
+      "coverage": 0.5227159487249173
+    },
+    "fixed_time": 38.63,
+    "fixed": {
+      "n_cc": 5145,
+      "b_max": 0.0027396779892078604,
+      "coverage": 0.386065194108012
+    },
+    "fixed_stats": {
+      "n_total_dots": 17149,
+      "radius_range": [
+        0.596124529838562,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 39.68,
+    "learned": {
+      "n_cc": 7333,
+      "b_max": 0.004522295134185775,
+      "coverage": 0.3325793739507033
+    }
+  },
+  {
+    "category": "animal",
+    "filename": "animal_03.jpg",
+    "secord_time": 40.83,
+    "secord": {
+      "n_cc": 815,
+      "b_max": 0.001914601632049242,
+      "coverage": 0.5166534666181476
+    },
+    "fixed_time": 27.83,
+    "fixed": {
+      "n_cc": 3289,
+      "b_max": 0.002157197118346165,
+      "coverage": 0.05853567461761481
+    },
+    "fixed_stats": {
+      "n_total_dots": 5180,
+      "radius_range": [
+        0.6551768779754639,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.03014962433375431
+    },
+    "learned_time": 29.0,
+    "learned": {
+      "n_cc": 3377,
+      "b_max": 0.0029492000294920003,
+      "coverage": 0.05766042815724944
+    }
+  },
+  {
+    "category": "animal",
+    "filename": "animal_04.jpg",
+    "secord_time": 39.52,
+    "secord": {
+      "n_cc": 810,
+      "b_max": 0.002856673481308411,
+      "coverage": 0.5156810643357811
+    },
+    "fixed_time": 39.57,
+    "fixed": {
+      "n_cc": 4407,
+      "b_max": 0.0015176485313751669,
+      "coverage": 0.35124958277703605
+    },
+    "fixed_stats": {
+      "n_total_dots": 8128,
+      "radius_range": [
+        0.38903146982192993,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 40.52,
+    "learned": {
+      "n_cc": 4879,
+      "b_max": 0.0017223485480640855,
+      "coverage": 0.32550822972296395
+    }
+  },
+  {
+    "category": "animal",
+    "filename": "animal_05.jpg",
+    "secord_time": 42.53,
+    "secord": {
+      "n_cc": 1388,
+      "b_max": 0.0014777612433862434,
+      "coverage": 0.49152405753968254
+    },
+    "fixed_time": 43.22,
+    "fixed": {
+      "n_cc": 5955,
+      "b_max": 0.0018198164682539683,
+      "coverage": 0.38951099537037037
+    },
+    "fixed_stats": {
+      "n_total_dots": 16654,
+      "radius_range": [
+        0.7003763013771814,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 44.58,
+    "learned": {
+      "n_cc": 8466,
+      "b_max": 0.0024109209656084656,
+      "coverage": 0.33913380456349207
+    }
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_01.jpg",
+    "secord_time": 40.86,
+    "secord": {
+      "n_cc": 1106,
+      "b_max": 0.0024078144195331694,
+      "coverage": 0.49399905942874694
+    },
+    "fixed_time": 41.06,
+    "fixed": {
+      "n_cc": 3287,
+      "b_max": 0.0042937557585995085,
+      "coverage": 0.20123905866093367
+    },
+    "fixed_stats": {
+      "n_total_dots": 5684,
+      "radius_range": [
+        0.6415199041366577,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.30385130336302213
+    },
+    "learned_time": 42.46,
+    "learned": {
+      "n_cc": 4096,
+      "b_max": 0.005090362023955774,
+      "coverage": 0.19249318565724816
+    }
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_02.jpg",
+    "secord_time": 37.3,
+    "secord": {
+      "n_cc": 997,
+      "b_max": 0.0028125633103727714,
+      "coverage": 0.5102372872771475
+    },
+    "fixed_time": 36.58,
+    "fixed": {
+      "n_cc": 3221,
+      "b_max": 0.013143233387358184,
+      "coverage": 0.36380514333468394
+    },
+    "fixed_stats": {
+      "n_total_dots": 16385,
+      "radius_range": [
+        0.689322829246521,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 37.62,
+    "learned": {
+      "n_cc": 3711,
+      "b_max": 0.012996036770664505,
+      "coverage": 0.3444068451175041
+    }
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_03.jpg",
+    "secord_time": 37.82,
+    "secord": {
+      "n_cc": 1350,
+      "b_max": 0.0022134457842415316,
+      "coverage": 0.4412120880891016
+    },
+    "fixed_time": 38.47,
+    "fixed": {
+      "n_cc": 4467,
+      "b_max": 0.016500885953608248,
+      "coverage": 0.39440899990795286
+    },
+    "fixed_stats": {
+      "n_total_dots": 15924,
+      "radius_range": [
+        0.7008512676021071,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 39.52,
+    "learned": {
+      "n_cc": 6956,
+      "b_max": 0.009575777798232696,
+      "coverage": 0.33363632179675995
+    }
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_04.jpg",
+    "secord_time": 35.73,
+    "secord": {
+      "n_cc": 782,
+      "b_max": 0.003152477423954373,
+      "coverage": 0.5342038230750951
+    },
+    "fixed_time": 27.27,
+    "fixed": {
+      "n_cc": 4316,
+      "b_max": 0.005835239424904943,
+      "coverage": 0.11685517169676807
+    },
+    "fixed_stats": {
+      "n_total_dots": 9241,
+      "radius_range": [
+        0.6711757779121399,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.050842517229087454
+    },
+    "learned_time": 27.85,
+    "learned": {
+      "n_cc": 4339,
+      "b_max": 0.01554702352661597,
+      "coverage": 0.11507842205323193
+    }
+  },
+  {
+    "category": "architecture",
+    "filename": "arch_05.jpg",
+    "secord_time": 40.12,
+    "secord": {
+      "n_cc": 1099,
+      "b_max": 0.0024330159889341513,
+      "coverage": 0.5138481590094494
+    },
+    "fixed_time": 40.12,
+    "fixed": {
+      "n_cc": 3378,
+      "b_max": 0.003288818903228342,
+      "coverage": 0.41942330294282093
+    },
+    "fixed_stats": {
+      "n_total_dots": 17155,
+      "radius_range": [
+        0.569871187210083,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 41.48,
+    "learned": {
+      "n_cc": 3849,
+      "b_max": 0.003201336827544936,
+      "coverage": 0.40169233441481467
+    }
+  },
+  {
+    "category": "food",
+    "filename": "food_01.jpg",
+    "secord_time": 41.32,
+    "secord": {
+      "n_cc": 936,
+      "b_max": 0.0018303441501746217,
+      "coverage": 0.5031593331635623
+    },
+    "fixed_time": 41.53,
+    "fixed": {
+      "n_cc": 8561,
+      "b_max": 0.0012414508149010477,
+      "coverage": 0.29134417745925495
+    },
+    "fixed_stats": {
+      "n_total_dots": 14074,
+      "radius_range": [
+        0.6141067743301392,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 42.88,
+    "learned": {
+      "n_cc": 10290,
+      "b_max": 0.0019553987194412107,
+      "coverage": 0.240568611757858
+    }
+  },
+  {
+    "category": "food",
+    "filename": "food_02.jpg",
+    "secord_time": 40.5,
+    "secord": {
+      "n_cc": 683,
+      "b_max": 0.0028235345419660085,
+      "coverage": 0.5251834812933266
+    },
+    "fixed_time": 40.89,
+    "fixed": {
+      "n_cc": 5224,
+      "b_max": 0.0014729377962379522,
+      "coverage": 0.37453440751198275
+    },
+    "fixed_stats": {
+      "n_total_dots": 9531,
+      "radius_range": [
+        0.5980982780456543,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 41.99,
+    "learned": {
+      "n_cc": 6763,
+      "b_max": 0.001823002782350426,
+      "coverage": 0.3303947255260362
+    }
+  },
+  {
+    "category": "food",
+    "filename": "food_03.jpg",
+    "secord_time": 41.18,
+    "secord": {
+      "n_cc": 733,
+      "b_max": 0.002313534000995961,
+      "coverage": 0.5171711023810841
+    },
+    "fixed_time": 41.79,
+    "fixed": {
+      "n_cc": 6235,
+      "b_max": 0.005091619174090263,
+      "coverage": 0.36476604142459285
+    },
+    "fixed_stats": {
+      "n_total_dots": 14014,
+      "radius_range": [
+        0.6718658208847046,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 42.91,
+    "learned": {
+      "n_cc": 8035,
+      "b_max": 0.003545804976115384,
+      "coverage": 0.30892422398052344
+    }
+  },
+  {
+    "category": "food",
+    "filename": "food_04.jpg",
+    "secord_time": 40.65,
+    "secord": {
+      "n_cc": 1391,
+      "b_max": 0.0029213712743309003,
+      "coverage": 0.4793864526307786
+    },
+    "fixed_time": 41.86,
+    "fixed": {
+      "n_cc": 3205,
+      "b_max": 0.0047770776307785884,
+      "coverage": 0.2655667864203163
+    },
+    "fixed_stats": {
+      "n_total_dots": 8662,
+      "radius_range": [
+        0.7000303762164571,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.42521218255778587
+    },
+    "learned_time": 42.83,
+    "learned": {
+      "n_cc": 3785,
+      "b_max": 0.004811530565693431,
+      "coverage": 0.2565591259884428
+    }
+  },
+  {
+    "category": "food",
+    "filename": "food_05.jpg",
+    "secord_time": 38.01,
+    "secord": {
+      "n_cc": 732,
+      "b_max": 0.0028956557765151517,
+      "coverage": 0.5278512665719697
+    },
+    "fixed_time": 25.71,
+    "fixed": {
+      "n_cc": 2592,
+      "b_max": 0.008774266098484848,
+      "coverage": 0.06305190577651515
+    },
+    "fixed_stats": {
+      "n_total_dots": 4012,
+      "radius_range": [
+        0.665691614151001,
+        19.799999237060547
+      ],
+      "fg_pixel_ratio": 0.035643051609848486
+    },
+    "learned_time": 26.34,
+    "learned": {
+      "n_cc": 2600,
+      "b_max": 0.006261837121212121,
+      "coverage": 0.06426964962121212
+    }
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_01.jpg",
+    "secord_time": 41.46,
+    "secord": {
+      "n_cc": 1118,
+      "b_max": 0.0015673944659904534,
+      "coverage": 0.5000326297732697
+    },
+    "fixed_time": 41.25,
+    "fixed": {
+      "n_cc": 7095,
+      "b_max": 0.0031301275357995227,
+      "coverage": 0.3510730534009546
+    },
+    "fixed_stats": {
+      "n_total_dots": 17908,
+      "radius_range": [
+        0.647797703742981,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 20.13,
+    "learned": {
+      "n_cc": 387,
+      "b_max": 0.002258446449880668,
+      "coverage": 0.18575896852625298
+    }
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_02.jpg",
+    "secord_time": 39.49,
+    "secord": {
+      "n_cc": 764,
+      "b_max": 0.0022706211312186336,
+      "coverage": 0.5268790459646997
+    },
+    "fixed_time": 39.72,
+    "fixed": {
+      "n_cc": 6124,
+      "b_max": 0.0022692838985147357,
+      "coverage": 0.3663964119372089
+    },
+    "fixed_stats": {
+      "n_total_dots": 14398,
+      "radius_range": [
+        0.6403037309646606,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 19.17,
+    "learned": {
+      "n_cc": 497,
+      "b_max": 0.003048890564887211,
+      "coverage": 0.20598331401032077
+    }
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_03.jpg",
+    "secord_time": 40.16,
+    "secord": {
+      "n_cc": 954,
+      "b_max": 0.0019088507933937824,
+      "coverage": 0.510331069867228
+    },
+    "fixed_time": 40.73,
+    "fixed": {
+      "n_cc": 6362,
+      "b_max": 0.0029195676813471502,
+      "coverage": 0.3387040054242228
+    },
+    "fixed_stats": {
+      "n_total_dots": 13681,
+      "radius_range": [
+        0.6681241393089294,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 16.19,
+    "learned": {
+      "n_cc": 515,
+      "b_max": 0.0032168373542746116,
+      "coverage": 0.24164735467940415
+    }
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_04.jpg",
+    "secord_time": 37.57,
+    "secord": {
+      "n_cc": 1355,
+      "b_max": 0.0022201659379968205,
+      "coverage": 0.4613489293521463
+    },
+    "fixed_time": 38.52,
+    "fixed": {
+      "n_cc": 3945,
+      "b_max": 0.001866181438791733,
+      "coverage": 0.4090104580683625
+    },
+    "fixed_stats": {
+      "n_total_dots": 8144,
+      "radius_range": [
+        0.7011249087239517,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 20.07,
+    "learned": {
+      "n_cc": 335,
+      "b_max": 0.0035274244833068363,
+      "coverage": 0.2511752906399046
+    }
+  },
+  {
+    "category": "flowers",
+    "filename": "flowers_05.jpg",
+    "secord_time": 36.37,
+    "secord": {
+      "n_cc": 1381,
+      "b_max": 0.0019155649038461538,
+      "coverage": 0.4584209735576923
+    },
+    "fixed_time": 37.04,
+    "fixed": {
+      "n_cc": 4213,
+      "b_max": 0.006173513986013986,
+      "coverage": 0.411935232736014
+    },
+    "fixed_stats": {
+      "n_total_dots": 11374,
+      "radius_range": [
+        0.7009426304909524,
+        5.5
+      ],
+      "fg_pixel_ratio": 0.0
+    },
+    "learned_time": 11.34,
+    "learned": {
+      "n_cc": 211,
+      "b_max": 0.003542599978146853,
+      "coverage": 0.10811844405594405
+    }
+  }
+]

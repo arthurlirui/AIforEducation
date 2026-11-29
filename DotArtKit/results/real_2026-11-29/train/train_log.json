@@ -1,0 +1,27 @@
+{
+  "n_train_images": 20,
+  "epochs": 50,
+  "train_time_s": 24.8,
+  "train_files": [
+    "train_01.jpg",
+    "train_02.jpg",
+    "train_03.jpg",
+    "train_04.jpg",
+    "train_05.jpg",
+    "train_06.jpg",
+    "train_07.jpg",
+    "train_08.jpg",
+    "train_09.jpg",
+    "train_10.jpg",
+    "train_11.jpg",
+    "train_12.jpg",
+    "train_13.jpg",
+    "train_14.jpg",
+    "train_15.jpg",
+    "train_16.jpg",
+    "train_17.jpg",
+    "train_18.jpg",
+    "train_19.jpg",
+    "train_20.jpg"
+  ]
+}

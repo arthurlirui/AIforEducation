@@ -23,3 +23,7 @@ paper/*.log
 paper/*.out
 paper/*.fdb_latexmk
 paper/*.fls
+
+# 真实实验渲染输出 (可由 run_real_experiments.py 再生成)
+results/*/imgs/
+results/*/imgs_ablation/
