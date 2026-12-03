@@ -50,6 +50,9 @@ class CrystallizeBody(BaseModel):
     name: str | None = None
     triggers: list[str] = Field(default_factory=list)
     skill_id: str | None = None
+    # H2 (2026-12-04): 沉淀 = 把已审批的代码固化为可复用技能,
+    # 必须显式确认 (沉淀产物为 confirm 权限, 后续每次运行仍需审批)
+    confirm: bool = False
 
 
 @router.post("/tasks/{task_id}/steps/{step_key}/crystallize")
@@ -57,6 +60,10 @@ async def crystallize_step(task_id: str, step_key: str,
                            body: CrystallizeBody, request: Request):
     """成功的 code 步 → 沉淀为技能 (能力飞轮); 需人工确认入库."""
     plat = request.app.state.platform
+    if not body.confirm:
+        raise HTTPException(
+            422, "沉淀会把已审批代码固化为可复用技能 (confirm 权限), "
+                 "请显式传 confirm=true")
     try:
         skill = plat.crystallizer.from_code_step(
             task_id, step_key, name=body.name, triggers=body.triggers,

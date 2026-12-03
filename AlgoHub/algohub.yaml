@@ -17,7 +17,6 @@ module_paths:
   - ../AIforChinesePatterns/src
 
 # 单步 deterministic 工具免确认直通
-auto_approve: true
 
 # GPU 并发上限 (device=gpu 的步骤互斥)
 gpu_limit: 1
@@ -32,7 +31,6 @@ llm:
 # T3 动态接管沙箱
 sandbox:
   timeout_s: 120
-  memory_mb: 2048
   output_limit: 1000000
 
 # 宿主注册表 (观测层 probe 只读端点)

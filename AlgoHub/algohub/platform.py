@@ -41,6 +41,8 @@ class Platform:
                                                        self.sandbox)
         self.executor.code_runner = make_code_runner(self.sandbox)
         self.executor.cli_runner = make_cli_runner(self.sandbox)
+        # H2: 技能权限查询 — 未知技能保守按 confirm (fail-safe)
+        self.executor.skill_permission_fn = self._skill_permission
 
         self.discovery: DiscoveryReport | None = None
         # Agent: 分层运行时 (规则→技能→LLM); LLM 可选, 初始化失败仅降级
@@ -57,6 +59,10 @@ class Platform:
         self.crystallizer = Crystallizer(self.skills,
                                          data / "skills_crystallized",
                                          self.store, self.artifacts)
+
+    def _skill_permission(self, skill_id: str) -> str:
+        skill = self.skills.get(skill_id)
+        return skill.manifest.permission if skill is not None else "confirm"
 
     def load_adapters(self) -> DiscoveryReport:
         self.discovery = discover(self.registry, self.cfg.adapters,

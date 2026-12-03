@@ -110,8 +110,10 @@ class Store:
     def save_plan(self, plan_id: str, session_id: str, spec: dict,
                   status: str, replan_of: str | None = None) -> None:
         with self._lock:
+            # L3 (2026-12-04): 普通 INSERT — 旧 OR REPLACE 在极端 id 碰撞
+            # 时会静默覆盖旧计划; plan_id 总是新生成, 碰撞应当显式报错
             self._conn.execute(
-                "INSERT OR REPLACE INTO plans(id,session_id,spec_json,status,"
+                "INSERT INTO plans(id,session_id,spec_json,status,"
                 "approvals_json,replan_of,created_at,updated_at) "
                 "VALUES(?,?,?,?,?,?,?,?)",
                 (plan_id, session_id, json.dumps(spec, ensure_ascii=False),
@@ -271,6 +273,24 @@ class Store:
                 "SELECT * FROM steps WHERE task_id=? ORDER BY rowid",
                 (task_id,)).fetchall()
         return [dict(r) for r in rows]
+
+    def get_steps_for_tasks(self, task_ids: list[str]) -> dict[str, list[dict]]:
+        """批量查询多任务的步骤 (M12: list_tasks 的 N+1 修复).
+
+        tasks 列表端点旧实现每任务单独 get_steps, N 任务 = N+1 次查询;
+        单条 IN 查询后按 task_id 分组返回.
+        """
+        if not task_ids:
+            return {}
+        out: dict[str, list[dict]] = {tid: [] for tid in task_ids}
+        with self._lock:
+            marks = ",".join("?" * len(task_ids))
+            rows = self._conn.execute(
+                f"SELECT * FROM steps WHERE task_id IN ({marks}) "
+                "ORDER BY rowid", task_ids).fetchall()
+        for r in rows:
+            out.setdefault(r["task_id"], []).append(dict(r))
+        return out
 
     # ------------------------------------------------------------- artifacts
     def register_artifact(self, sha: str, media_type: str, title: str,

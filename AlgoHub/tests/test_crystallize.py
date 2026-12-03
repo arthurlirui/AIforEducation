@@ -78,10 +78,10 @@ def test_crystallize_flywheel(client):
     task = wait_task(client, tid)
     assert task["status"] == "succeeded", task["error"]
 
-    # ---- ② 沉淀为技能
+    # ---- ② 沉淀为技能 (H2: 需显式 confirm=true)
     r = client.post(f"/api/tasks/{tid}/steps/c1/crystallize",
                     json={"name": "颜色翻转", "triggers": ["翻转颜色"],
-                          "skill_id": "cryst.invert"})
+                          "skill_id": "cryst.invert", "confirm": True})
     assert r.status_code == 200, r.text
     info = r.json()
     assert info["origin"] == "crystallized"
@@ -102,8 +102,14 @@ def test_crystallize_flywheel(client):
     assert step["params"]["image"] == sha
 
     # ---- ④ 直通执行成功, 产物与 ① 相同 (确定性)
+    # H2: 沉淀技能为 confirm 权限, 每次运行同样需要审批 —
+    # 审批承诺不再被 crystallize 永久绕过
     plan2 = body["plan"]
-    client.post(f"/api/plans/{plan2['id']}/confirm", json={"approvals": {}})
+    r0 = client.post(f"/api/plans/{plan2['id']}/confirm",
+                     json={"approvals": {}})
+    assert r0.status_code == 422          # 未审批 → 拒绝确认
+    client.post(f"/api/plans/{plan2['id']}/confirm",
+                json={"approvals": {"s1": "approve"}})
     tid2 = client.post(f"/api/plans/{plan2['id']}/run").json()["task_id"]
     task2 = wait_task(client, tid2)
     assert task2["status"] == "succeeded", task2["error"]
@@ -127,7 +133,8 @@ def test_crystallize_guards(client):
     tid = client.post(f"/api/plans/{plan['id']}/run").json()["task_id"]
     task = wait_task(client, tid)
     assert task["status"] == "succeeded"
-    r = client.post(f"/api/tasks/{tid}/steps/s1/crystallize", json={})
+    r = client.post(f"/api/tasks/{tid}/steps/s1/crystallize",
+                    json={"confirm": True})
     assert r.status_code == 422
     assert "仅 code 步" in r.text
     # 失败任务不可沉淀
@@ -139,7 +146,8 @@ def test_crystallize_guards(client):
     client.post(f"/api/plans/{plan2['id']}/confirm", json={"approvals": {}})
     tid2 = client.post(f"/api/plans/{plan2['id']}/run").json()["task_id"]
     wait_task(client, tid2)
-    r2 = client.post(f"/api/tasks/{tid2}/steps/s1/crystallize", json={})
+    r2 = client.post(f"/api/tasks/{tid2}/steps/s1/crystallize",
+                     json={"confirm": True})
     assert r2.status_code in (409, 422)
 
 
@@ -214,7 +222,7 @@ def test_crystallize_ref_params_flywheel(client):
     # 沉淀 s2 → inputs 必须含 image (旧实现为空 → 技能必崩)
     r = client.post(f"/api/tasks/{tid}/steps/invert/crystallize",
                     json={"name": "翻转(ref)", "triggers": ["翻转图"],
-                          "skill_id": "cryst.invert.ref"})
+                          "skill_id": "cryst.invert.ref", "confirm": True})
     assert r.status_code == 200, r.text
     info = r.json()
     assert info["inputs"] == ["image"], info
@@ -223,14 +231,15 @@ def test_crystallize_ref_params_flywheel(client):
     # runtime.packages 从源码 import 推断 (INVERT_SOURCE 用 PIL)
     assert info["runtime"]["packages"] == ["Pillow"]
 
-    # 沉淀出的技能以新工件再运行 — 完整飞轮闭环
+    # 沉淀出的技能以新工件再运行 — 完整飞轮闭环 (confirm 权限需审批)
     sha2 = _upload_png(client)
     plan2 = client.post("/api/plans", json={
         "session_id": "s1",
         "spec": {"intent": "x", "steps": [
             {"key": "r1", "kind": "skill", "skill": "cryst.invert.ref",
              "params": {"image": sha2}}]}}).json()
-    client.post(f"/api/plans/{plan2['id']}/confirm", json={"approvals": {}})
+    client.post(f"/api/plans/{plan2['id']}/confirm",
+                json={"approvals": {"r1": "approve"}})
     tid2 = client.post(f"/api/plans/{plan2['id']}/run").json()["task_id"]
     task2 = wait_task(client, tid2)
     assert task2["status"] == "succeeded", task2["error"]

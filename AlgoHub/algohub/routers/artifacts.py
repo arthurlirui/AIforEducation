@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 
 router = APIRouter(prefix="/api", tags=["artifacts"])
 
 
 @router.get("/artifacts")
-async def list_artifacts(request: Request, limit: int = 100,
-                         offset: int = 0):
+async def list_artifacts(request: Request,
+                         limit: int = Query(100, ge=1, le=1000),
+                         offset: int = Query(0, ge=0)):
+    # M12: limit/offset 有界 — 负数 limit 在 SQLite 中表示"无限制"会返回全表
     plat = request.app.state.platform
     return {"artifacts": [a.model_dump() for a in
                           plat.artifacts.list(limit, offset)]}
@@ -40,7 +42,7 @@ async def get_artifact_file(sha: str, request: Request):
 
 @router.get("/artifacts/{sha}/thumbnail")
 async def get_artifact_thumbnail(sha: str, request: Request,
-                                 size: int = 256):
+                                 size: int = Query(256, ge=16, le=1024)):
     plat = request.app.state.platform
     if plat.artifacts.get(sha) is None:
         raise HTTPException(404, f"工件不存在: {sha}")

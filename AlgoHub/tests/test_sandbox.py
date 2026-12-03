@@ -247,6 +247,10 @@ def wired(tmp_path):
     ex = Executor(store, arts, reg, TaskEventBus())
     ex.skill_runner = make_skill_runner(skills, sb)
     ex.code_runner = make_code_runner(sb)
+    # H2: 与 platform 相同的技能权限查询语义
+    ex.skill_permission_fn = (
+        lambda sid: skills.get(sid).manifest.permission
+        if skills.get(sid) else "confirm")
     yield {"ex": ex, "arts": arts, "store": store, "skills": skills}
     ex.shutdown()
 
@@ -301,3 +305,21 @@ def test_executor_code_step_with_approval(wired):
     task2 = wait_terminal(wired["store"], tid2)
     assert task2["status"] == "failed"
     assert "静态检查" in task2["error"]
+
+
+def test_executor_confirm_skill_requires_approval(wired):
+    """H2 (2026-12-04): confirm 权限的技能步未经审批拒绝执行 —
+    审批承诺不再被 crystallize 绕过 (沉淀技能均为 confirm)."""
+    sha = wired["arts"].save_bytes(_png(), "image/png", title="in").id
+    wired["ex"].skill_permission_fn = lambda sid: "confirm"
+    spec = PlanSpec(intent="confirm 技能", steps=[
+        PlanStep(key="s1", kind="skill", skill="cv.denoise",
+                 params={"image": sha, "method": "gaussian", "size": 2})])
+    tid = wired["ex"].submit("p5", spec, approvals={})
+    task = wait_terminal(wired["store"], tid)
+    assert task["status"] == "failed"
+    assert "未经审批" in task["error"]
+    # 审批后可执行
+    tid2 = wired["ex"].submit("p6", spec, approvals={"s1": "approve"})
+    task2 = wait_terminal(wired["store"], tid2)
+    assert task2["status"] == "succeeded", task2["error"]

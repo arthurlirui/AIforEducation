@@ -26,10 +26,13 @@ class LLMConfig(BaseModel):
 
 
 class SandboxConfig(BaseModel):
-    """T3 动态接管沙箱资源限制."""
+    """T3 受控执行资源限制.
+
+    L1 清理 (2026-12-04): 移除从未被实现的 memory_mb 字段 — 死配置
+    会让读者误以为沙箱有内存限额 (实际无 OS 级隔离, 见 runner 文档).
+    """
 
     timeout_s: int = 120
-    memory_mb: int = 2048
     output_limit: int = 1_000_000  # stdout/stderr 合计截断阈值(字节)
 
 
@@ -47,7 +50,8 @@ class AlgoHubConfig(BaseModel):
     adapters: list[str] = Field(default_factory=list)
     skills_dirs: list[str] = Field(default_factory=lambda: ["./skills"])
     module_paths: list[str] = Field(default_factory=list)
-    auto_approve: bool = True
+    # L1 清理 (2026-12-04): 移除从未被读取的 auto_approve — 审批门禁
+    # (code/cli/confirm 技能步) 是硬约束, 不提供跳过开关
     gpu_limit: int = 1
     llm: LLMConfig = Field(default_factory=LLMConfig)
     sandbox: SandboxConfig = Field(default_factory=SandboxConfig)

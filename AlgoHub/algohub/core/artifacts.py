@@ -37,13 +37,19 @@ class ArtifactStore:
                    title: str = "", task_id: str | None = None) -> ArtifactInfo:
         sha = hashlib.sha256(data).hexdigest()
         path = self._blob_path(sha)
-        if not path.exists():
+        first_write = not path.exists()
+        if first_write:
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(data)
         info = ArtifactInfo(id=sha, media_type=media_type,
                             title=title or sha[:12], size=len(data),
                             created_by_task=task_id)
-        self._write_sidecar(info)
+        # M10 (2026-12-04): sidecar 只在首次写入时落盘 — 与 Store 的
+        # INSERT OR IGNORE 同为"首个注册者胜", 消除旧实现的磁盘/DB
+        # 元数据双源不一致 (同字节不同 media_type/title 重存时,
+        # 磁盘最后写者胜而 DB 第一注册者胜)
+        if first_write:
+            self._write_sidecar(info)
         self._store.register_artifact(sha, media_type, info.title, len(data),
                                       task_id)
         return info
@@ -92,6 +98,8 @@ class ArtifactStore:
 
     def thumbnail(self, sha: str, size: int = 256) -> bytes:
         """图片缩略图 (JPEG); 非图片或解码失败抛 ValueError. 结果落盘缓存."""
+        # L3: 尺寸夹紧 — 旧实现 size 无上限, size=100000 会生成巨图
+        size = max(16, min(size, 1024))
         thumb = self._blob_path(sha).with_suffix(".thumb.jpg")
         if thumb.exists():
             return thumb.read_bytes()

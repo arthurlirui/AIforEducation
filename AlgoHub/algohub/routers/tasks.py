@@ -5,7 +5,7 @@ from __future__ import annotations
 import asyncio
 import json
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import StreamingResponse
 
 router = APIRouter(prefix="/api", tags=["tasks"])
@@ -19,11 +19,15 @@ def _sse(event: dict) -> str:
 
 @router.get("/tasks")
 async def list_tasks(request: Request, status: str | None = None,
-                     limit: int = 100):
+                     limit: int = Query(100, ge=1, le=1000)):
+    """任务列表. limit 有界 — 旧实现负数 limit 在 SQLite 中表示"无限制",
+    会返回全表 (M12)."""
     plat = request.app.state.platform
     rows = plat.store.list_tasks(status=status, limit=limit)
+    # M12: 步骤批查 — 旧实现每任务一次 get_steps (N+1 查询)
+    steps = plat.store.get_steps_for_tasks([r["id"] for r in rows])
     for r in rows:
-        r["steps"] = plat.store.get_steps(r["id"])
+        r["steps"] = steps.get(r["id"], [])
     return {"tasks": rows}
 
 

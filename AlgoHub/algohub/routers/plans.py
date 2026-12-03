@@ -86,12 +86,19 @@ async def confirm_plan(plan_id: str, body: PlanConfirm, request: Request):
     if row["status"] not in ("draft", "confirmed"):
         raise HTTPException(409, f"计划状态 {row['status']} 不可确认")
     spec = PlanSpec.model_validate(json.loads(row["spec_json"]))
-    # code/cli 步必须显式 approve
+    # code/cli 步与 confirm 权限技能步必须显式 approve (H2: 旧实现
+    # 沉淀技能可经 crystallize 绕过审批承诺)
     for step in spec.steps:
-        if step.kind in ("code", "cli") and \
-                body.approvals.get(step.key) != "approve":
-            raise HTTPException(422, f"步骤 {step.key} 为 {step.kind} 步, "
-                                     "必须显式 approve")
+        if step.kind in ("code", "cli"):
+            needs = True
+        elif step.kind == "skill":
+            sk = plat.skills.get(step.skill or "")
+            needs = sk is None or sk.manifest.permission == "confirm"
+        else:
+            needs = False
+        if needs and body.approvals.get(step.key) != "approve":
+            raise HTTPException(422, f"步骤 {step.key} 需要显式 approve "
+                                     f"({step.kind} 步)")
     plat.store.set_plan_status(plan_id, "confirmed",
                                approvals=body.approvals)
     return _plan_view(plat, plan_id)

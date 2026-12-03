@@ -107,10 +107,13 @@ def test_layered_llm_direct_answer_passthrough(env):
 def _run_task(env, spec, approvals=None):
     ex = Executor(env["store"], env["arts"], env["reg"], TaskEventBus())
     try:
-        # replan 需要 plan 行存在: 先落库再提交
-        env["store"].save_plan("plan-x", "sess", spec.model_dump(),
-                               "confirmed")
-        tid = ex.submit("plan-x", spec, approvals or {})
+        # replan 需要 plan 行存在: 先落库再提交.
+        # L3: save_plan 已改普通 INSERT (id 碰撞显式报错), 每次生成新 id
+        # — 旧固定 "plan-x" 是被 INSERT OR REPLACE 掩盖的测试坏味道
+        from algohub.core.store import new_id
+        pid = new_id("plan")
+        env["store"].save_plan(pid, "sess", spec.model_dump(), "confirmed")
+        tid = ex.submit(pid, spec, approvals or {})
         import time
         deadline = time.time() + 10
         while time.time() < deadline:

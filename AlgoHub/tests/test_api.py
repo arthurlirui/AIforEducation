@@ -13,7 +13,7 @@ from algohub.main import create_app
 @pytest.fixture
 def client(tmp_path):
     cfg = AlgoHubConfig(data_dir=str(tmp_path / "data"),
-                        adapters=["echo"], auto_approve=True)
+                        adapters=["echo"])
     app = create_app(cfg)
     with TestClient(app) as c:
         yield c

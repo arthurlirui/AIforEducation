@@ -25,6 +25,7 @@ from pathlib import Path
 
 from ...config import SandboxConfig
 from ..artifacts import ArtifactStore
+from ..media_types import EXT_TO_MEDIA, ext_for_media
 from ..plan import PlanStep
 from ..registry import RunContext
 from ..skills.loader import SkillIndex
@@ -37,16 +38,7 @@ _SECRET_MARKERS = ("key", "secret", "token", "password", "credential")
 
 _WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 
-_EXT_BY_MEDIA = {"image/png": ".png", "image/jpeg": ".jpg",
-                 "image/webp": ".webp", "image/gif": ".gif",
-                 "image/bmp": ".bmp"}
-
-_EXT_TO_MEDIA = {
-    ".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg",
-    ".webp": "image/webp", ".bmp": "image/bmp", ".gif": "image/gif",
-    ".json": "application/json", ".txt": "text/plain", ".csv": "text/csv",
-    ".yaml": "application/yaml", ".mp4": "video/mp4",
-}
+# L2 (2026-12-04): 扩展名 ↔ MIME 映射统一收敛到 media_types 模块
 
 
 class SandboxError(RuntimeError):
@@ -105,7 +97,7 @@ class Sandbox:
                 if not isinstance(sha, str) or not self.artifacts.exists(sha):
                     raise SandboxError(f"输入参数 {name} 不是有效工件 id")
                 info = self.artifacts.get(sha)
-                ext = _EXT_BY_MEDIA.get(info.media_type, ".bin")
+                ext = ext_for_media(info.media_type)
                 rel = f"in/{name}{ext}"
                 (workdir / rel).write_bytes(self.artifacts.read_bytes(sha))
                 run_params[name] = rel
@@ -178,7 +170,7 @@ class Sandbox:
                             not self.artifacts.exists(sha):
                         raise SandboxError(f"cli 参数 {arg} 不是有效工件引用")
                     info = self.artifacts.get(sha)
-                    ext = _EXT_BY_MEDIA.get(info.media_type, ".bin")
+                    ext = ext_for_media(info.media_type)
                     rel = f"in/{arg[1:]}{ext}"
                     (workdir / rel).write_bytes(self.artifacts.read_bytes(sha))
                     real_argv.append(rel)
@@ -212,7 +204,7 @@ class Sandbox:
             if not self.artifacts.exists(value):
                 continue
             info = self.artifacts.get(value)
-            ext = _EXT_BY_MEDIA.get(info.media_type, ".bin")
+            ext = ext_for_media(info.media_type)
             rel = f"in/{key}{ext}"
             (workdir / rel).write_bytes(self.artifacts.read_bytes(value))
             out[key] = rel
@@ -256,7 +248,7 @@ class Sandbox:
         for f in sorted(out_dir.iterdir()):
             if not f.is_file():
                 continue
-            media = _EXT_TO_MEDIA.get(f.suffix.lower(),
+            media = EXT_TO_MEDIA.get(f.suffix.lower(),
                                       "application/octet-stream")
             ids.append(self.artifacts.save_bytes(
                 f.read_bytes(), media, title=f.name,

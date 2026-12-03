@@ -33,7 +33,8 @@ def normalize_output(out: Any) -> dict:
     else:
         d = {"result": out}
     result = d.get("result")
-    outputs = d.get("outputs") or ([result] if result else [])
+    # L4 (2026-12-04): falsy 但非 None 的 result (空串/0) 不再被丢弃
+    outputs = d.get("outputs") or ([result] if result is not None else [])
     return {"result": result, "outputs": outputs, "data": d}
 
 
@@ -65,6 +66,9 @@ class Executor:
         self.skill_runner: StepRunner | None = None
         self.code_runner: StepRunner | None = None
         self.cli_runner: StepRunner | None = None
+        # H2 (2026-12-04): skill_id → manifest.permission ("auto"/
+        # "confirm"); platform 装配时注入. None 时保守按 confirm 处理.
+        self.skill_permission_fn: Callable[[str], str] | None = None
 
     # ------------------------------------------------------------------ 提交
     def submit(self, plan_id: str, spec: PlanSpec,
@@ -233,6 +237,16 @@ class Executor:
         if step.kind == "skill":
             if self.skill_runner is None:
                 raise RuntimeError("技能系统未启用")
+            # H2 (2026-12-04): confirm 权限的技能步与 code/cli 同样
+            # 需要显式审批 — 旧实现审批承诺可被"沉淀"永久绕过: 一段
+            # LLM 代码经一次 approve + 一次 crystallize 后, 变成任何
+            # 会话命中触发词即可自动执行的技能.
+            perm = (self.skill_permission_fn(step.skill or "")
+                    if self.skill_permission_fn is not None else "confirm")
+            if perm == "confirm" and approvals.get(step.key) != "approve":
+                raise RuntimeError(
+                    f"技能 {step.skill} 为 confirm 权限, "
+                    f"步骤 {step.key} 未经审批, 拒绝执行")
             return self.skill_runner(step, params, ctx)
         if step.kind == "code":
             if approvals.get(step.key) != "approve":
