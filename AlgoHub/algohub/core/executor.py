@@ -44,6 +44,10 @@ def cache_key(tool_id: str, version: str, params: dict) -> str:
 
 
 class Executor:
+    #: 提交队列上限 (M6, 2026-12-04): 旧实现 submit 无限堆积,
+    #: 洪峰时线程池队列无界增长; 满载抛 RuntimeError (路由转 503)
+    MAX_PENDING = 128
+
     def __init__(self, store: Store, artifacts: ArtifactStore,
                  registry: Registry, events: TaskEventBus,
                  gpu_limit: int = 1, workers: int = 4):
@@ -56,6 +60,7 @@ class Executor:
         self._gpu = threading.Semaphore(gpu_limit)
         self._cancels: dict[str, threading.Event] = {}
         self._lock = threading.Lock()
+        self._pending = 0
         # 钩子 (批次5 注入)
         self.skill_runner: StepRunner | None = None
         self.code_runner: StepRunner | None = None
@@ -64,6 +69,11 @@ class Executor:
     # ------------------------------------------------------------------ 提交
     def submit(self, plan_id: str, spec: PlanSpec,
                approvals: dict[str, str] | None = None) -> str:
+        with self._lock:
+            if self._pending >= self.MAX_PENDING:
+                raise RuntimeError(
+                    f"任务队列已满 (≥{self.MAX_PENDING}), 请稍后重试")
+            self._pending += 1
         task_id = new_id("task")
         self.store.create_task(task_id, plan_id)
         for step in spec.steps:
@@ -81,11 +91,22 @@ class Executor:
         if ev is None:
             return False
         ev.set()
+        # M6: 排队期取消直接落库 cancelled — 旧实现只 set Event,
+        # _run 开头的 status=="cancelled" 检查分支因此是死代码
+        task = self.store.get_task(task_id)
+        if task is not None and task["status"] == "queued":
+            self.store.set_task_status(task_id, "cancelled",
+                                       error="排队期取消")
         return True
 
     def shutdown(self) -> None:
-        """服务关闭时收尾线程池 (不等待运行中的任务)."""
-        self._pool.shutdown(wait=False)
+        """服务关闭时收尾线程池.
+
+        M2 (2026-12-04): wait=True — 旧实现 wait=False 后 Platform 立即
+        store.close(), 仍在跑的任务线程下一步写库即 ProgrammingError.
+        等待在跑任务收尾 (研究型负载, 任务通常秒级).
+        """
+        self._pool.shutdown(wait=True)
 
     # ------------------------------------------------------------------ 执行
     def _publish(self, task_id: str, **event) -> None:
@@ -93,6 +114,14 @@ class Executor:
 
     def _run(self, task_id: str, spec: PlanSpec,
              approvals: dict[str, str], cancel: threading.Event) -> None:
+        try:
+            self._run_inner(task_id, spec, approvals, cancel)
+        finally:
+            with self._lock:
+                self._pending -= 1
+
+    def _run_inner(self, task_id: str, spec: PlanSpec,
+                   approvals: dict[str, str], cancel: threading.Event) -> None:
         task = self.store.get_task(task_id)
         if task and task["status"] == "cancelled":  # 排队期已取消
             self._finish(task_id, "cancelled", "排队期取消")
@@ -120,9 +149,11 @@ class Executor:
         results: dict[str, dict] = {}
         first_error: str | None = None
         failed_key: str | None = None
+        any_cancelled = False
 
         for step in topo_order(spec.steps):
             if cancel.is_set():
+                any_cancelled = True
                 self.store.set_step(task_id, step.key, "cancelled",
                                     finished=True)
                 self._publish(task_id, type="step.state", key=step.key,
@@ -154,8 +185,7 @@ class Executor:
                                     error="已取消", finished=True)
                 self._publish(task_id, type="step.state", key=step.key,
                               state="cancelled")
-                if first_error is None:
-                    first_error, failed_key = "任务已取消", step.key
+                any_cancelled = True
                 continue
             except Exception as e:
                 self.store.set_step(task_id, step.key, "failed",
@@ -176,7 +206,11 @@ class Executor:
                     self._publish(task_id, type="artifact.created",
                                   artifact_id=aid, key=step.key)
 
-        if cancel.is_set():
+        # M6 (2026-12-04): 终态判据 — 有步骤被取消 → cancelled; 否则
+        # 按错误/成功. 旧实现末次检查 cancel.is_set() 恰在全部步骤
+        # 成功后置位时, 任务报 cancelled 而所有步骤都是 succeeded,
+        # 状态自相矛盾.
+        if any_cancelled:
             self._finish(task_id, "cancelled", "任务已取消")
         elif first_error is not None:
             self._finish(task_id, "failed",
@@ -226,8 +260,14 @@ class Executor:
                 return cached
 
         if algo.device == "gpu":
+            # M5 (2026-12-04): GPU 档工具拿到 device="gpu" 的 ctx —
+            # 旧实现硬编码 "cpu", 声明 gpu 的工具按 ctx.device 选设备
+            # 时永远走 CPU
+            gpu_ctx = RunContext(self.artifacts, ctx.reporter,
+                                 ctx.cancel_event, device="gpu",
+                                 task_id=task_id)
             with self._gpu:
-                output = self._invoke(algo, params, ctx)
+                output = self._invoke(algo, params, gpu_ctx)
         else:
             output = self._invoke(algo, params, ctx)
 

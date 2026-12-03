@@ -150,3 +150,17 @@ def test_sse_replay_after_done(client):
 def test_sse_404_and_tasks_list(client):
     assert client.get("/api/tasks/nope/events").status_code == 404
     assert client.get("/api/tasks").json()["tasks"] == []
+
+
+def test_upload_size_limit(client, monkeypatch):
+    """M4 (2026-12-04): 超过上限的上传返回 413, 不再整文件进内存."""
+    from algohub.routers import uploads as uploads_mod
+    monkeypatch.setattr(uploads_mod, "_MAX_UPLOAD_BYTES", 1024)
+    r = client.post("/api/uploads",
+                    files={"file": ("big.bin", b"x" * 4096,
+                                    "application/octet-stream")})
+    assert r.status_code == 413
+    # 上限内仍正常
+    r2 = client.post("/api/uploads",
+                     files={"file": ("ok.txt", b"hi", "text/plain")})
+    assert r2.status_code == 200

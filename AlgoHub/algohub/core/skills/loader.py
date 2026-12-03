@@ -130,10 +130,16 @@ class SkillIndex:
                 skill.entry_path()            # 入口缺失 → 加载失败
                 with self._lock:
                     self._skills[manifest.id] = skill
+                    # M8: 加载成功清掉该目录此前的失败记录 (旧实现
+                    # failures 永不清理, 回滚重装后残留陈旧错误)
+                    self.failures.pop(sub.name, None)
             except Exception as e:
                 self.failures[sub.name] = f"{type(e).__name__}: {e}"
 
     # ------------------------------------------------------------- 查询
+    # M7 (2026-12-04): 读路径全部先在锁内做快照 — 旧实现无锁迭代
+    # _skills.values(), 与 crystallize 的运行时 register() 并发时抛
+    # "dictionary changed size during iteration" (500)
     def register(self, skill: Skill) -> None:
         """运行时注册 (动态沉淀的技能不经目录加载)."""
         with self._lock:
@@ -149,17 +155,22 @@ class SkillIndex:
         return s
 
     def list(self) -> list[dict]:
-        return [s.info() for s in self._skills.values()]
+        with self._lock:
+            skills = list(self._skills.values())
+        return [s.info() for s in skills]
 
     def ids(self) -> list[str]:
-        return list(self._skills.keys())
+        with self._lock:
+            return list(self._skills.keys())
 
     def match_triggers(self, text: str) -> str | None:
         """触发词子串匹配 (规则路由的技能层)."""
         low = text.strip().lower()
         if not low:
             return None
-        for skill in self._skills.values():
+        with self._lock:
+            skills = list(self._skills.values())
+        for skill in skills:
             for trig in skill.manifest.triggers:
                 if trig and trig.lower() in low:
                     return skill.id

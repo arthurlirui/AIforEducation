@@ -84,6 +84,14 @@ class Store:
         self._conn = sqlite3.connect(str(self.db_path), check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         with self._lock:
+            # M1 (2026-12-04): WAL 提高读写并发并显著降低 database is
+            # locked 概率; busy_timeout 兜底偶发锁竞争. 注: 平台仍以
+            # 单进程为约束 (README 声明), 多 worker 部署不受支持.
+            try:
+                self._conn.execute("PRAGMA journal_mode=WAL")
+            except sqlite3.OperationalError:
+                pass  # 个别文件系统 (网络盘) 不支持 WAL
+            self._conn.execute("PRAGMA busy_timeout=5000")
             self._conn.executescript(_SCHEMA)
             self._migrate()
             self._conn.commit()
@@ -200,11 +208,15 @@ class Store:
                 "SELECT 1 FROM steps WHERE task_id=? AND key=?",
                 (task_id, key)).fetchone()
             if row is None:
+                # kind=None → set_step 语义: 首写行由 init_step 先建,
+                # 竞态兜底时 kind 置空 (M1: 读取并入同一把锁, 消除
+                # 旧实现 SELECT 与 UPSERT 之间的窗口)
+                k, t = (kind, target) if kind is not None else ("", None)
                 self._conn.execute(
                     "INSERT INTO steps(task_id,key,kind,target,status,error,"
                     "output_json,started_at,finished_at) "
                     "VALUES(?,?,?,?,?,?,?,?,?)",
-                    (task_id, key, kind, target, status, error, output_json,
+                    (task_id, key, k, t, status, error, output_json,
                      now_iso() if started else None,
                      now_iso() if finished else None))
             else:
@@ -229,12 +241,7 @@ class Store:
                  error: str | None = None, output: dict | None = None,
                  started: bool = False, finished: bool = False) -> None:
         """按执行阶段更新步骤 (kind/target 在首次写入时给出)."""
-        with self._lock:
-            row = self._conn.execute(
-                "SELECT kind,target FROM steps WHERE task_id=? AND key=?",
-                (task_id, key)).fetchone()
-        kind, target = (row["kind"], row["target"]) if row else ("", None)
-        self._upsert_step(task_id, key, kind, target, status, error,
+        self._upsert_step(task_id, key, None, None, status, error,
                           json.dumps(output, ensure_ascii=False)
                           if output is not None else None,
                           started, finished)

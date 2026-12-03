@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+import json
 import shutil
 from pathlib import Path
 
@@ -18,23 +20,8 @@ class ImportBody(BaseModel):
     install: bool = False          # False: 只出检查报告; True: 检查通过后安装
 
 
-@router.post("/import")
-async def import_skill(body: ImportBody, request: Request):
-    """社区/手工技能导入: 静态安全检查 → (可选) 安装注册."""
-    plat = request.app.state.platform
-    src = Path(body.path)
-    if not src.is_dir():
-        raise HTTPException(404, f"目录不存在: {body.path}")
-    report = check_skill_dir(src)
-    if not report["ok"]:
-        if body.install:
-            raise HTTPException(422, "安全检查未通过: "
-                                     + "; ".join(report["errors"]))
-        return {"installed": False, **report}
-    if not body.install:
-        return {"installed": False, **report}
-
-    manifest = report["manifest"]
+def _install_skill(plat, src: Path, report: dict) -> dict:
+    """同步安装 (阻塞 IO): copytree → 标记来源 → 重扫注册 → 失败回滚."""
     dest_root = Path(plat.cfg.data_dir) / "skills_imported"
     dest_root.mkdir(parents=True, exist_ok=True)
     dest = dest_root / src.name
@@ -44,9 +31,7 @@ async def import_skill(body: ImportBody, request: Request):
     # M8 修复 (2026-12-04): copytree 之后的任何失败都要回滚已复制目录,
     # 否则残留目录会让同名技能从此永远 409
     try:
-        # 复制后标记来源
         mf_path = dest / "skill.json"
-        import json
         mf = json.loads(mf_path.read_text(encoding="utf-8"))
         mf["origin"] = "community"
         mf_path.write_text(json.dumps(mf, ensure_ascii=False, indent=2),
@@ -59,3 +44,22 @@ async def import_skill(body: ImportBody, request: Request):
         raise
     return {"installed": True, "skill": plat.skills.get(mf["id"]).info(),
             **{k: v for k, v in report.items() if k != "manifest"}}
+
+
+@router.post("/import")
+async def import_skill(body: ImportBody, request: Request):
+    """社区/手工技能导入: 静态安全检查 → (可选) 安装注册."""
+    plat = request.app.state.platform
+    # H3 (2026-12-04): 目录扫描与 copytree 均为阻塞 IO, 移入工作线程
+    src = Path(body.path)
+    if not src.is_dir():
+        raise HTTPException(404, f"目录不存在: {body.path}")
+    report = await asyncio.to_thread(check_skill_dir, src)
+    if not report["ok"]:
+        if body.install:
+            raise HTTPException(422, "安全检查未通过: "
+                                     + "; ".join(report["errors"]))
+        return {"installed": False, **report}
+    if not body.install:
+        return {"installed": False, **report}
+    return await asyncio.to_thread(_install_skill, plat, src, report)

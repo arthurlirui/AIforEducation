@@ -135,3 +135,100 @@ def test_code_step_requires_approval(ex):
     task2 = wait_terminal(ex["store"], tid2)
     assert task2["status"] == "failed"
     assert "沙箱未启用" in task2["error"]
+
+
+# ---------------------------------------------------------------------------
+# M6 回归 (2026-12-04): 提交上限 / 排队期取消 / 末态一致性
+# ---------------------------------------------------------------------------
+
+def test_submit_queue_bounded(ex):
+    """提交队列有界: 满载抛 RuntimeError (路由层转 503)."""
+    ex["ex"].MAX_PENDING = 2
+    # 占满 2 个槽位后第 3 个提交被拒
+    ex["ex"]._pending = 2
+    with pytest.raises(RuntimeError, match="队列已满"):
+        ex["ex"].submit("plan1", PlanSpec(intent="x", steps=[
+            PlanStep(key="s1", tool="echo.run",
+                     params={"image": make_art(ex["arts"]), "text": "t"})]))
+
+
+def test_cancel_queued_marks_status(ex):
+    """排队期取消: 任务状态落库 cancelled (旧实现检查分支是死代码)."""
+    sha = make_art(ex["arts"])
+    # 慢工具占住唯一 worker? executor workers=4, 直接抢占并发窗口:
+    # 用 slow 工具占位 + 立即取消第二个任务
+    spec_slow = PlanSpec(intent="慢", steps=[
+        PlanStep(key="s1", tool="echo.slow",
+                 params={"image": sha, "text": "t", "seconds": 1.0})])
+    spec2 = PlanSpec(intent="第二个", steps=[
+        PlanStep(key="s1", tool="echo.slow",
+                 params={"image": sha, "text": "t", "seconds": 1.0})])
+    # 限流到 1 worker 保证第二个任务在排队
+    import concurrent.futures
+    ex["ex"]._pool.shutdown(wait=False)
+    ex["ex"]._pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+    ex["ex"].submit("p1", spec_slow)
+    tid2 = ex["ex"].submit("p2", spec2)
+    assert ex["store"].get_task(tid2)["status"] in ("queued", "running")
+    assert ex["ex"].cancel(tid2) is True
+    task2 = wait_terminal(ex["store"], tid2)
+    assert task2["status"] == "cancelled"
+
+
+def test_late_cancel_keeps_succeeded(ex):
+    """全部步骤成功后才到来的取消不翻转终态 (旧实现状态自相矛盾)."""
+    sha = make_art(ex["arts"])
+    executor = ex["ex"]
+    spec = PlanSpec(intent="快", steps=[
+        PlanStep(key="s1", tool="echo.run",
+                 params={"image": sha, "text": "t"})])
+    tid = executor.submit("p1", spec)
+    task = wait_terminal(ex["store"], tid)
+    assert task["status"] == "succeeded"
+    # 任务已终态, cancel 返回 False (Event 已清理), 状态保持 succeeded
+    assert executor.cancel(tid) is False
+    assert ex["store"].get_task(tid)["status"] == "succeeded"
+
+
+# ---------------------------------------------------------------------------
+# M3 回归 (2026-12-04): SSE 终止事件绝不丢弃 / 历史任务数封顶
+# ---------------------------------------------------------------------------
+
+def test_terminal_event_survives_full_queue(ex):
+    """队列满时发布 done: 清空积压也要送达 (旧实现可能丢掉 done,
+    SSE 客户端将永远挂在 keepalive 流上)."""
+    import asyncio
+    bus = ex["bus"]
+
+    async def scenario():
+        q = bus.subscribe("t-limit")
+        for i in range(500):            # 灌满 (maxsize=500)
+            q.put_nowait({"seq": i, "type": "log"})
+        bus.publish("t-limit",
+                    {"type": "done", "outcome": "succeeded"})
+        await asyncio.sleep(0.05)       # 让 call_soon_threadsafe 执行
+        drained = []
+        while not q.empty():
+            drained.append(q.get_nowait())
+        assert any(e["type"] == "done" for e in drained)
+        # 非终止事件在队列满时仍是"丢最旧保流"语义
+        for i in range(500):
+            q.put_nowait({"seq": i, "type": "log"})
+        bus.publish("t-limit", {"type": "log", "line": "x"})
+        await asyncio.sleep(0.05)
+        assert q.qsize() == 500          # 未溢出
+
+    asyncio.run(scenario())
+
+
+def test_history_task_cap(ex, monkeypatch):
+    """任务历史按任务数封顶 (旧实现只增不减, 长期运行内存泄漏)."""
+    import algohub.core.events as ev_mod
+    monkeypatch.setattr(ev_mod, "_MAX_TRACKED_TASKS", 4)
+    bus = ev_mod.TaskEventBus()
+    for i in range(20):
+        bus.publish(f"task_{i}", {"type": "log"})
+    assert len(bus._history) <= 4
+    # 最新任务的历史仍在, 最老的已被清理
+    assert bus.history("task_19")
+    assert bus.history("task_0") == []

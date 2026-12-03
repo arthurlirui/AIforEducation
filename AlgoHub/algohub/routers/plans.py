@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from fastapi import APIRouter, HTTPException, Request
@@ -44,8 +45,12 @@ def _get_plan(request: Request, plan_id: str) -> dict:
 async def plan_from_intent(session_id: str, body: PlanIntent,
                            request: Request):
     plat = request.app.state.platform
-    result = plat.agent.plan(body.intent, session_id=session_id,
-                             context=body.context)
+    # H3 (2026-12-04): agent.plan 是同步调用 (LLM 启用时底层 run_sync
+    # 一次可达 30s+), 直接跑在事件循环里会冻结整个服务 (含 SSE 心跳);
+    # 移入工作线程.
+    result = await asyncio.to_thread(
+        plat.agent.plan, body.intent, session_id=session_id,
+        context=body.context)
     if result.kind == "draft_plan" and result.plan is not None:
         errors = validate_plan(result.plan, plat.registry, plat.skills)
         if errors:
@@ -100,7 +105,11 @@ async def run_plan(plan_id: str, request: Request):
         raise HTTPException(409, f"计划状态为 {row['status']}, 须先 confirm")
     spec = PlanSpec.model_validate(json.loads(row["spec_json"]))
     approvals = json.loads(row["approvals_json"] or "{}")
-    task_id = plat.executor.submit(plan_id, spec, approvals)
+    try:
+        task_id = plat.executor.submit(plan_id, spec, approvals)
+    except RuntimeError as e:
+        # M6: 提交队列有界, 满载时 503 而非无限堆积
+        raise HTTPException(503, str(e))
     return RunResult(task_id=task_id)
 
 
