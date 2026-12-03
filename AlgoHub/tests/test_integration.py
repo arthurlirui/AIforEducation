@@ -183,10 +183,12 @@ def test_skills_import_good_and_bad(tmp_path):
         assert r.status_code == 200
         assert r.json()["ok"] is True and r.json()["installed"] is False
         # 危险技能: 检查报告列出危险调用; 安装被拒 422
+        # (2026-12-04: checker 与生成代码共用 _walk_errors, 措辞统一为
+        #  "禁止调用: os.system()"; 多文件扫描时带脚本名前缀)
         r2 = client.post("/api/skills/import",
                          json={"path": str(bad), "install": False})
         assert r2.json()["ok"] is False
-        assert any("危险调用" in e for e in r2.json()["errors"])
+        assert any("os.system" in e for e in r2.json()["errors"])
         r3 = client.post("/api/skills/import",
                          json={"path": str(bad), "install": True})
         assert r3.status_code == 422

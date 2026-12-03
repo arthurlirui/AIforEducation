@@ -1,15 +1,22 @@
-"""runner — 受控子进程沙箱 + skill/code/cli 三类步骤的执行器钩子.
+"""runner — 受控子进程执行器 + skill/code/cli 三类步骤的执行器钩子.
 
 沙箱契约 (工作目录内):
     params.json   已校验参数 (工件 id 参数已替换为 in/<name>.<ext> 相对路径)
     in/           输入工件按 manifest.inputs 物化
     out/          脚本写产物, 平台执行后逐文件入库
-隔离: 独立临时工作目录 / -I 隔离模式 / 超时 / 输出截断 / 环境变量裁剪(剥离凭据).
+受控措施: 独立临时工作目录 / -I 隔离模式 / 超时 / 输出截断 /
+    环境变量裁剪(剥离凭据) / AST 绊线 (code 步强制, skill 步运行期复检).
+
+⚠ 信任边界声明 (2026-12-04 审阅修正): 本模块**不提供 OS 级隔离** —
+子进程以当前用户完整权限运行, 可读写工作目录之外的任意可达路径.
+AST 静态检查是启发式绊线而非安全边界 (详见 ast_check 模块文档).
+approve 一个 code/cli 步骤 = 信任该代码本身.
 """
 
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -21,12 +28,14 @@ from ..artifacts import ArtifactStore
 from ..plan import PlanStep
 from ..registry import RunContext
 from ..skills.loader import SkillIndex
-from .ast_check import check_code
+from .ast_check import check_code, check_runtime
 
 #: cli 步白名单 (可执行文件名 → shutil.which 解析)
 CLI_WHITELIST = ("ffmpeg", "magick", "soffice", "git")
 
 _SECRET_MARKERS = ("key", "secret", "token", "password", "credential")
+
+_WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 
 _EXT_BY_MEDIA = {"image/png": ".png", "image/jpeg": ".jpg",
                  "image/webp": ".webp", "image/gif": ".gif",
@@ -69,7 +78,22 @@ class Sandbox:
                    input_names: list[str] | None = None,
                    task_id: str | None = None,
                    log=None) -> dict:
-        """执行技能脚本: 物化输入 → 子进程 → 收集 out/ 产物."""
+        """执行技能脚本: 运行期复检 → 物化输入 → 子进程 → 收集 out/ 产物.
+
+        运行期复检 (2026-12-04, C2 修复): 导入时的 check_skill_dir 扫描
+        与运行之间存在 TOCTOU 窗口, 每次运行前用 check_runtime 重新
+        扫描危险调用/dunder/路径字面量, 把窗口收窄到毫秒级.
+        """
+        try:
+            source = script.read_text(encoding="utf-8")
+        except OSError as e:
+            raise SandboxError(f"技能脚本不可读: {e}")
+        errors = check_runtime(source)
+        if errors:
+            raise SandboxError(
+                "技能脚本运行期复检未通过 (可能已被篡改): "
+                + "; ".join(errors[:5]))
+
         input_names = input_names or []
         workdir = Path(tempfile.mkdtemp(prefix="job_", dir=self.work_root))
         try:
@@ -88,12 +112,12 @@ class Sandbox:
             (workdir / "params.json").write_text(
                 _json(run_params), encoding="utf-8")
 
-            stdout, stderr = self._exec([sys.executable, "-I", str(script)],
-                                        cwd=workdir)
+            stdout, stderr, rc = self._exec(
+                [sys.executable, "-I", str(script)], cwd=workdir)
             if log and stdout:
                 for line in stdout.splitlines()[-20:]:
                     log(line)
-            return self._collect_outputs(workdir, task_id, stderr)
+            return self._collect_outputs(workdir, task_id, stderr, rc, log)
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
@@ -117,12 +141,12 @@ class Sandbox:
                                                  encoding="utf-8")
             script = workdir / "_generated.py"
             script.write_text(source, encoding="utf-8")
-            stdout, stderr = self._exec(
+            stdout, stderr, rc = self._exec(
                 [sys.executable, "-I", str(script)], cwd=workdir)
             if log and stdout:
                 for line in stdout.splitlines()[-20:]:
                     log(line)
-            return self._collect_outputs(workdir, task_id, stderr)
+            return self._collect_outputs(workdir, task_id, stderr, rc, log)
         finally:
             shutil.rmtree(workdir, ignore_errors=True)
 
@@ -141,6 +165,13 @@ class Sandbox:
             (workdir / "out").mkdir()
             real_argv = [exe]
             for arg in argv[1:]:
+                # M9 修复 (2026-12-04): 白名单只约束了可执行名, 参数
+                # 此前完全放行 — 拒绝绝对路径/.. 穿越/URL scheme,
+                # 收窄到工作目录内的相对路径操作
+                if _WIN_DRIVE_RE.match(arg) or arg.startswith("/") \
+                        or ".." in arg or "://" in arg:
+                    raise SandboxError(
+                        f"cli 参数疑似越出工作目录或含网络地址: {arg!r}")
                 if arg.startswith("$"):
                     sha = params.get(arg[1:])
                     if not isinstance(sha, str) or \
@@ -153,10 +184,13 @@ class Sandbox:
                     real_argv.append(rel)
                 else:
                     real_argv.append(arg)
-            stdout, stderr = self._exec(real_argv, cwd=workdir)
+            stdout, stderr, rc = self._exec(real_argv, cwd=workdir)
             if log and stdout:
                 for line in stdout.splitlines()[-20:]:
                     log(line)
+            if rc != 0:
+                detail = stderr.strip()[-400:] or "(stderr 为空)"
+                raise SandboxError(f"cli 命令以退出码 {rc} 失败: {detail}")
             outs = self._ingest_dir(workdir / "out", task_id)
             if not outs:
                 outs = [self.artifacts.save_text(
@@ -184,7 +218,7 @@ class Sandbox:
             out[key] = rel
         return out
 
-    def _exec(self, argv: list[str], cwd: Path) -> tuple[str, str]:
+    def _exec(self, argv: list[str], cwd: Path) -> tuple[str, str, int]:
         try:
             proc = subprocess.run(
                 argv, cwd=str(cwd), env=_stripped_env(),
@@ -193,11 +227,25 @@ class Sandbox:
         except subprocess.TimeoutExpired:
             raise SandboxError(f"沙箱执行超时 (>{self.cfg.timeout_s}s)")
         limit = self.cfg.output_limit
-        return proc.stdout[:limit], proc.stderr[:limit]
+        return proc.stdout[:limit], proc.stderr[:limit], proc.returncode
 
-    def _collect_outputs(self, workdir: Path, task_id, stderr) -> dict:
-        if stderr.strip():
-            raise SandboxError(f"沙箱执行出错: {stderr.strip()[-400:]}")
+    def _collect_outputs(self, workdir: Path, task_id, stderr, returncode,
+                         log=None) -> dict:
+        """成败判定以退出码为准 (H5 修复, 2026-12-04).
+
+        旧实现有两重错误: stderr 非空即判失败 (numpy/cv2 的
+        FutureWarning/deprecation 警告会误杀步骤), 且从不检查退出码
+        (崩溃退出码 1 + stderr 空 + out/ 有部分文件 = 假成功入库
+        残缺产物). 现在: returncode != 0 → 失败 (stderr 尾部附进错误);
+        stderr 仅作为警告记入日志, 不单独判失败.
+        """
+        if returncode != 0:
+            detail = stderr.strip()[-400:] or "(stderr 为空)"
+            raise SandboxError(
+                f"脚本以退出码 {returncode} 失败: {detail}")
+        if stderr.strip() and log:
+            for line in stderr.strip().splitlines()[-5:]:
+                log(f"[stderr] {line}")
         outs = self._ingest_dir(workdir / "out", task_id)
         if not outs:
             raise SandboxError("脚本未在 out/ 产生任何输出文件")

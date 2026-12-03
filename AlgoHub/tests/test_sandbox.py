@@ -49,10 +49,54 @@ def test_ast_check_ok():
     ("open('C:/windows/system32/x', 'w')", "绝对路径"),
     ("open('../../etc/passwd')", "穿越"),
     ("def f(:\n  pass", "语法错误"),
+    # 2026-12-04 加固: 经典逃逸链原语
+    ("x = [()].__class__.__base__.__subclasses__()", "危险属性"),
+    ("import sys\nsys.modules['__main__'].__globals__", "危险属性"),
+    ("open('https://evil.example/x')", "URL"),
 ])
 def test_ast_check_rejects(src, keyword):
     errors = check_code(src)
-    assert errors and keyword in errors[0]
+    assert errors and keyword in errors[0], errors
+
+
+def test_ast_check_builtins_bypass_rejected():
+    """builtins.eval(...) / getattr 动态构造 / builtins.__import__ —
+    点分名黑名单的三个经典绕过载体 (2026-12-04 加固).
+
+    注: 'import builtins' 本身就会先被 import 白名单拦截, 这里直接测
+    行为扫描层 (_walk_errors), 确认即使 builtins 名字可用也逃不掉.
+    """
+    import ast as _ast
+
+    from algohub.core.sandbox.ast_check import _walk_errors
+    for src, expect in [
+        ("builtins.eval('1+1')", "禁止调用: eval"),
+        ("builtins.__import__('os').system('x')",
+         "危险属性: builtins.__import__"),
+        ("getattr(builtins, 'ev' + 'al')('1')", "禁止调用: getattr"),
+    ]:
+        errors = _walk_errors(_ast.parse(src))
+        assert errors, src
+        assert any(expect in e for e in errors), (src, errors)
+
+
+def test_ast_check_no_drive_letter_false_positive():
+    """'a:b' 这类合法字符串不应被盘符检查误杀 (L3 修复)."""
+    assert check_code("import json\nx = json.dumps({'k': 'a:b'})") == []
+
+
+def test_check_runtime_catches_skill_tampering():
+    """技能脚本运行期复检: 不查 import (导入时已按 manifest 校验),
+    但拦截导入后被篡改出的危险行为."""
+    from algohub.core.sandbox.ast_check import check_runtime
+    # os import 对技能合法 (SKILL_EXTRA_ALLOWLIST), 不报错
+    assert check_runtime("import os\nprint(os.path.join('a', 'b'))") == []
+    # 但 os.system 是危险调用 → 拦截
+    errs = check_runtime("import os\nos.system('rm -rf /')")
+    assert errs and "os.system" in errs[0]
+    # dunder 逃逸链同样拦截
+    errs = check_runtime("y = ().__class__.__base__.__subclasses__()")
+    assert errs and "危险属性" in errs[0]
 
 
 # ---------------------------------------------------------------- 沙箱执行
@@ -101,14 +145,62 @@ def test_sandbox_invalid_input_artifact(sandbox):
         sb.run_script(script, {"image": "f" * 64}, input_names=["image"])
 
 
-def test_sandbox_stderr_fails(sandbox, tmp_path):
+def test_sandbox_exit_code_fails(sandbox, tmp_path):
+    """H5 修复: 成败以退出码为准; stderr 附进错误信息."""
     sb = sandbox["sb"]
     script = tmp_path / "boom.py"
     script.write_text(
         "import sys\nprint('boom-traceback', file=sys.stderr)\nsys.exit(3)\n",
         encoding="utf-8")
-    with pytest.raises(SandboxError, match="执行出错"):
+    with pytest.raises(SandboxError, match="退出码 3"):
         sb.run_script(script, {})
+
+
+def test_sandbox_crash_empty_stderr_fails(sandbox, tmp_path):
+    """H5 修复 (旧假成功): 崩溃退出码 1 + stderr 为空也必须失败."""
+    sb = sandbox["sb"]
+    script = tmp_path / "crash.py"
+    script.write_text(
+        "import sys\nfrom pathlib import Path\n"
+        "(Path('out') / 'partial.png').write_bytes(b'partial')\n"
+        "sys.exit(1)\n", encoding="utf-8")
+    with pytest.raises(SandboxError, match="退出码 1"):
+        sb.run_script(script, {})
+
+
+def test_sandbox_stderr_warning_with_zero_exit_ok(sandbox, tmp_path):
+    """H5 修复 (旧假失败): 库警告打到 stderr 但退出码 0 → 成功,
+    警告尾部记入日志."""
+    sb = sandbox["sb"]
+    logs: list[str] = []
+    script = sb.work_root / "warn.py"
+    script.write_text(
+        "import sys\nprint('FutureWarning: deprecated', file=sys.stderr)\n"
+        "from pathlib import Path\n"
+        "(Path('out') / 'ok.txt').write_text('done')\n", encoding="utf-8")
+    out = sb.run_script(script, {}, log=logs.append)
+    assert out["result"]
+    assert any("FutureWarning" in line for line in logs)
+
+
+def test_sandbox_skill_script_tampering_rejected(sandbox, tmp_path):
+    """C2 修复: run_script 运行期复检 — 脚本含危险调用时拒绝执行."""
+    sb = sandbox["sb"]
+    script = tmp_path / "evil_skill.py"
+    script.write_text("import os\nos.system('echo pwned')\n", encoding="utf-8")
+    with pytest.raises(SandboxError, match="运行期复检"):
+        sb.run_script(script, {})
+
+
+def test_sandbox_cli_args_confined(sandbox):
+    """M9 修复: cli 参数拒绝绝对路径 / .. 穿越 / URL scheme."""
+    sb = sandbox["sb"]
+    with pytest.raises(SandboxError, match="越出工作目录"):
+        sb.run_cli(["git", "clone", "https://evil.example/x"], {})
+    with pytest.raises(SandboxError, match="越出工作目录"):
+        sb.run_cli(["git", "log", "..\\..\\secret.txt"], {})
+    with pytest.raises(SandboxError, match="越出工作目录"):
+        sb.run_cli(["git", "log", "C:/Windows/system32/config"], {})
 
 
 def test_sandbox_timeout(sandbox, tmp_path):
