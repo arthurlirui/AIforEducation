@@ -42,3 +42,7 @@ dotart = "dotartkit.cli:main"
 [tool.setuptools.packages.find]
 include = ["dotartkit*"]
 exclude = ["tests*", "scripts*", "docs*", "paper*", "inputs*", "outputs*", "models*"]
+
+[tool.pytest.ini_options]
+# 只收集 tests/; scripts/ 下的实验脚本含 legacy 死导入, 不应进入测试收集
+testpaths = ["tests"]

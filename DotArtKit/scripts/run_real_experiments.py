@@ -2,11 +2,11 @@
 
 实现 docs/real_experiment_designs.md (2026-11-29) §1 的三项实验:
 
-    E1-D  主对比   30 张真实测试图 × 3 方法:
+    E1-D  主对比   35 张真实测试图 (7 类 × 5) × 3 方法:
                    M1 Secord 基线 (亮度单层 WVS, 无深度)
                    M2 本文固定幂律 (三层深度感知管线, alpha=1.5)
                    M3 可学习映射 (DepthRadiusNet, 单层, 与 legacy 协议一致)
-    E2-D  消融     30 图 × 6 配置:
+    E2-D  消融     35 图 × 6 配置:
                    full / no_depth_emphasis / no_cross_prune /
                    no_edge / no_bg_fill / no_semantic
     M3-T  训练     train_images/ (20 张真实图, 题材与测试集错开)
@@ -141,8 +141,15 @@ def write_config(results: Path, args) -> None:
         "max_images": args.max_images,
         "test_manifest_exists": (ROOT / "test_images/manifest.json").exists(),
     }
-    with open(results / "config.json", "w", encoding="utf-8") as f:
+    # 每次调用写一份 per-mode 配置; config.json 仅首次创建时写入,
+    # 保留 run 的最初运行配置, 不被后续 --append / --mode recompute
+    # 等调用覆盖 (D5 审阅修复: 旧实现最后一条命令会改写 config.json,
+    # 使其不再反映 train/main 的原始运行参数).
+    with open(results / f"config_{args.mode}.json", "w", encoding="utf-8") as f:
         json.dump(cfg, f, indent=2, ensure_ascii=False)
+    if not (results / "config.json").exists():
+        with open(results / "config.json", "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2, ensure_ascii=False)
 
 
 def load_test_images(max_images: int) -> list[tuple[str, str, np.ndarray]]:
@@ -285,16 +292,30 @@ def learned_radius_patched(model, gray_f: np.ndarray):
     """在三层管线内临时替换 radius 映射为学习版本.
 
     depth_aware_stipple 内部按幂律从 d_norm 计算 radius, 无注入口.
-    这里先算学习半径图, 归一化后经幂律反解为等效深度
-    d_eff = 1 - t^(1/alpha) (t = 学习半径归一化值), 使原幂律计算
-    精确复现学习半径 — 对任意层参数 (r_min/r_max/alpha) 均成立.
+    这里先算学习半径图, 按模型全局范围 [r_min, r_max] 归一化为曲线
+    t ∈ [0,1], 再经幂律反解为等效深度 d_eff = 1 - t^(1/alpha).
+
+    语义澄清 (2026-12-04 审阅修正): depth_aware_stipple 每层有自己的
+    (r_min_layer, r_max_layer, alpha_layer), 实际渲染半径为
+    r_min_layer + (r_max_layer - r_min_layer) · t — 即学习半径曲线被
+    逐层仿射重标到该层的半径区间, **并非学习半径的逐像素复现**
+    (例: 学习半径 10px 在细点层 r∈[1,5] 实际渲染 ≈3.1px).
+    M2 的固定幂律同样以每层参数进入同一公式, 故 M2/M3 的对比发生在
+    "归一化半径曲线"空间, 协议公平; 论文描述 M3 时勿声明逐像素复现.
     """
     from dotartkit.learned import learned_depth_to_radius
 
     orig_stipple = kusama_depth.depth_aware_stipple
 
     def stipple_wrapper(density, d_norm, **kw):
-        rm = learned_depth_to_radius(model, d_norm, gray_f, sigma=0.0,
+        g = gray_f
+        if g.shape[:2] != d_norm.shape[:2]:
+            # 管线内部按 target_long_edge 缩放后 d_norm 尺寸可能与
+            # 传入的灰度图不同 (load 侧预缩放假设被打破时),
+            # 同步缩放保证形状一致 (D8 审阅修复).
+            g = cv2.resize(g, (d_norm.shape[1], d_norm.shape[0]),
+                           interpolation=cv2.INTER_AREA)
+        rm = learned_depth_to_radius(model, d_norm, g, sigma=0.0,
                                      device=DEVICE_TORCH)
         t = np.clip((rm - model.r_min) / max(model.r_max - model.r_min, 1e-6),
                     0.0, 1.0)
@@ -639,6 +660,8 @@ def mode_recompute(results: Path, args) -> None:
                     n_recomputed += 1
         with open(raw_abl, "w", encoding="utf-8") as f:
             json.dump(rows, f, indent=2, ensure_ascii=False, default=str)
+        # D6 审阅修复: 重算后同步刷新消融表格与汇总, 避免陈旧
+        summarize_ablation(rows, results)
         print(f"ablation rows recomputed: {n_recomputed}/{len(rows)} "
               f"(其余需完整重跑 --mode ablation)")
 
@@ -693,7 +716,9 @@ def main() -> None:
                    required=True)
     p.add_argument("--run", default=None,
                    help="结果目录名 (默认 results/real_<date>)")
-    p.add_argument("--max-images", type=int, default=30)
+    p.add_argument("--max-images", type=int, default=35,
+                   help="加载数目上限 (默认 35 = 7 类 × 5 全集; 旧默认 30 "
+                        "会静默丢弃排最后的 flowers 类)")
     p.add_argument("--epochs", type=int, default=50, help="train 模式 epoch 数")
     p.add_argument("--methods", default="secord,fixed,learned",
                    help="main 模式要跑的方法 (逗号分隔: secord,fixed,learned)")

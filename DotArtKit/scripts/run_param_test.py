@@ -34,7 +34,8 @@ from typing import Optional
 import cv2
 import numpy as np
 
-from depth_kusama import depth_kusama_polka, DEPTH_PALETTES
+from dotartkit.styles.kusama_depth import depth_kusama_polka
+from dotartkit.ops.depth import DEPTH_PALETTES
 
 
 # ---------------------------------------------------------------------------

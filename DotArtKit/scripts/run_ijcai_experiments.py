@@ -32,14 +32,23 @@ from typing import Optional
 # Add parent dir to path for imports
 sys.path.insert(0, str(Path(__file__).parent))
 
-from depth_kusama import (
+# 弃用守卫 (2026-12-04): 本脚本属于 AIforPolkaDotsArt 时代, 依赖的顶层模块
+# depth_kusama / stippling 在包重构后已不存在, 且实验协议已被
+# scripts/run_real_experiments.py (真实数据版, 2026-11-29) 全面取代.
+# 保留本文件仅作历史参考, 直接运行会得到明确指引而非 ImportError.
+raise SystemExit(
+    "[Deprecated] run_ijcai_experiments.py 依赖的 depth_kusama/stippling 模块"
+    "已随包重构移除.\n请使用: py -X utf8 scripts/run_real_experiments.py "
+    "(真实数据实验, 见 docs/real_experiment_designs.md)")
+
+from depth_kusama import (  # noqa: E402  (unreachable, 历史参考)
     DepthEstimator, SemanticSegmentor,
     normalize_depth, normalize_depth_foreground,
     get_foreground_mask, depth_to_radius, depth_to_density,
     DEPTH_PALETTES, draw_dots_dualcolor, draw_dots_singlecolor,
     _prune_layer, _merge_layers,
 )
-from stippling import compute_density, rejection_sample, lloyd_relax, prune_overlapping
+from stippling import compute_density, rejection_sample, lloyd_relax, prune_overlapping  # noqa: E402
 
 
 # ---------------------------------------------------------------------------

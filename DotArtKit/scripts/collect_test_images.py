@@ -1,9 +1,9 @@
 """collect_test_images.py — 从 The Met Open Access API 采集真实测试/训练图像.
 
 按 docs/real_experiment_designs.md (2026-11-29) §1 E1-D 的数据规范执行:
-    - 测试集: 6 类 × 5 张 = 30 张真实图像 (CC0), 文件名与论文实验
+    - 测试集: 7 类 × 5 张 = 35 张真实图像 (CC0), 文件名与论文实验
       章节的类别划分 (portrait / landscape / still life / animal /
-      architecture / abstract) 一致;
+      architecture / food / flowers) 一致;
     - 训练集: 20 张题材互不重叠的真实图像, 供 DepthRadiusNet 自监督
       训练 (M3), 避免与测试集混用;
     - 每个目录写 manifest.json (objectID / 标题 / 作者 / 年代 / 来源
@@ -14,7 +14,7 @@
 所有采集对象均要求 isPublicDomain=true (The Met Open Access = CC0).
 
 用法 (在 DotArtKit/ 下):
-    py -X utf8 scripts/collect_test_images.py            # 测试集 30 张
+    py -X utf8 scripts/collect_test_images.py            # 测试集 35 张
     py -X utf8 scripts/collect_test_images.py --train 20 # 训练集 20 张
 
 仅依赖标准库 + PIL (图像解码/缩放), 不引入 requests.
