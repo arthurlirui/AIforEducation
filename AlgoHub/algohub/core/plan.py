@@ -102,6 +102,23 @@ def topo_order(steps: list[PlanStep]) -> list[PlanStep]:
     return ordered
 
 
+def collect_refs(obj: Any) -> list[str]:
+    """递归收集 params 中的 "$step.xxx" 占位符引用."""
+    if isinstance(obj, str) and obj.startswith("$"):
+        return [obj]
+    if isinstance(obj, dict):
+        out: list[str] = []
+        for v in obj.values():
+            out.extend(collect_refs(v))
+        return out
+    if isinstance(obj, list):
+        out = []
+        for v in obj:
+            out.extend(collect_refs(v))
+        return out
+    return []
+
+
 def validate_plan(spec: PlanSpec, registry: "Registry",
                   skill_index: "SkillIndex | None" = None) -> list[str]:
     """返回错误列表 (空列表 = 合法); 不抛异常, 便于修复循环回报给 LLM."""
@@ -133,6 +150,16 @@ def validate_plan(spec: PlanSpec, registry: "Registry",
         elif step.kind == "cli":
             if not step.cli:
                 errors.append(f"步骤 {step.key}: cli 步缺少命令")
+        # H4 (2026-12-04): $ref ↔ depends_on 一致性 — 引用上游产物却未
+        # 声明依赖时, 拓扑序不保证被引用步骤先执行, 运行期才会以难以
+        # 定位的 KeyError 爆炸; 校验期给出可修复的明确错误
+        for ref in collect_refs(step.params):
+            dep = ref.lstrip("$").split(".")[0]
+            if dep == step.key:
+                errors.append(f"步骤 {step.key}: 参数引用自身 {ref}")
+            elif dep not in step.depends_on:
+                errors.append(f"步骤 {step.key}: 参数引用 {ref} "
+                              f"但未在 depends_on 声明 '{dep}'")
     try:
         topo_order(spec.steps)
     except ValueError as e:
@@ -154,7 +181,11 @@ def _lookup(ref: str, results: dict[str, dict]) -> Any:
     if attr == "result":
         return out.get("result")
     if attr == "outputs" and len(parts) == 3:
-        idx = int(parts[2])
+        try:
+            idx = int(parts[2])
+        except ValueError:
+            # M12: 畸形占位符 ($s1.outputs.foo) 不再抛裸 ValueError
+            raise KeyError(f"不支持的占位符: {ref}")
         outputs = out.get("outputs") or []
         if idx >= len(outputs):
             raise KeyError(f"占位符索引越界: {ref} (共 {len(outputs)} 个输出)")

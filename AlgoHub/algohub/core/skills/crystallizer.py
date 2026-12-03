@@ -4,10 +4,16 @@
 工件引用参数标记为 inputs) + 触发词(调用方给定或取意图), 打包成技能目录
 并注册进 SkillIndex. 契约与技能脚本一致 (params.json / in/ / out/),
 因为沙箱的 run_source 已按同一契约物化工件参数.
+
+H1 修复 (2026-12-04): schema 推断基于 steps.params_json 里**执行期解析
+后**的参数 (executor 在 resolve_params 后持久化), 而非 plan spec 的
+原始参数 — 后者仍含 "$s1.result" 占位符, 会被推断成普通 string,
+工件参数漏出 inputs, 沉淀出的技能运行时必然崩溃.
 """
 
 from __future__ import annotations
 
+import ast
 import json
 import re
 from pathlib import Path
@@ -16,6 +22,29 @@ from ..plan import PlanSpec
 from ..skills.loader import Skill, SkillManifest, SkillRuntime
 
 _HEX64 = re.compile(r"^[0-9a-f]{64}$")
+
+#: 源码 import 顶层名 → pip 包名 (仅平台已知运行时; 标准库不进 packages)
+_PIP_NAMES = {"PIL": "Pillow", "cv2": "opencv-python",
+              "skimage": "scikit-image"}
+_KNOWN_RUNTIME = {"numpy", "PIL", "cv2", "scipy", "skimage"}
+
+
+def _infer_packages(source: str) -> list[str]:
+    """从源码 import 推断 runtime.packages (L4 修复: 旧实现硬编码
+    ["Pillow"], 即使源码实际只用 numpy/cv2)."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return []
+    tops: set[str] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            tops.update(a.name.split(".")[0] for a in node.names)
+        elif isinstance(node, ast.ImportFrom) and node.level == 0 \
+                and node.module:
+            tops.add(node.module.split(".")[0])
+    return sorted(_PIP_NAMES.get(t, t)
+                  for t in tops if t in _KNOWN_RUNTIME)
 
 
 def _infer_schema(params: dict, artifacts) -> tuple[dict, list[str]]:
@@ -72,7 +101,19 @@ class Crystallizer:
         if steps_by_key[step_key]["status"] != "succeeded":
             raise ValueError("该 code 步未成功")
 
-        schema, inputs = _infer_schema(step.params, self.artifacts)
+        # H1: 优先用执行期解析后的参数 (steps.params_json); 旧任务/
+        # 缺失时回退 plan spec 原始 params (可能含 $ref 占位符, 推断
+        # 会漏 inputs — 只作兼容回退, 不再是主路径)
+        step_row = steps_by_key[step_key]
+        resolved = None
+        if "params_json" in step_row.keys() and step_row["params_json"]:
+            try:
+                resolved = json.loads(step_row["params_json"])
+            except (TypeError, ValueError):
+                resolved = None
+        if resolved is None:
+            resolved = step.params
+        schema, inputs = _infer_schema(resolved, self.artifacts)
         sid = skill_id or f"cryst.{task_id.replace('task_', '')[:8]}.{step_key}"
         if not re.fullmatch(r"[a-z][a-z0-9.]*", sid):
             raise ValueError(f"技能 id 不合法: {sid!r} (小写字母数字点)")
@@ -97,7 +138,8 @@ class Crystallizer:
             entry="scripts/run.py",
             inputs=inputs,
             params_schema=schema,
-            runtime=SkillRuntime(packages=["Pillow"], device="cpu"),
+            runtime=SkillRuntime(packages=_infer_packages(step.source or ""),
+                                 device="cpu"),
             permission="confirm",
             origin="crystallized")
         (skill_dir / "skill.json").write_text(

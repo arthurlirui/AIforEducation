@@ -26,7 +26,11 @@ def substitute_outputs(params: Any, outputs: dict[str, dict]) -> Any:
             if len(parts) == 1 or parts[1] == "result":
                 return out.get("result")
             if parts[1] == "outputs" and len(parts) == 3:
-                idx = int(parts[2])
+                # M12: 畸形占位符 ($s1.outputs.foo) 不抛裸 ValueError
+                try:
+                    idx = int(parts[2])
+                except ValueError:
+                    return params
                 lst = out.get("outputs") or []
                 if idx < len(lst):
                     return lst[idx]

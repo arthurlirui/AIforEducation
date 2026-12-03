@@ -177,3 +177,75 @@ def test_replan_endpoint(client):
     tid3 = client.post(f"/api/plans/{plan2['id']}/run").json()["task_id"]
     wait_task(client, tid3)
     assert client.post(f"/api/tasks/{tid3}/replan").status_code == 409
+
+
+# ---------------------------------------------------------------------------
+# H1 回归 (2026-12-04): $ref 参数路径的沉淀
+# ---------------------------------------------------------------------------
+
+MAKE_PNG_SOURCE = """\
+from PIL import Image
+Image.new('RGB', (12, 12), (10, 200, 30)).save('out/made.png')
+"""
+
+
+def test_crystallize_ref_params_flywheel(client):
+    """$ref 参数的 code 步沉淀 (H1): schema 推断必须基于执行期解析后的
+    参数 — 旧实现读 plan spec 原始 params, "$s1.result" 占位符不匹配
+    工件 id 正则, inputs 漏掉 image, 沉淀出的技能再运行必崩."""
+    # s1: code 步生成一张 PNG; s2: code 步消费 "$s1.result"
+    plan = client.post("/api/plans", json={
+        "session_id": "s1",
+        "spec": {"intent": "生成再翻转",
+                 "steps": [
+                     {"key": "make", "kind": "code",
+                      "source": MAKE_PNG_SOURCE},
+                     {"key": "invert", "kind": "code",
+                      "source": INVERT_SOURCE,
+                      "params": {"image": "$make.result"},
+                      "depends_on": ["make"]}]}}).json()
+    assert plan["status"] == "draft"
+    client.post(f"/api/plans/{plan['id']}/confirm",
+                json={"approvals": {"make": "approve", "invert": "approve"}})
+    tid = client.post(f"/api/plans/{plan['id']}/run").json()["task_id"]
+    task = wait_task(client, tid)
+    assert task["status"] == "succeeded", task["error"]
+
+    # 沉淀 s2 → inputs 必须含 image (旧实现为空 → 技能必崩)
+    r = client.post(f"/api/tasks/{tid}/steps/invert/crystallize",
+                    json={"name": "翻转(ref)", "triggers": ["翻转图"],
+                          "skill_id": "cryst.invert.ref"})
+    assert r.status_code == 200, r.text
+    info = r.json()
+    assert info["inputs"] == ["image"], info
+    assert info["params_schema"]["properties"]["image"]["description"] \
+        == "输入工件 id"
+    # runtime.packages 从源码 import 推断 (INVERT_SOURCE 用 PIL)
+    assert info["runtime"]["packages"] == ["Pillow"]
+
+    # 沉淀出的技能以新工件再运行 — 完整飞轮闭环
+    sha2 = _upload_png(client)
+    plan2 = client.post("/api/plans", json={
+        "session_id": "s1",
+        "spec": {"intent": "x", "steps": [
+            {"key": "r1", "kind": "skill", "skill": "cryst.invert.ref",
+             "params": {"image": sha2}}]}}).json()
+    client.post(f"/api/plans/{plan2['id']}/confirm", json={"approvals": {}})
+    tid2 = client.post(f"/api/plans/{plan2['id']}/run").json()["task_id"]
+    task2 = wait_task(client, tid2)
+    assert task2["status"] == "succeeded", task2["error"]
+    out = json.loads(task2["steps"][0]["output_json"])["result"]
+    with Image.open(io.BytesIO(
+            client.get(f"/api/artifacts/{out}/file").content)) as im:
+        assert im.getpixel((0, 0)) == (245, 55, 225)   # RGB 反转
+
+
+def test_infer_packages():
+    """L4: runtime.packages 从源码 import 推断, 不再硬编码 Pillow."""
+    from algohub.core.skills.crystallizer import _infer_packages
+    assert _infer_packages(
+        "import numpy as np\nimport cv2\nfrom PIL import Image\n"
+        "import json\nfrom pathlib import Path\nx = 1"
+    ) == ["Pillow", "numpy", "opencv-python"]
+    assert _infer_packages("import json\nfrom pathlib import Path\nx = 1") == []
+    assert _infer_packages("def f(:\n") == []      # 语法错误 → 空列表

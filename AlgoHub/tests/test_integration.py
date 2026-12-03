@@ -209,3 +209,29 @@ def test_skills_import_good_and_bad(tmp_path):
         assert client.post("/api/skills/import",
                            json={"path": str(tmp_path / "nope"),
                                  "install": False}).status_code == 404
+
+
+def test_skills_import_rollback_on_register_failure(tmp_path):
+    """M8 (2026-12-04): copytree 后注册失败必须回滚已复制目录 —
+    旧实现残留目录会让同名技能从此永远 409."""
+    good = _make_community_skill(tmp_path, "rollback")
+    client = _skill_client(tmp_path)
+    with client:
+        # 模拟真实失败路径: 安装后技能未注册 (skills.get 返回 None)
+        # → 路由抛 HTTPException(500) → 回滚已复制目录
+        skills = client.app.state.platform.skills
+        orig_get = skills.get
+        skills.get = lambda sid: None
+        try:
+            r = client.post("/api/skills/import",
+                            json={"path": str(good), "install": True})
+        finally:
+            skills.get = orig_get
+        assert r.status_code == 500
+        # 已复制的目录被回滚 → 同名技能可以再次导入
+        dest = (Path(client.app.state.platform.cfg.data_dir)
+                / "skills_imported" / "rollback")
+        assert not dest.exists()
+        r2 = client.post("/api/skills/import",
+                         json={"path": str(good), "install": True})
+        assert r2.status_code == 200, r2.text

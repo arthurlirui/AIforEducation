@@ -69,6 +69,36 @@ def test_validate_dep_errors(reg):
     assert any("循环依赖" in e for e in errors)
 
 
+def test_validate_ref_requires_depends_on(reg):
+    """H4 (2026-12-04): $ref 引用必须声明 depends_on, 否则拓扑序不
+    保证被引用步骤先执行, 运行期才以 KeyError 爆炸."""
+    # 引用未声明依赖 → 校验期给出可修复错误
+    errors = validate_plan(_spec([
+        PlanStep(key="s1", tool="echo.run", params={"image": "a" * 64}),
+        PlanStep(key="s2", tool="echo.chain",
+                 params={"image": "$s1.result", "text": "t"})]), reg)
+    assert any("depends_on" in e and "s1" in e for e in errors)
+    # 声明后通过
+    errors = validate_plan(_spec([
+        PlanStep(key="s1", tool="echo.run", params={"image": "a" * 64}),
+        PlanStep(key="s2", tool="echo.chain",
+                 params={"image": "$s1.result", "text": "t"},
+                 depends_on=["s1"])]), reg)
+    assert errors == []
+    # 自引用
+    errors = validate_plan(_spec([
+        PlanStep(key="s1", tool="echo.run",
+                 params={"image": "$s1.result"})]), reg)
+    assert any("引用自身" in e for e in errors)
+
+
+def test_resolve_params_malformed_ref():
+    """M12: 畸形占位符 ($s1.outputs.foo) 抛 KeyError 而非裸 ValueError."""
+    results = {"s1": {"result": "sha", "outputs": ["sha"]}}
+    with pytest.raises(KeyError):
+        resolve_params({"a": "$s1.outputs.foo"}, results)
+
+
 def test_topo_order():
     steps = [
         PlanStep(key="c", tool="t", depends_on=["b"]),

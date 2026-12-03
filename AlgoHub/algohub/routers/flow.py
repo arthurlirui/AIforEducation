@@ -36,7 +36,11 @@ async def replan_task(task_id: str, request: Request):
     if errors:
         raise HTTPException(422, "; ".join(errors))
     pid = new_id("plan")
-    plat.store.save_plan(pid, "replan", spec.model_dump(), "draft",
+    # M12 修复 (2026-12-04): 继承原计划的 session_id — 旧实现硬编码
+    # "replan", 重规划草稿从会话视角消失 (list_plans(session_id=...) 查不到)
+    orig_plan = plat.store.get_plan(task["plan_id"])
+    session = orig_plan["session_id"] if orig_plan else "replan"
+    plat.store.save_plan(pid, session, spec.model_dump(), "draft",
                          replan_of=task["plan_id"])
     return ReplanResult(plan=_plan_view(plat, pid),
                         note="重规划草稿已生成, 确认后可运行")

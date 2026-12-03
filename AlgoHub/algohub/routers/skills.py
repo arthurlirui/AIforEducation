@@ -41,15 +41,21 @@ async def import_skill(body: ImportBody, request: Request):
     if dest.exists():
         raise HTTPException(409, f"同名技能目录已存在: {dest.name}")
     shutil.copytree(src, dest)
-    # 复制后标记来源
-    mf_path = dest / "skill.json"
-    import json
-    mf = json.loads(mf_path.read_text(encoding="utf-8"))
-    mf["origin"] = "community"
-    mf_path.write_text(json.dumps(mf, ensure_ascii=False, indent=2),
-                       encoding="utf-8")
-    plat.skills.load_dir(dest_root)
-    if plat.skills.get(mf["id"]) is None:
-        raise HTTPException(500, "安装后技能未注册 (检查 manifest)")
+    # M8 修复 (2026-12-04): copytree 之后的任何失败都要回滚已复制目录,
+    # 否则残留目录会让同名技能从此永远 409
+    try:
+        # 复制后标记来源
+        mf_path = dest / "skill.json"
+        import json
+        mf = json.loads(mf_path.read_text(encoding="utf-8"))
+        mf["origin"] = "community"
+        mf_path.write_text(json.dumps(mf, ensure_ascii=False, indent=2),
+                           encoding="utf-8")
+        plat.skills.load_dir(dest_root)
+        if plat.skills.get(mf["id"]) is None:
+            raise HTTPException(500, "安装后技能未注册 (检查 manifest)")
+    except Exception:
+        shutil.rmtree(dest, ignore_errors=True)
+        raise
     return {"installed": True, "skill": plat.skills.get(mf["id"]).info(),
             **{k: v for k, v in report.items() if k != "manifest"}}

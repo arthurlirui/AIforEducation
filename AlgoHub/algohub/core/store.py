@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS steps(
     status TEXT NOT NULL,
     error TEXT,
     output_json TEXT,
+    params_json TEXT,
     started_at TEXT,
     finished_at TEXT,
     PRIMARY KEY(task_id, key)
@@ -84,7 +85,18 @@ class Store:
         self._conn.row_factory = sqlite3.Row
         with self._lock:
             self._conn.executescript(_SCHEMA)
+            self._migrate()
             self._conn.commit()
+
+    def _migrate(self) -> None:
+        """轻量列迁移 (2026-12-04, H1): steps.params_json 存储执行期
+        已解析 ($ref 替换后) 的参数, 供 crystallizer 推断技能 schema.
+        旧库 ALTER 补列; 新库由 _SCHEMA 建表时即包含.
+        """
+        cols = {r["name"] for r in
+                self._conn.execute("PRAGMA table_info(steps)")}
+        if "params_json" not in cols:
+            self._conn.execute("ALTER TABLE steps ADD COLUMN params_json TEXT")
 
     # ------------------------------------------------------------------ plans
     def save_plan(self, plan_id: str, session_id: str, spec: dict,
@@ -231,6 +243,20 @@ class Store:
                   target: str | None) -> None:
         self._upsert_step(task_id, key, kind, target, "queued",
                           None, None, False, False)
+
+    def set_step_params(self, task_id: str, key: str, params: dict) -> None:
+        """持久化步骤执行期的已解析参数 ($ref 替换后).
+
+        H1 修复 (2026-12-04): crystallizer 推断技能 schema 必须基于
+        解析后的实际值 — plan spec 里的原始 params 仍含 "$s1.result"
+        占位符, 据此推断会把工件参数漏出 inputs, 沉淀出的技能必崩.
+        """
+        with self._lock:
+            self._conn.execute(
+                "UPDATE steps SET params_json=? WHERE task_id=? AND key=?",
+                (json.dumps(params, ensure_ascii=False, default=str),
+                 task_id, key))
+            self._conn.commit()
 
     def get_steps(self, task_id: str) -> list[dict]:
         with self._lock:

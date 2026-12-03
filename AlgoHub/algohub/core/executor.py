@@ -144,6 +144,10 @@ class Executor:
                              device="cpu", task_id=task_id)
             try:
                 params = resolve_params(step.params, results)
+                # H1 (2026-12-04): 持久化解析后的实际参数 — plan spec 里的
+                # 原始 params 含 "$s1.result" 占位符, crystallizer 推断
+                # 技能 schema 必须基于解析后的值
+                self.store.set_step_params(task_id, step.key, params)
                 output = self._run_step(task_id, step, params, ctx, approvals)
             except TaskCancelled:
                 self.store.set_step(task_id, step.key, "cancelled",
