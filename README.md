@@ -1,6 +1,6 @@
 # AIforEducation
 
-面向**教育 + AI 生成**的 monorepo，包含七个独立子项目：从波点艺术生成、油画动态化，到三维沉浸名画教学、历史沙盘推演、绘画手势教练和可交互学习平台。共享名画素材库与 IJCAI 论文 LaTeX 资产。
+面向**教育 + AI 生成**的 monorepo，包含十个成员：九个独立子项目（从波点艺术生成、油画动态化，到三维沉浸名画教学、历史沙盘推演、绘画手势教练、算法中台和可交互学习平台）加上介绍全部门户网站。共享名画素材库与 IJCAI 论文 LaTeX 资产。
 
 ## 子项目一览
 
@@ -13,6 +13,9 @@
 | [`HistorySandbox/`](HistorySandbox/) | 读史 — 历史三维沙盘推演 | 4 剧本 × 6 幕沙盘推演 + AI 讲解员 + 世界模型交互推演（机动/进攻/结盟/假想） | FastAPI, Vue 3, Three.js |
 | [`TechLearnStudio/`](TechLearnStudio/) | 可交互网页 PPT 学习平台 | 文档/讲义 → Composer(LLM+规则) → frames.json → hyperframe 播放；覆盖 Python/Rust/Go/TS 与信号/无线/大模型专业课 | FastAPI, SQLModel, Vue 3, reveal.js, SVG/SMIL |
 | [`GestureCoach/`](GestureCoach/) *(submodule)* | 绘画手势教练 | MediaPipe 手部跟踪 + 改进 DTW 诊断 + 规则/LLM 双通道反馈 + 手势指令管线 + Krita 插件 + 课堂管理 | Python, FastAPI, React, Krita Python API |
+| [`AlgoHub/`](AlgoHub/) | Agent 驱动通用算法中台 | Agent 嵌入宿主软件，Probe SDK 观测 API + 插件/Skill/动态代码三层能力 + 动态接管→沉淀飞轮 | Python, FastAPI |
+| [`AIforChinesePatterns/`](AIforChinesePatterns/) | 中国传统纹样 AI 生成 | 傅里叶椭圆描述子（EFD）表达纹样，LLM 生成 PatternSpec → 规则求解 + 傅里叶渲染；含桌面 GUI | Python, numpy, tkinter |
+| [`Portal/`](Portal/) | 数字艺术长廊（全仓门户） | 深色美术馆风双语主页：9 项目 + 5 论文 + 浏览器内 Three.js/Canvas 实时演示 + 本地媒体优雅降级 | FastAPI, Vue 3, Three.js |
 
 ## 共享资产
 
@@ -57,6 +60,10 @@ cd TechLearnStudio && pip install -r backend/requirements.txt && pytest
 
 # 手势教练（先 git submodule update --init）
 cd GestureCoach && pip install -r requirements.txt && pytest
+
+# 门户主页（深色美术馆风全仓介绍, 含 Three.js 实时演示）
+cd Portal/backend && pip install -r requirements.txt && uvicorn app.main:app --port 8760
+cd Portal/frontend && npm install && npm run build   # 构建后单进程 8760 直接托管
 ```
 
 ## 学术产出
