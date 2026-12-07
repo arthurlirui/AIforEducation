@@ -1,14 +1,12 @@
 <script setup>
 /**
  * ProjectSection — 单个项目展厅: 编号 + 双语介绍 + 主题色聚光灯
- * + 按项目 demo 类型挂载对应演示, 媒体卡 (视频/帧序列) 与图库随 manifest 降级。
+ * + 演示 (共用 DemoView, 右上角入口可跳独立页 #/demo/<id>)
+ * + 媒体卡 (视频/帧序列) 与图库随 manifest 降级。
  */
 import { computed } from 'vue'
 import { i18n, t } from '../i18n.js'
-import DemoThree from './demos/DemoThree.vue'
-import DemoDotArt from './demos/DemoDotArt.vue'
-import DemoCanvas2D from './demos/DemoCanvas2D.vue'
-import DemoSlideshow from './demos/DemoSlideshow.vue'
+import DemoView from './DemoView.vue'
 import DemoGallery from './demos/DemoGallery.vue'
 import MediaCard from './MediaCard.vue'
 
@@ -56,16 +54,14 @@ const layout = computed(() => (props.project.demo === 'gallery' ? 'gallery' : 's
         </div>
 
         <div class="demo">
-          <!-- 交互演示 -->
-          <DemoDotArt v-if="project.demo === 'dotart'" />
-          <DemoThree v-else-if="project.demo === 'layers'" :preset="project.demo_preset || 'oil'" />
-          <DemoThree v-else-if="project.demo === 'terrain'" preset="terrain" />
-          <DemoCanvas2D v-else-if="project.demo === 'pattern'" kind="pattern" />
-          <DemoCanvas2D v-else-if="project.demo === 'nodegraph'" kind="nodegraph" />
-          <DemoSlideshow v-else-if="project.demo === 'slideshow'" />
-
-          <!-- gallery 型项目: 图库即演示 -->
-          <DemoGallery v-if="project.demo === 'gallery'" :images="galleryImages" />
+          <!-- 演示 + 独立页入口 -->
+          <DemoView :project="project" :images="galleryImages" />
+          <a
+            v-if="project.demo !== 'gallery'"
+            class="open-page"
+            :href="`#/demo/${project.id}`"
+            :title="t('demo.openpage')"
+          >{{ t('demo.openpage') }} ↗</a>
         </div>
       </div>
 
@@ -114,6 +110,24 @@ const layout = computed(() => (props.project.demo === 'gallery' ? 'gallery' : 's
   line-height: 1.85;
 }
 .keywords { margin-bottom: 14px; }
+.demo { position: relative; }
+.open-page {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 3;
+  font-size: 11.5px;
+  letter-spacing: 0.06em;
+  color: var(--text-dim);
+  background: rgba(10, 10, 15, 0.65);
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  padding: 3px 12px;
+  text-decoration: none;
+  backdrop-filter: blur(4px);
+  transition: color 0.2s, border-color 0.2s;
+}
+.open-page:hover { color: var(--gold); border-color: var(--gold); text-decoration: none; }
 .media-row {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
