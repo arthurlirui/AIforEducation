@@ -2,9 +2,10 @@
 /**
  * DemoPage — 演示独立页 (#/demo/<id>): 沉浸式大画布 + 项目简介 + 媒体卡。
  * 与主页展区共用 DemoView; 大画布通过 CSS 覆盖 .demo-stage 尺寸实现。
+ * 导航栏在本页隐藏, 故自带语言切换。
  */
-import { computed, onBeforeUnmount, onMounted } from 'vue'
-import { i18n, t } from '../i18n.js'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
+import { i18n, t, toggleLang } from '../i18n.js'
 import DemoView from './DemoView.vue'
 import MediaCard from './MediaCard.vue'
 import DemoGallery from './demos/DemoGallery.vue'
@@ -17,25 +18,32 @@ const props = defineProps({
 const galleryImages = computed(() => props.media.filter((m) => m.kind === 'image'))
 const videoItem = computed(() => props.media.find((m) => m.kind === 'video'))
 const framesItem = computed(() => props.media.find((m) => m.kind === 'frames'))
+const nameText = computed(() => (i18n.lang === 'zh' ? props.project.name_zh : props.project.name_en))
 
 const back = () => { location.hash = '' }
 
+watch(nameText, (n) => { document.title = `${n} — AIforEducation` })
 onMounted(() => {
-  document.title = `${props.project.name_zh} — AIforEducation`
+  document.title = `${nameText.value} — AIforEducation`
 })
 onBeforeUnmount(() => {
-  document.title = 'AIforEducation · 数字艺术长廊'
+  document.title = 'AIforEducation · Digital Art Gallery'
 })
 </script>
 
 <template>
   <div class="demo-page" :style="{ '--accent': project.accent }">
     <div class="head container">
-      <a class="back" href="#" @click.prevent="back">‹ {{ t('demo.back') }}</a>
+      <div class="head-top">
+        <a class="back" href="#" @click.prevent="back">‹ {{ t('demo.back') }}</a>
+        <button
+          class="lang"
+          @click="toggleLang"
+          :title="i18n.lang === 'zh' ? 'Switch to English' : '切换到中文'"
+        >{{ i18n.lang === 'zh' ? 'EN' : '中' }}</button>
+      </div>
       <div class="titles">
-        <h1 class="name" :style="{ color: project.accent }">
-          {{ i18n.lang === 'zh' ? project.name_zh : project.name_en }}
-        </h1>
+        <h1 class="name" :style="{ color: project.accent }">{{ nameText }}</h1>
         <p class="tagline">{{ i18n.lang === 'zh' ? project.tagline_zh : project.tagline_en }}</p>
       </div>
       <div class="meta">
@@ -77,6 +85,19 @@ onBeforeUnmount(() => {
     var(--bg);
 }
 .head { display: flex; flex-direction: column; gap: 10px; margin-bottom: 26px; }
+.head-top { display: flex; align-items: center; }
+.lang {
+  margin-left: auto;
+  background: transparent;
+  border: 1px solid var(--line);
+  color: var(--text-dim);
+  border-radius: 999px;
+  width: 42px; height: 28px;
+  font-size: 12px;
+  cursor: pointer;
+  transition: color 0.2s, border-color 0.2s;
+}
+.lang:hover { color: var(--gold); border-color: var(--gold); }
 .back {
   color: var(--text-dim);
   font-size: 13px;

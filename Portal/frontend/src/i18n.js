@@ -6,9 +6,15 @@ import { reactive } from 'vue'
 
 const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('portal-lang') : null
 
+// 默认英语; 用户手动切换过的选择 (localStorage) 优先
 export const i18n = reactive({
-  lang: saved === 'en' ? 'en' : 'zh',
+  lang: saved === 'zh' ? 'zh' : 'en',
 })
+
+// <html lang> 跟随界面语言
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = i18n.lang
+}
 
 const DICT = {
   zh: {
@@ -104,4 +110,7 @@ export function t(key) {
 export function toggleLang() {
   i18n.lang = i18n.lang === 'zh' ? 'en' : 'zh'
   localStorage.setItem('portal-lang', i18n.lang)
+  if (typeof document !== 'undefined') {
+    document.documentElement.lang = i18n.lang
+  }
 }
