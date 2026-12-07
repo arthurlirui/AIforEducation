@@ -1,7 +1,7 @@
 <script setup>
 /**
- * DemoView — 按项目 demo 类型渲染对应演示组件。
- * 主页展区与演示独立页 (DemoPage) 共用, 保证两处行为一致。
+ * DemoHost — 按项目 demo 类型渲染对应演示组件。
+ * 首页/项目详情页/独立演示页共用, 保证各处行为一致。
  */
 import DemoDotArt from './demos/DemoDotArt.vue'
 import DemoThree from './demos/DemoThree.vue'
@@ -9,7 +9,7 @@ import DemoCanvas2D from './demos/DemoCanvas2D.vue'
 import DemoSlideshow from './demos/DemoSlideshow.vue'
 import DemoGallery from './demos/DemoGallery.vue'
 
-const props = defineProps({
+defineProps({
   project: { type: Object, required: true },
   images: { type: Array, default: () => [] }, // gallery 型项目的 manifest 图片
 })

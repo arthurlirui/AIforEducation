@@ -1,116 +1,150 @@
 /**
- * 轻量双语支持: 模块级单例 reactive, 全组件共享。
- * 项目/论文正文走后端双语字段, 这里只放 UI 静态文案。
+ * vue-i18n 双语 (默认英语; localStorage 显式选择优先)。
+ * 同时导出 v1 兼容 API (t / i18n.lang / toggleLang), demo 包装组件零改动迁移。
  */
-import { reactive } from 'vue'
+import { createI18n } from 'vue-i18n'
 
 const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('portal-lang') : null
 
-// 默认英语; 用户手动切换过的选择 (localStorage) 优先
-export const i18n = reactive({
-  lang: saved === 'zh' ? 'zh' : 'en',
+export const i18nInstance = createI18n({
+  legacy: false,
+  locale: saved === 'zh' ? 'zh' : 'en',
+  fallbackLocale: 'en',
+  messages: {
+    en: {
+      'nav.home': 'Home',
+      'nav.projects': 'Projects',
+      'nav.papers': 'Papers',
+      'nav.about': 'About',
+      'theme.toLight': 'Daylight mode',
+      'theme.toDark': 'Night mode',
+      'hero.eyebrow': 'AIforEducation · Digital Art Gallery',
+      'hero.title1': 'Art · Education · Algorithms',
+      'hero.title2': 'Nine projects, one ongoing experiment',
+      'hero.sub': 'From dot art to historical sandboxes, from animated oil paintings to gesture coaching for painters — AI turned into aesthetic and general education you can walk into and touch.',
+      'hero.cta': 'Enter the gallery',
+      'home.featured': 'Featured exhibits',
+      'home.index': 'The collection',
+      'home.indexSub': 'Nine research projects, each runnable, tested and written up. Click any exhibit for the full story.',
+      'home.viewAll': 'Browse all projects →',
+      'home.papersTeaser': 'From the studio',
+      'projects.title': 'The Collection',
+      'projects.sub': 'Nine projects across art creation, teaching platforms and infrastructure. Filter by kind.',
+      'projects.all': 'All',
+      'projects.art': 'Art creation',
+      'projects.teaching': 'Teaching',
+      'projects.platform': 'Platform',
+      'detail.back': '‹ All projects',
+      'detail.openDemo': 'Standalone demo',
+      'detail.overview': 'Overview',
+      'detail.highlights': 'Highlights',
+      'detail.techStack': 'Tech stack',
+      'detail.papers': 'Related papers',
+      'detail.media': 'From the pipeline',
+      'demo.back': 'Back',
+      'demo.notfound': 'Demo not found',
+      'papers.title': 'Papers & Manuscripts',
+      'papers.sub': 'Five papers and surveys, each backed by real code and experiments in this repository.',
+      'papers.view': 'View PDF',
+      'papers.noPdf': 'PDF not built',
+      'about.title': 'This Repository',
+      'about.sub': 'A long-running research monorepo on “AI for Education”, where art, history, programming pedagogy and platform engineering meet.',
+      'about.stats.projects': 'sub-projects',
+      'about.stats.papers': 'papers',
+      'about.stats.paintings': 'shared masterpieces',
+      'about.shared': 'Shared masterpiece library',
+      'about.quickstart': 'Quick start',
+      'about.stack': 'This portal',
+      'footer.note': 'AIforEducation — serious education, made with algorithms and fine arts.',
+      'load.error': 'Failed to load content: is the backend running? (uvicorn app.main:app --port 8760)',
+      'media.video': 'Real pipeline video',
+      'media.frames': 'Pipeline frame sequence',
+      'media.frames.pause': 'Pause',
+      'media.frames.play': 'Play',
+      'demo.hint': 'Live demo · interactive',
+      'demo.reload': 'Regenerate',
+      'demo.dotart.style': 'Style',
+      'demo.dotart.palette': 'Palette',
+      'gallery.empty': 'Local media not found — section hidden.',
+    },
+    zh: {
+      'nav.home': '主页',
+      'nav.projects': '项目',
+      'nav.papers': '论文',
+      'nav.about': '关于',
+      'theme.toLight': '白昼模式',
+      'theme.toDark': '夜晚模式',
+      'hero.eyebrow': 'AIforEducation · 数字艺术长廊',
+      'hero.title1': '艺术 · 教育 · 算法',
+      'hero.title2': '九个子项目，一场持续的实验',
+      'hero.sub': '从波点艺术到历史沙盘，从油画动态化到绘画手势教练——用 AI 把美育与通识教育做成可以走进去、摸得着的作品。',
+      'hero.cta': '进入展厅',
+      'home.featured': '精选展品',
+      'home.index': '展品目录',
+      'home.indexSub': '九个研究项目，每个都可运行、有测试、写论文。点击任意展品阅读完整故事。',
+      'home.viewAll': '浏览全部项目 →',
+      'home.papersTeaser': '来自工作室',
+      'projects.title': '展品目录',
+      'projects.sub': '九个项目，覆盖艺术创作、教学平台与基础设施。按类别筛选。',
+      'projects.all': '全部',
+      'projects.art': '艺术创作',
+      'projects.teaching': '教学',
+      'projects.platform': '平台',
+      'detail.back': '‹ 全部项目',
+      'detail.openDemo': '独立演示',
+      'detail.overview': '概览',
+      'detail.highlights': '亮点',
+      'detail.techStack': '技术栈',
+      'detail.papers': '相关论文',
+      'detail.media': '管线产物',
+      'demo.back': '返回',
+      'demo.notfound': '未找到该演示',
+      'papers.title': '论文与手稿',
+      'papers.sub': '五篇论文与综述，均由仓库中的真实代码与实验支撑。',
+      'papers.view': '查看 PDF',
+      'papers.noPdf': 'PDF 未编译',
+      'about.title': '这座仓库',
+      'about.sub': '一个以「AI for Education」为主题的长期研究仓库：艺术、历史、编程教学与技术中台在这里交汇。',
+      'about.stats.projects': '个子项目',
+      'about.stats.papers': '篇论文',
+      'about.stats.paintings': '张共享名画素材',
+      'about.shared': '共享名画素材库',
+      'about.quickstart': '快速开始',
+      'about.stack': '本站',
+      'footer.note': 'AIforEducation — 用算法与美术, 做认真的教育。',
+      'load.error': '内容加载失败：请确认后端已启动 (uvicorn app.main:app --port 8760)。',
+      'media.video': '真实管线视频',
+      'media.frames': '管线帧序列',
+      'media.frames.pause': '暂停',
+      'media.frames.play': '播放',
+      'demo.hint': '实时演示 · 可交互',
+      'demo.reload': '重新生成',
+      'demo.dotart.style': '流派',
+      'demo.dotart.palette': '配色',
+      'gallery.empty': '本地媒体未找到，该区自动隐藏。',
+    },
+  },
 })
 
-// <html lang> 跟随界面语言
-if (typeof document !== 'undefined') {
-  document.documentElement.lang = i18n.lang
-}
-
-const DICT = {
-  zh: {
-    'nav.overview': '总览',
-    'nav.projects': '项目',
-    'nav.papers': '论文',
-    'nav.about': '关于',
-    'hero.eyebrow': 'AIforEducation · 数字艺术长廊',
-    'hero.title1': '艺术 · 教育 · 算法',
-    'hero.title2': '九个子项目，一场持续的实验',
-    'hero.sub': '从波点艺术到历史沙盘，从油画动态化到绘画手势教练——用 AI 把美育与通识教育做成可以走进去、摸得着的作品。',
-    'hero.scroll': '向下滑动开始参观',
-    'overview.eyebrow': '展品目录',
-    'overview.title': '九件展品',
-    'overview.sub': '每一件都是一个可运行、有测试、写论文的完整研究项目。点击进入展厅。',
-    'projects.eyebrow': '展厅',
-    'papers.eyebrow': '文献',
-    'papers.title': '论文与手稿',
-    'papers.sub': '五篇论文与综述，均由仓库中的真实代码与实验支撑。',
-    'papers.view': '查看 PDF',
-    'papers.no-pdf': 'PDF 未编译',
-    'about.eyebrow': '关于',
-    'about.title': '这座仓库',
-    'about.sub': '一个以「AI for Education」为主题的长期研究仓库：艺术、历史、编程教学与技术中台在这里交汇。',
-    'about.stats.projects': '个子项目',
-    'about.stats.papers': '篇论文',
-    'about.stats.paintings': '张共享名画素材',
-    'about.quickstart': '快速开始',
-    'about.shared': '共享名画素材库',
-    'demo.hint': '实时演示 · 可交互',
-    'demo.openpage': '独立页面',
-    'demo.back': '返回主页',
-    'demo.notfound': '未找到该演示',
-    'demo.reload': '重新生成',
-    'demo.dotart.style': '流派',
-    'demo.dotart.palette': '配色',
-    'media.video': '真实管线视频',
-    'media.frames': '管线帧序列',
-    'media.frames.pause': '暂停',
-    'media.frames.play': '播放',
-    'footer.note': 'AIforEducation — 用算法与美术, 做认真的教育。',
-    'load.error': '内容加载失败：请确认后端已启动 (uvicorn app.main:app --port 8760)。',
-    'gallery.empty': '本地媒体未找到，该区自动隐藏。',
-  },
-  en: {
-    'nav.overview': 'Overview',
-    'nav.projects': 'Projects',
-    'nav.papers': 'Papers',
-    'nav.about': 'About',
-    'hero.eyebrow': 'AIforEducation · Digital Art Gallery',
-    'hero.title1': 'Art · Education · Algorithms',
-    'hero.title2': 'Nine projects, one ongoing experiment',
-    'hero.sub': 'From dot art to historical sandboxes, from animated oil paintings to gesture coaching for painters — AI turned into aesthetic and general education you can walk into and touch.',
-    'hero.scroll': 'Scroll to enter the gallery',
-    'overview.eyebrow': 'Catalogue',
-    'overview.title': 'Nine Exhibits',
-    'overview.sub': 'Each exhibit is a complete research project — runnable, tested, and written up. Click to enter its hall.',
-    'projects.eyebrow': 'The Halls',
-    'papers.eyebrow': 'Literature',
-    'papers.title': 'Papers & Manuscripts',
-    'papers.sub': 'Five papers and surveys, each backed by real code and experiments in this repository.',
-    'papers.view': 'View PDF',
-    'papers.no-pdf': 'PDF not built',
-    'about.eyebrow': 'About',
-    'about.title': 'This Repository',
-    'about.sub': 'A long-running research monorepo on “AI for Education”, where art, history, programming pedagogy and platform engineering meet.',
-    'about.stats.projects': 'sub-projects',
-    'about.stats.papers': 'papers',
-    'about.stats.paintings': 'shared masterpieces',
-    'about.quickstart': 'Quick Start',
-    'about.shared': 'Shared Masterpiece Library',
-    'demo.hint': 'Live demo · interactive',
-    'demo.openpage': 'Standalone page',
-    'demo.back': 'Back to gallery',
-    'demo.notfound': 'Demo not found',
-    'demo.reload': 'Regenerate',
-    'demo.dotart.style': 'Style',
-    'demo.dotart.palette': 'Palette',
-    'media.video': 'Real pipeline video',
-    'media.frames': 'Pipeline frame sequence',
-    'media.frames.pause': 'Pause',
-    'media.frames.play': 'Play',
-    'footer.note': 'AIforEducation — serious education, made with algorithms and fine arts.',
-    'load.error': 'Failed to load content: is the backend running? (uvicorn app.main:app --port 8760)',
-    'gallery.empty': 'Local media not found — section hidden.',
+// ---- v1 兼容导出 (demo 包装组件 import { t, i18n } from '../i18n.js') ----
+export const i18n = {
+  get lang() {
+    return i18nInstance.global.locale.value
   },
 }
 
 export function t(key) {
-  return DICT[i18n.lang][key] ?? key
+  return i18nInstance.global.t(key)
 }
 
 export function toggleLang() {
-  i18n.lang = i18n.lang === 'zh' ? 'en' : 'zh'
-  localStorage.setItem('portal-lang', i18n.lang)
+  i18nInstance.global.locale.value = i18nInstance.global.locale.value === 'zh' ? 'en' : 'zh'
+  localStorage.setItem('portal-lang', i18nInstance.global.locale.value)
   if (typeof document !== 'undefined') {
-    document.documentElement.lang = i18n.lang
+    document.documentElement.lang = i18nInstance.global.locale.value
   }
+}
+
+if (typeof document !== 'undefined') {
+  document.documentElement.lang = i18nInstance.global.locale.value
 }

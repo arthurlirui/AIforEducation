@@ -6,7 +6,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from . import config
+from .. import config
 
 # 固定探测清单: (id, kind, project, 相对路径, 附加元数据)
 _IMAGE_PROBES: list[tuple[str, str, str, str]] = [

@@ -1,0 +1,283 @@
+[
+  {
+    "id": "dotartkit",
+    "name_zh": "DotArtKit · 波点艺术",
+    "name_en": "DotArtKit",
+    "tagline_zh": "八种流派算法统一的波点艺术生成与再编辑工具包",
+    "tagline_en": "A unified toolkit for dot-art generation and re-editing across eight schools",
+    "desc_zh": "以“算子分层”架构统一点彩派互补抖动、Ben-Day 网点、欧普 Vega 鼓胀、Secord 点绘、Vogel 黄金叶序、草间弥生双峰波点等 8 种流派；支持 YOLO 深度/语义感知的“深度即半径”映射与可学习半径模型，并配有 10 映射 × 6 特征通道共 60 种组合的桌面再编辑器。",
+    "desc_en": "A layered-operator architecture unifying eight dot-art schools — Seurat-style complementary dithering, Ben-Day halftone, Vasarely bulge, Secord WCVT stippling, Vogel golden-angle phyllotaxis and Kusama bimodal polka — with depth-as-radius mapping (YOLO depth/semantics), learnable radius models, and a desktop editor exposing 10 remap functions x 6 feature channels.",
+    "detail_zh": "DotArtKit 把“波点”当作一个可计算的算子族：底层的密度估计与采样算子（抖动、WCVT 松弛、叶序螺旋、网点网格）与上层的风格算子（半径映射、配色、双峰分布）正交组合，8 种流派因此共享同一套代码骨架。深度感知版本用 YOLO 深度图把“离观者越近点半径越大”编码进目标函数，让草间弥生式波点第一次有了空间层次；可学习映射则从 35 张真实作品中回归半径-特征关系。桌面编辑器以“点列表为唯一事实来源”，重映射不重采样，60 种映射×通道组合可以即时预览。",
+    "detail_en": "DotArtKit treats the dot as a computable operator family: density estimation and sampling operators (dithering, WCVT relaxation, phyllotaxis spiral, halftone grid) combine orthogonally with style operators (radius mapping, palettes, bimodal distributions), so all eight schools share one code skeleton. The depth-aware variant encodes \"nearer means larger\" into the objective from a YOLO depth map — giving Kusama-style polka dots spatial hierarchy for the first time — while a learnable mapping regresses radius-feature relations from 35 real artworks. The desktop editor keeps the point list as the single source of truth; remapping never resamples, so all 60 mapping-channel combinations preview instantly.",
+    "keywords_zh": ["点彩派", "草间弥生", "WCVT 点绘", "可学习映射"],
+    "keywords_en": ["Seurat", "Kusama", "WCVT stipple", "learnable mapping"],
+    "tech_stack": ["Python", "numpy / PIL", "tkinter", "scipy / ultralytics / torch (可选)"],
+    "highlights_zh": [
+      "算子分层架构：8 流派共享同一采样/风格算子骨架",
+      "深度即半径：YOLO 深度图驱动的空间层次波点",
+      "可学习半径模型：从 35 张真实作品回归映射关系",
+      "桌面再编辑器：60 种映射×特征通道组合即时预览"
+    ],
+    "highlights_en": [
+      "Layered operators: eight schools share one sampling/style skeleton",
+      "Depth-as-radius: spatial hierarchy driven by a YOLO depth map",
+      "Learnable radius models regressed from 35 real artworks",
+      "Desktop editor: 60 mapping-channel combinations preview instantly"
+    ],
+    "accent": "#e8b04b",
+    "demo": "dotart",
+    "repo_path": "DotArtKit/",
+    "category": "art",
+    "featured": true
+  },
+  {
+    "id": "oilpaintingstudio",
+    "name_zh": "OilPaintingStudio · 油画动态化",
+    "name_en": "OilPaintingStudio",
+    "tagline_zh": "让经典油画“动起来”的完整管线与三维工作站",
+    "tagline_en": "Full pipelines and a 3D workstation that bring classical paintings to life",
+    "desc_zh": "两条核心管线：LLM 剧本 → ComfyUI 油画关键帧 → I2V 短片的视频生成管线；以及 Canvas3D——单幅画作经 YOLO 分割与 3DGS 三维化、线稿重排、扩散合成动态视频。配套 FastAPI+Vue3 三维编辑工作站与桌面论文 Demo。",
+    "desc_en": "Two core pipelines: an LLM-screenplay pipeline (ComfyUI oil-painting keyframes to I2V short films), and Canvas3D — lifting a single painting through YOLO segmentation and 3DGS, re-composing line art, and synthesizing dynamic video with diffusion. Ships with a FastAPI+Vue3 editing workstation and a desktop demo.",
+    "detail_zh": "Canvas3D 把“让名画动起来”拆成四个可独立评价的模块：YOLO 完成物体级分割并产出深度，TripoSplat 把每个物体从单视角提升为 3D Gaussian Splatting 表示，线稿重排模块用 ControlNet 在三维排布之上重绘连贯轮廓，最后由视频扩散模型合成运动。工作站前端提供分割审校、3DGS 场景组装、关键帧线稿与合成四步工作台，GPU/CPU/Mock 三档回退让演示不依赖显卡。山水风景示例项目完整入库，可整目录迁移复现。",
+    "detail_en": "Canvas3D decomposes \"bringing a painting to life\" into four independently evaluable modules: YOLO performs object-level segmentation with depth; TripoSplat lifts each object from a single view into 3D Gaussian Splatting; a line-art module re-draws coherent contours over the 3D layout via ControlNet; a video diffusion model finally synthesizes motion. The workstation front end offers a four-step workbench — segmentation review, 3DGS scene assembly, keyframe line art and composition — with GPU/CPU/Mock fallbacks so the demo never depends on a GPU. The complete \"mountain landscape\" example project ships in-repo for end-to-end reproduction.",
+    "keywords_zh": ["3DGS 三维化", "LLM 剧本", "ControlNet", "I2V 视频"],
+    "keywords_en": ["3DGS lifting", "LLM screenplay", "ControlNet", "I2V video"],
+    "tech_stack": ["Python", "ComfyUI", "ControlNet", "3DGS (TripoSplat)", "ffmpeg", "FastAPI", "Vue 3 / Three.js"],
+    "highlights_zh": [
+      "四模块解耦：分割/3DGS/线稿/扩散可独立评价替换",
+      "LLM 剧本管线：文本直达油画风短片",
+      "四步三维工作站：分割审校到合成全流程 GUI",
+      "GPU/CPU/Mock 三档回退，无显卡可演示"
+    ],
+    "highlights_en": [
+      "Four decoupled modules: segmentation / 3DGS / line art / diffusion swap independently",
+      "LLM screenplay pipeline: text to oil-painting short film in one pass",
+      "Four-step 3D workstation: full GUI from segmentation review to composition",
+      "GPU/CPU/Mock fallback — demoable without a GPU"
+    ],
+    "accent": "#d97b3f",
+    "demo": "layers",
+    "demo_preset": "oil",
+    "repo_path": "OilPaintingStudio/",
+    "category": "art",
+    "featured": true
+  },
+  {
+    "id": "oilpaintingplatform",
+    "name_zh": "OilPaintingPlatform · 油画教学平台",
+    "name_en": "OilPaintingPlatform",
+    "tagline_zh": "AI 文生图驱动的油画教学网站",
+    "tagline_en": "An AI text-to-image powered platform for oil-painting education",
+    "desc_zh": "前后端分离的油画教学网站：12 种艺术风格、28 个提示词模板、6 个视觉大模型接入（含免费 Provider）、教学文章与画廊；内置 Mock Provider，零密钥即可完整演示。",
+    "desc_en": "A FastAPI+Vue3 teaching platform with 12 art styles, 28 prompt templates and 6 vision-model providers (including a free one), plus tutorials and a gallery. A built-in mock provider makes the full flow demoable without any API key.",
+    "detail_zh": "平台把“教油画”与“用 AI 画油画”放在同一个界面里：学生先读教学文章理解一种风格的语言，再用提示词模板与风格选择器亲手生成。Provider 层做了完整抽象，六家视觉大模型（含免费的 Pollinations）可热切换，凭据走独立配置链而不进代码库；画廊展示每次生成结果并支持下载。内置 Mock Provider 让零密钥环境也能走通“选风格→组提示词→生成→画廊”全流程，这也是它作为教学演示环境的第一原则。",
+    "detail_en": "The platform puts \"learning oil painting\" and \"painting with AI\" in one interface: students read a tutorial to internalize a style's vocabulary, then generate hands-on with prompt templates and style pickers. A full provider abstraction hot-swaps six vision models (including free Pollinations), with credentials kept out of the codebase on a dedicated config chain; the gallery archives every result for download. A built-in mock provider keeps the whole style→prompt→generate→gallery loop runnable with zero API keys — the first principle of a teaching demo environment.",
+    "keywords_zh": ["多模型接入", "提示词工程", "画廊"],
+    "keywords_en": ["multi-provider", "prompt engineering", "gallery"],
+    "tech_stack": ["FastAPI", "Vue 3", "Pinia", "axios"],
+    "highlights_zh": [
+      "Provider 抽象层：六家大模型热切换",
+      "12 风格 × 28 提示词模板的教学闭环",
+      "凭据独立配置链，不进代码库",
+      "Mock Provider 零密钥完整演示"
+    ],
+    "highlights_en": [
+      "Provider abstraction: six models hot-swappable",
+      "Teaching loop of 12 styles x 28 prompt templates",
+      "Credentials on a dedicated config chain, never in-repo",
+      "Full demo with the zero-key mock provider"
+    ],
+    "accent": "#c2586b",
+    "demo": "gallery",
+    "repo_path": "OilPaintingPlatform/",
+    "category": "teaching",
+    "featured": false
+  },
+  {
+    "id": "artrealm3d",
+    "name_zh": "艺境 · 名画三维沉浸",
+    "name_en": "ArtRealm3D",
+    "tagline_zh": "把名画解构成可漫游的多层三维空间",
+    "tagline_en": "Deconstructing masterpieces into explorable layered 3D spaces",
+    "desc_zh": "《星月夜》《神奈川冲浪里》《戴珍珠耳环的少女》被解构为多层三维画层：章节式镜头导览、程序化渲染（零图片依赖）、随堂测验构成完整教学闭环。",
+    "desc_en": "The Starry Night, The Great Wave and Girl with a Pearl Earring are deconstructed into layered 3D paintings, with chapter-based camera tours, fully procedural rendering (zero image dependency) and an in-app quiz loop.",
+    "detail_zh": "艺境的每一幅画都是一个“可走进的房间”：画中的天空、山峦、柏树、村庄被拆成带深度的 RGBA 画层，Three.js 引擎按章节编排相机运镜，讲述画家的空间意图。渲染层坚持零图片依赖——天空涡旋、山峦轮廓全部程序化生成——因此克隆仓库即可运行，没有版权素材问题。每章结束的随堂测验把“看画”变成“读懂画”，形成完整的美育教学闭环。",
+    "detail_en": "Each painting in ArtRealm3D is a room you can walk into: sky, hills, cypress and village are split into depth-stacked RGBA layers, and a Three.js engine choreographs the camera chapter by chapter to narrate the painter's spatial intent. The rendering layer stays zero-image — swirls and hill silhouettes are all procedural — so a fresh clone runs without any licensed assets. An in-app quiz closes each chapter, turning \"looking at a painting\" into \"reading one\" and completing the aesthetic-education loop.",
+    "keywords_zh": ["多层视差", "镜头导览", "程序化渲染"],
+    "keywords_en": ["layered parallax", "camera tour", "procedural rendering"],
+    "tech_stack": ["FastAPI", "Vue 3", "Three.js", "PIL"],
+    "highlights_zh": [
+      "多层画层解构：名画变成可漫游的三维空间",
+      "章节式镜头导览：相机讲述空间意图",
+      "零图片依赖：全部程序化生成，克隆即运行",
+      "随堂测验闭环：从看画到读懂画"
+    ],
+    "highlights_en": [
+      "Layer deconstruction: masterpieces become walkable 3D spaces",
+      "Chapter camera tours narrate spatial intent",
+      "Zero-image dependency: fully procedural, runs from a fresh clone",
+      "Quiz loop: from looking at a painting to reading it"
+    ],
+    "accent": "#4ecdc4",
+    "demo": "layers",
+    "demo_preset": "artrealm",
+    "repo_path": "ArtRealm3D/",
+    "category": "teaching",
+    "featured": false
+  },
+  {
+    "id": "historysandbox",
+    "name_zh": "读史 · 历史三维沙盘",
+    "name_en": "HistorySandbox",
+    "tagline_zh": "AI 历史教育三维沙盘推演平台",
+    "tagline_en": "A 3D sandbox for AI-driven historical wargaming in education",
+    "desc_zh": "二战欧洲、地理大发现、丝绸之路、赤壁四个剧本 × 六幕沙盘推演；AI 讲解员配合世界模型，支持机动、进攻、结盟、假想等交互式推演操作，让学生在决策中理解历史。",
+    "desc_en": "Four scenarios (WWII Europe, Age of Discovery, Silk Road, Red Cliffs) x six acts of sandbox deliberation. An AI narrator works with a world model supporting moves, attacks, alliances and what-if counterfactuals — students learn history by making it.",
+    "detail_zh": "读史把历史课改写成一场“可以重来的推演”：学生在三维沙盘上调动阵营、发动进攻、缔结盟约，也可以提出“假想”改写某个关键决策。世界模型负责推演后果，AI 讲解员在每一幕之间用中文旁白解释前因后果，打字机式的流式旁白支持随时打断。四个剧本覆盖二战欧洲、地理大发现、丝绸之路与赤壁，六幕结构让一节课恰好走完一个历史转折点。",
+    "detail_en": "HistorySandbox rewrites the history lesson as a deliberation you can redo: students maneuver factions, launch offensives and forge alliances on a 3D sandbox — or propose counterfactuals that rewrite a pivotal decision. A world model simulates consequences while an AI narrator explains causes and effects between acts in streaming typewriter-style Chinese voice-over that can be interrupted at any time. Four scenarios — WWII Europe, the Age of Discovery, the Silk Road and Red Cliffs — each pace six acts to fit one class session around a single historical turning point.",
+    "keywords_zh": ["世界模型", "沙盘推演", "AI 讲解员"],
+    "keywords_en": ["world model", "wargaming", "AI narrator"],
+    "tech_stack": ["FastAPI", "Vue 3", "Three.js", "GLM API"],
+    "highlights_zh": [
+      "世界模型推演：机动/进攻/结盟/假想四类交互",
+      "AI 讲解员：流式旁白解释每一幕的前因后果",
+      "4 剧本 × 6 幕：一节课一个历史转折点",
+      "纯程序化三维沙盘，无素材依赖"
+    ],
+    "highlights_en": [
+      "World-model deliberation: moves, attacks, alliances, what-ifs",
+      "AI narrator: streaming voice-over explains every act",
+      "4 scenarios x 6 acts: one turning point per class session",
+      "Fully procedural 3D sandbox with zero asset dependency"
+    ],
+    "accent": "#8fae6b",
+    "demo": "terrain",
+    "repo_path": "HistorySandbox/",
+    "category": "teaching",
+    "featured": true
+  },
+  {
+    "id": "techlearnstudio",
+    "name_zh": "TechLearnStudio · 交互讲义",
+    "name_en": "TechLearnStudio",
+    "tagline_zh": "可交互网页 PPT 学习平台",
+    "tagline_en": "Interactive web-slides learning platform",
+    "desc_zh": "文档与讲义经 Composer（LLM+规则）编译为 frames.json，由自研 HyperframeEngine 播放——用网页 PPT 的形式“15 分钟学会一门新技术”，覆盖 Python/Rust/Go/TS 与信号、无线、大模型专业课。",
+    "desc_en": "Documents and lecture notes are compiled by a Composer (LLM + rules) into frames.json and played by a homegrown HyperframeEngine — interactive web slides that teach a new technology in 15 minutes, covering Python/Rust/Go/TS and domain courses from signals to LLMs.",
+    "detail_zh": "TechLearnStudio 的核心假设是：讲义的结构本身就是最好的课件骨架。Composer 把文档、代码示例与练习编译成声明式的 frames.json——每一帧都可以嵌入可运行代码、随堂测验或动画图示——再由自研 HyperframeEngine 渲染成可交互网页 PPT。规则层保证编译结果的可预测性，LLM 层负责语义分段与讲解文案；计划中的 Pyodide/Docker 沙箱让“15 分钟学会”里的代码真的可以跑。",
+    "detail_en": "TechLearnStudio's core assumption: the structure of a lecture note is already the best courseware skeleton. A Composer compiles documents, code samples and exercises into declarative frames.json — every frame can embed runnable code, a quiz or an animated diagram — which a homegrown HyperframeEngine renders as interactive web slides. A rule layer keeps compilation predictable while an LLM layer handles semantic segmentation and narration; planned Pyodide/Docker sandboxes make the code in \"learn it in 15 minutes\" genuinely runnable.",
+    "keywords_zh": ["LLM 编译", "HyperframeEngine", "沙箱"],
+    "keywords_en": ["LLM compiler", "HyperframeEngine", "sandbox"],
+    "tech_stack": ["FastAPI", "SQLModel", "Vue 3", "reveal.js", "SVG/SMIL"],
+    "highlights_zh": [
+      "讲义即课件：文档编译为声明式 frames.json",
+      "自研 HyperframeEngine：可运行代码/测验/动画帧",
+      "LLM+规则双层编译：语义分段与可预测性兼得",
+      "覆盖编程语言与信号/无线/大模型专业课"
+    ],
+    "highlights_en": [
+      "Lecture notes as courseware: docs compile into declarative frames.json",
+      "Homegrown HyperframeEngine: runnable-code, quiz and animation frames",
+      "Dual-layer compilation: LLM semantics with rule-level predictability",
+      "Covers languages plus signals / wireless / LLM domain courses"
+    ],
+    "accent": "#5b8bd6",
+    "demo": "slideshow",
+    "repo_path": "TechLearnStudio/",
+    "category": "teaching",
+    "featured": false
+  },
+  {
+    "id": "gesturecoach",
+    "name_zh": "GestureCoach · 绘画手势教练",
+    "name_en": "GestureCoach",
+    "tagline_zh": "过程导向的绘画技法 AI 教练",
+    "tagline_en": "Process-oriented AI coaching for painting techniques",
+    "desc_zh": "MediaPipe 手部跟踪 + 改进 DTW 偏差诊断，规则与 LLM 双通道反馈；手势指令管线支持 GLM/规则双层解析与几何 fallback，附 Krita 插件与课堂管理，集成于 PyQt5 工作台。",
+    "desc_en": "MediaPipe hand tracking with modified-DTW deviation diagnosis and dual-channel (rule + LLM) feedback; a gesture-command pipeline with GLM/rule layered parsing and geometric fallback, plus a Krita plugin and classroom management in a PyQt5 app.",
+    "detail_zh": "GestureCoach 关注“怎么画”而不是“画得像不像”：MediaPipe 以帧率跟踪手部 21 个关键点，改进 DTW 把学员笔迹与教师范画的时间序列对齐，逐段指出偏差发生在哪一笔；反馈走规则与 LLM 双通道——规则层保证诊断即时且可解释，LLM 层给出有教学语气的改进建议。手势指令管线让你在画画时用手势控制软件（GLM/规则双层解析 + 几何 fallback），Krita 插件把教练直接带进创作工具，课堂管理支持整班练习的归档与点评。",
+    "detail_en": "GestureCoach cares about how you paint, not whether the result looks right: MediaPipe tracks 21 hand landmarks at frame rate while a modified DTW aligns the learner's stroke sequence with the teacher's reference, pinpointing which stroke deviates. Feedback runs on two channels — rules for instant, explainable diagnosis; an LLM for pedagogically-toned advice. A gesture-command pipeline lets you control the software mid-stroke (GLM/rule layered parsing with geometric fallback), a Krita plugin brings the coach into the creation tool itself, and classroom management archives and reviews whole-class practice.",
+    "keywords_zh": ["手部跟踪", "DTW 偏差诊断", "Krita 插件"],
+    "keywords_en": ["hand tracking", "DTW diagnosis", "Krita plugin"],
+    "tech_stack": ["Python", "MediaPipe", "FastAPI", "React", "PyQt5", "Krita Python API"],
+    "highlights_zh": [
+      "过程导向评估：逐笔定位偏差而非只评终稿",
+      "规则 + LLM 双通道反馈：即时性与教学语气兼得",
+      "手势指令管线：画画时用手势控制软件",
+      "Krita 插件 + 课堂管理：教练进创作现场"
+    ],
+    "highlights_en": [
+      "Process-oriented assessment: locates deviation stroke by stroke",
+      "Rule + LLM dual-channel feedback: instant and pedagogical",
+      "Gesture commands: control the software mid-stroke",
+      "Krita plugin + classroom tools: the coach enters the studio"
+    ],
+    "accent": "#9a7bd1",
+    "demo": "gallery",
+    "repo_path": "GestureCoach/",
+    "category": "teaching",
+    "featured": false
+  },
+  {
+    "id": "algohub",
+    "name_zh": "AlgoHub · 算法中台",
+    "name_en": "AlgoHub",
+    "tagline_zh": "Agent 驱动的通用算法中台",
+    "tagline_en": "An agent-driven platform for algorithmic capabilities",
+    "desc_zh": "Agent 嵌入宿主软件后，通过 Probe SDK 观测 API 读取运行信息、动态接管界面未覆盖的算法需求；插件 / Skill / 动态代码三层能力，配合“动态接管 → 沉淀”飞轮持续把一次性执行沉淀为可复用算法资产。",
+    "desc_en": "An agent embedded in host software observes APIs through the Probe SDK and dynamically takes over algorithmic needs the UI never covered. Three capability layers — plugin, Skill and dynamic code — feed a flywheel that crystallizes one-off takeovers into reusable algorithm assets.",
+    "detail_zh": "AlgoHub 回答的问题是：当 Agent 发现宿主软件里有个界面没覆盖、但用户正需要的算法能力时，怎么办？答案是一条三层能力链——现成插件、可组合的 Skill、以及经沙箱审批的动态代码——加上 Probe SDK 提供的运行期观测（读取 API、注入上下文）。最有意思的是“动态接管→沉淀”飞轮：一次性的动态执行如果被验证有用，会被固化成 Skill 沉淀回技能库，下一次直接复用；审批门禁与 AST 逃逸链加固保证动态代码的安全边界。",
+    "detail_en": "AlgoHub answers one question: when an agent finds an algorithmic need in host software that the UI never covered, what then? The answer is a three-layer capability chain — ready-made plugins, composable Skills, and sandboxed, approval-gated dynamic code — backed by runtime observation through the Probe SDK (API reading, context injection). The most interesting piece is the crystallization flywheel: a one-off dynamic takeover that proves useful gets crystallized into a Skill and returned to the library for direct reuse, while approval gating and AST escape-chain hardening keep dynamic code inside a security boundary.",
+    "keywords_zh": ["Probe SDK", "三层能力", "沉淀飞轮"],
+    "keywords_en": ["Probe SDK", "three layers", "crystallization flywheel"],
+    "tech_stack": ["Python", "FastAPI", "pydantic"],
+    "highlights_zh": [
+      "Probe SDK：Agent 的运行期观测与上下文注入",
+      "插件 / Skill / 动态代码三层能力链",
+      "动态接管 → 沉淀飞轮：一次性执行变可复用资产",
+      "沙箱 + 审批门禁 + AST 加固的安全边界"
+    ],
+    "highlights_en": [
+      "Probe SDK: runtime observation and context injection for agents",
+      "Plugin / Skill / dynamic-code capability chain",
+      "Crystallization flywheel: one-off takeovers become reusable assets",
+      "Security boundary of sandbox, approval gating and AST hardening"
+    ],
+    "accent": "#4fc3d9",
+    "demo": "nodegraph",
+    "repo_path": "AlgoHub/",
+    "category": "platform",
+    "featured": false
+  },
+  {
+    "id": "fcp",
+    "name_zh": "AIforChinesePatterns · 传统纹样",
+    "name_en": "AIforChinesePatterns",
+    "tagline_zh": "傅里叶描述子驱动的传统纹样生成与再创作",
+    "tagline_en": "Fourier-descriptor driven generation of Chinese traditional patterns",
+    "desc_zh": "以椭圆傅里叶描述子（EFD）表达纹样骨架，LLM 生成 PatternSpec、规则求解器与傅里叶渲染管线实时出图，并支持对称归并与镜像位姿规范化；规划中的 LoRA+ControlNet 扩散渲染将进一步放大表现力。",
+    "desc_en": "Pattern skeletons are expressed as elliptic Fourier descriptors; an LLM emits PatternSpec and a rule-based solver with Fourier rendering produces patterns in real time, with symmetry merging and mirrored-pose normalization. LoRA+ControlNet diffusion rendering is planned to push expressiveness further.",
+    "detail_zh": "传统纹样最打动人的是它的数学骨架：旋转对称、镜像、周期性。fcp 用椭圆傅里叶描述子（EFD）把纹样轮廓编码成有限维谐波系数——可比较、可插值、可生成。LLM 负责从自然语言生成结构化的 PatternSpec，规则求解器与傅里叶渲染管线把它实时变成纹样；对称归并处理重复单元，镜像位姿用三阶矩规范化（det 判据不可靠的教训）。八张真实馆藏纹样做端到端测试，规划中的 LoRA+ControlNet 扩散渲染负责从骨架到画面的最后一跃。",
+    "detail_en": "What moves people about traditional patterns is their mathematical skeleton: rotational symmetry, mirroring, periodicity. fcp encodes pattern contours as elliptic Fourier descriptor (EFD) coefficients — finite-dimensional, comparable, interpolable, generative. An LLM turns natural language into structured PatternSpec; a rule-based solver with a Fourier rendering pipeline turns that into a pattern in real time, with symmetry merging for repeated units and third-moment normalization for mirrored poses (a lesson learned: the determinant test is unreliable). Eight real museum patterns serve as end-to-end tests, and planned LoRA+ControlNet diffusion rendering will make the final leap from skeleton to picture.",
+    "keywords_zh": ["EFD 傅里叶描述子", "PatternSpec", "对称归并"],
+    "keywords_en": ["elliptic Fourier descriptors", "PatternSpec", "symmetry merging"],
+    "tech_stack": ["Python", "numpy", "tkinter", "GLM API"],
+    "highlights_zh": [
+      "EFD 谐波系数表达纹样：可比较、可插值、可生成",
+      "LLM 生成 PatternSpec → 规则求解实时出图",
+      "对称归并 + 镜像位姿三阶矩规范化",
+      "八张真实馆藏纹样端到端测试"
+    ],
+    "highlights_en": [
+      "EFD harmonic coefficients: comparable, interpolable, generative",
+      "LLM emits PatternSpec; a rule solver renders in real time",
+      "Symmetry merging with third-moment mirrored-pose normalization",
+      "End-to-end tests on eight real museum patterns"
+    ],
+    "accent": "#d4553f",
+    "demo": "pattern",
+    "repo_path": "AIforChinesePatterns/",
+    "category": "art",
+    "featured": false
+  }
+]

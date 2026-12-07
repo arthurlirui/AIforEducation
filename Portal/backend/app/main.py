@@ -2,26 +2,35 @@
 
 启动:  cd Portal/backend && uvicorn app.main:app --port 8760
 访问:  http://127.0.0.1:8760      (开发期前端走 Vite 5175 + proxy)
+
+SPA history fallback: 前端使用 vue-router history 模式, 深链接
+(/projects /project/x /demo/x) 直刷须回 index.html。做法:
+  - /assets 挂 StaticFiles (dist 构建产物)
+  - 未匹配的 GET 且非 /api|/media|/pdf 前缀、非静态文件 → index.html
 """
 from __future__ import annotations
 
 import logging
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .routers import router
+from .routers import content, health, media
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logger = logging.getLogger("portal")
+
+# 保留给 API 与媒体的前缀 (fallback 一律不接管)
+_RESERVED = ("api/", "media/", "pdf/", "assets/", "docs")
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
         title="Portal — AIforEducation",
-        version="0.1.0",
+        version="2.0.0",
         description="全仓介绍主页: 项目/论文元数据 + 本地媒体直供 (缺失优雅降级)",
     )
     app.add_middleware(
@@ -30,24 +39,40 @@ def create_app() -> FastAPI:
         allow_methods=["GET"],
         allow_headers=["*"],
     )
-    app.include_router(router)
+    app.include_router(health.router)
+    app.include_router(content.router)
+    app.include_router(media.router)
 
-    @app.get("/")
+    dist = config.DIST_DIR
+    index_html = dist / "index.html"
+    has_dist = dist.is_dir() and index_html.is_file()
+
+    @app.get("/", include_in_schema=False)
     def root():
-        if config.DIST_DIR.is_dir():
-            from fastapi.responses import RedirectResponse
-            return RedirectResponse(url="/index.html")
+        if has_dist:
+            return FileResponse(index_html)
         return {
             "app": "Portal",
-            "version": "0.1.0",
+            "version": "2.0.0",
             "docs": "/docs",
             "hint": "前端开发: cd Portal/frontend && npm run dev (Vite 5175)",
         }
 
-    # 前端构建产物 (npm run build 后自动托管, 单进程交付)
-    if config.DIST_DIR.is_dir():
-        app.mount("/", StaticFiles(directory=str(config.DIST_DIR), html=True), name="dist")
-        logger.info("前端静态托管: %s", config.DIST_DIR)
+    if has_dist:
+        assets = dist / "assets"
+        if assets.is_dir():
+            app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+        logger.info("前端静态托管: %s", dist)
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def spa_fallback(full_path: str):
+            # API/媒体前缀与静态文件请求不接管 (它们有自己的 404 语义)
+            if any(full_path == p.rstrip("/") or full_path.startswith(p) for p in _RESERVED):
+                raise HTTPException(status_code=404, detail="not found")
+            if "." in full_path.rsplit("/", 1)[-1]:
+                # 看起来是文件名但没命中 → 404, 不回 HTML
+                raise HTTPException(status_code=404, detail="not found")
+            return FileResponse(index_html)
 
     return app
 

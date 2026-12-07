@@ -1,0 +1,42 @@
+/* Portal v2 设计令牌 — 美术馆双主题: 夜馆 (默认) / 白昼展墙 */
+:root,
+[data-theme='dark'] {
+  --bg: #0a0a0f;
+  --bg-soft: #101018;
+  --card: #14141e;
+  --card-hover: #1a1a26;
+  --line: #262633;
+  --line-soft: #1c1c28;
+  --text: #ece9e2;
+  --text-dim: #a09da8;
+  --text-faint: #6b6875;
+  --gold: #e8b04b;
+  --gold-soft: rgba(232, 176, 75, 0.14);
+  --nav-bg: rgba(10, 10, 15, 0.72);
+  /* 首屏夜空展厅: 两主题下恒为暗色 (策展决定) */
+  --hero-bg: #0a0a0f;
+  --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+}
+
+[data-theme='light'] {
+  --bg: #f7f4ee;
+  --bg-soft: #efebe1;
+  --card: #fffdf8;
+  --card-hover: #f5f0e5;
+  --line: #ddd5c4;
+  --line-soft: #e8e2d4;
+  --text: #211d15;
+  --text-dim: #6b6558;
+  --text-faint: #a09889;
+  --gold: #a97b21;
+  --gold-soft: rgba(169, 123, 33, 0.12);
+  --hero-bg: #0a0a0f;
+  --shadow: 0 12px 40px rgba(80, 70, 50, 0.14);
+}
+
+:root {
+  --font-display: 'Palatino Linotype', 'Songti SC', 'STZhongsong', 'SimSun', Georgia, 'Times New Roman', serif;
+  --font-body: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-mono: 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
+  --content-width: 1160px;
+}

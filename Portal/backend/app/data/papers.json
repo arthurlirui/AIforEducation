@@ -1,0 +1,47 @@
+[
+  {
+    "id": "spatially-aware-stippling",
+    "title": "Spatially-Aware Stippling: Depth-as-Radius Kusama-Style Polka Dot Generation",
+    "venue": "IJCAI'26 Arts (draft)",
+    "status_zh": "草稿 ~85%",
+    "status_en": "Draft ~85%",
+    "project": "dotartkit",
+    "pdf_path": "DotArtKit/paper/main.pdf"
+  },
+  {
+    "id": "canvas3d",
+    "title": "Canvas3D: Object-Level 3D Lifting and Line-Art Composition for Dynamic Painting Videos",
+    "venue": "IJCAI'26 / IJCAI'27",
+    "status_zh": "10 页定稿",
+    "status_en": "10-page draft",
+    "project": "oilpaintingstudio",
+    "pdf_path": "OilPaintingStudio/paper/Canvas3D/main.pdf"
+  },
+  {
+    "id": "gesturecoach",
+    "title": "GestureCoach: Process-Oriented AI Coaching for Painting Techniques",
+    "venue": "IJCAI 2027",
+    "status_zh": "准备中（待用户研究）",
+    "status_en": "In preparation (pending user study)",
+    "project": "gesturecoach",
+    "pdf_path": "GestureCoach/latex/IJCAI2027/main.pdf"
+  },
+  {
+    "id": "dynamic-painting-survey",
+    "title": "A Survey on Dynamic Video-Style Generation Techniques for World-Famous Paintings",
+    "venue": "Survey",
+    "status_zh": "综述稿",
+    "status_en": "Survey draft",
+    "project": "oilpaintingstudio",
+    "pdf_path": "latex/FamousPaintingVideoStyle/main.pdf"
+  },
+  {
+    "id": "inkflow",
+    "title": "InkFlow: Dual-Conditioned Video Diffusion for Chinese Ink-Wash Animation",
+    "venue": "Early draft",
+    "status_zh": "早期框架稿 ~40%",
+    "status_en": "Early framework ~40%",
+    "project": "oilpaintingstudio",
+    "pdf_path": null
+  }
+]
