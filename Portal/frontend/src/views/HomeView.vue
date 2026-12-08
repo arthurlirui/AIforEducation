@@ -38,28 +38,15 @@ watch(visible, (v) => {
         <p class="sub">{{ t('hero.sub') }}</p>
         <div class="ctas">
           <router-link class="enter" to="/projects">{{ t('hero.cta') }} →</router-link>
+          <router-link class="enter secondary" to="/papers">{{ t('hero.ctaPapers') }}</router-link>
         </div>
       </div>
     </header>
 
     <div class="body container">
-      <!-- 精选展品 -->
-      <section v-if="content.featured.length" class="sec" v-reveal>
-        <div class="eyebrow"><span class="no">§1</span><span class="rule"></span><span class="label">{{ t('home.featured') }}</span></div>
-        <div class="featured-grid">
-          <ProjectCard
-            v-for="p in content.featured"
-            :key="p.id"
-            :project="p"
-            :index="content.projects.indexOf(p)"
-            big
-          />
-        </div>
-      </section>
-
-      <!-- 展品目录 -->
+      <!-- 不重复陈列相同项目: 精选列表并入统一作品目录 -->
       <section class="sec" v-reveal>
-        <div class="eyebrow"><span class="no">§2</span><span class="rule"></span><span class="label">{{ t('home.index') }}</span></div>
+        <div class="eyebrow"><span class="no">§1</span><span class="rule"></span><span class="label">{{ t('home.index') }}</span></div>
         <p class="index-sub">{{ t('home.indexSub') }}</p>
         <div class="index-grid">
           <ProjectCard
@@ -74,7 +61,7 @@ watch(visible, (v) => {
 
       <!-- 论文速览 -->
       <section class="sec" v-reveal>
-        <div class="eyebrow"><span class="no">§3</span><span class="rule"></span><span class="label">{{ t('home.papersTeaser') }}</span></div>
+        <div class="eyebrow"><span class="no">§2</span><span class="rule"></span><span class="label">{{ t('home.papersTeaser') }}</span></div>
         <div class="papers">
           <router-link v-for="p in content.papers.slice(0, 3)" :key="p.id" class="paper" to="/papers">
             <span class="p-title">{{ p.title }}</span>
@@ -150,6 +137,7 @@ watch(visible, (v) => {
   font-size: 15.5px;
   margin: 0 0 36px;
 }
+.ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 .enter {
   display: inline-flex; align-items: center; gap: 10px;
   color: #ece9e2;
@@ -163,6 +151,8 @@ watch(visible, (v) => {
   transition: border-color 0.25s, color 0.25s;
 }
 .enter:hover { border-color: var(--gold); color: var(--gold); text-decoration: none; }
+.enter.secondary { color: #a09da8; border-color: transparent; }
+.enter.secondary:hover { color: var(--gold); border-color: var(--line); }
 
 .body { padding: 72px 0 40px; }
 .sec { margin-bottom: 84px; }
