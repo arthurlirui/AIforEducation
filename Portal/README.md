@@ -10,6 +10,7 @@
 | `/projects` | 项目目录：九卡网格 + 类别筛选 (艺术创作/教学/平台) |
 | `/project/:id` | **每项目独立详情页**：长文介绍 + 亮点 + 技术栈 + 相关论文 + 演示 + 管线媒体 |
 | `/demo/:id` | 演示独立页：72svh 沉浸大画布 + 语言切换 |
+| `/showcase` | 灵感展廊：16 个精选外部 AI × Three.js 实验（生成/感知/可视化/AI 写码/生态五类筛选，双语卡片外链） |
 | `/papers` `/about` | 论文列表 / 仓库统计 + 快速开始 |
 
 ## 架构
@@ -26,13 +27,14 @@ Portal/
 ├── docs/screenshots/            v1 演示页截图 + v2/ 全路由截图 (双主题)
 └── frontend/                    Vue 3 + Vite (dev 5175)
     └── src/
-        ├── router/              createWebHistory 六路由 + scrollBehavior
+        ├── router/              createWebHistory 七路由 + scrollBehavior
         ├── stores/              pinia: content (全站数据) + ui (主题)
         ├── i18n.js              vue-i18n (默认英语, localStorage 优先), v1 兼容导出
         ├── styles/              tokens.css 双主题设计令牌 + base.css 版式
         ├── three/ demos/        ★ 六个交互演示引擎 (v1 原样保留)
         ├── composables/         useVisible 可见性三通道
-        └── views/               Home / Projects / ProjectDetail / Demo / Papers / About
+        ├── data/showcase.js     灵感展廊数据 (16 条精选外部 demo, 双语, 纯前端静态)
+        └── views/               Home / Projects / ProjectDetail / Demo / Papers / Showcase / About
 ```
 
 ## 演示与项目的映射

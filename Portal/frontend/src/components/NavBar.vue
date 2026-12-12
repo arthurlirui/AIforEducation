@@ -15,6 +15,7 @@ const links = [
   { key: 'nav.home', to: '/' },
   { key: 'nav.projects', to: '/projects' },
   { key: 'nav.papers', to: '/papers' },
+  { key: 'nav.showcase', to: '/showcase' },
   { key: 'nav.about', to: '/about' },
 ]
 

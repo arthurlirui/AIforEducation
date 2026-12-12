@@ -5,6 +5,7 @@ import ProjectsView from '../views/ProjectsView.vue'
 import ProjectDetailView from '../views/ProjectDetailView.vue'
 import DemoView from '../views/DemoView.vue'
 import PapersView from '../views/PapersView.vue'
+import ShowcaseView from '../views/ShowcaseView.vue'
 import AboutView from '../views/AboutView.vue'
 
 export const router = createRouter({
@@ -15,6 +16,7 @@ export const router = createRouter({
     { path: '/project/:id', name: 'project', component: ProjectDetailView },
     { path: '/demo/:id', name: 'demo', component: DemoView },
     { path: '/papers', name: 'papers', component: PapersView },
+    { path: '/showcase', name: 'showcase', component: ShowcaseView },
     { path: '/about', name: 'about', component: AboutView },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
