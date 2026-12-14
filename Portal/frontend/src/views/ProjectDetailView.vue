@@ -1,5 +1,5 @@
 <script setup>
-/** ProjectDetailView — 项目详情页: 头区 + 演示 + 长文 + 亮点 + 技术栈 + 论文 + 管线媒体。 */
+/** ProjectDetailView — project story, live demonstration and evidence in material panels. */
 import { computed, onMounted, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useI18n } from 'vue-i18n'
@@ -23,14 +23,9 @@ const mediaKinds = computed(() => {
     frames: items.find((m) => m.kind === 'frames'),
   }
 })
-const relatedPapers = computed(() =>
-  project.value ? content.papersOfProject(project.value.id) : [],
-)
-const index = computed(() =>
-  project.value ? content.projects.indexOf(project.value) : -1,
-)
+const relatedPapers = computed(() => project.value ? content.papersOfProject(project.value.id) : [])
+const index = computed(() => project.value ? content.projects.indexOf(project.value) : -1)
 
-// 页面标题跟随
 watch(
   () => project.value,
   (p) => {
@@ -45,77 +40,55 @@ onMounted(() => content.load())
 
 <template>
   <div class="page container detail" v-if="project" :style="{ '--accent': project.accent }">
-    <!-- 头区 -->
     <header class="head" v-reveal>
-      <router-link class="back" to="/projects">{{ t('detail.back') }}</router-link>
-      <div class="head-row">
-        <span class="no">{{ String(index + 1).padStart(2, '0') }}</span>
-        <h1 class="name" :style="{ color: project.accent }">
-          {{ locale === 'zh' ? project.name_zh : project.name_en }}
-        </h1>
-      </div>
+      <router-link class="button-tonal back" to="/projects">{{ t('detail.back') }}</router-link>
+      <div class="eyebrow"><span class="no">{{ String(index + 1).padStart(2, '0') }}</span><span class="label">{{ t(`projects.${project.category}`) }}</span></div>
+      <h1 class="name">{{ locale === 'zh' ? project.name_zh : project.name_en }}</h1>
       <p class="tagline">{{ locale === 'zh' ? project.tagline_zh : project.tagline_en }}</p>
       <div class="chips">
-        <span
-          v-for="k in (locale === 'zh' ? project.keywords_zh : project.keywords_en)"
-          :key="k" class="keyword-chip"
-          :style="{ borderColor: project.accent + '40', color: project.accent }"
-        >{{ k }}</span>
+        <span v-for="k in (locale === 'zh' ? project.keywords_zh : project.keywords_en)" :key="k" class="keyword-chip">{{ k }}</span>
         <span class="repo-path">{{ project.repo_path }}</span>
       </div>
     </header>
 
-    <!-- 演示 -->
     <section class="demo-sec" v-reveal>
       <div class="demo-wrap">
         <DemoHost :project="project" :images="galleryImages" />
-        <router-link
-          v-if="project.demo !== 'gallery'"
-          class="open-demo"
-          :to="`/demo/${project.id}`"
-        >{{ t('detail.openDemo') }} ↗</router-link>
+        <router-link v-if="project.demo !== 'gallery'" class="open-demo" :to="`/demo/${project.id}`">{{ t('detail.openDemo') }} ↗</router-link>
       </div>
     </section>
 
-    <!-- 长文 + 亮点 -->
     <section class="body-sec" v-reveal>
       <div class="cols">
-        <div class="overview">
+        <div class="overview panel">
           <h2 class="sec-title">{{ t('detail.overview') }}</h2>
           <p class="detail-text">{{ locale === 'zh' ? project.detail_zh : project.detail_en }}</p>
           <p class="desc-text">{{ locale === 'zh' ? project.desc_zh : project.desc_en }}</p>
         </div>
-        <aside class="facts">
+        <aside class="facts panel">
           <h2 class="sec-title">{{ t('detail.highlights') }}</h2>
           <ul class="highlights">
-            <li
-              v-for="(h, i) in (locale === 'zh' ? project.highlights_zh : project.highlights_en)"
-              :key="i"
-            >{{ h }}</li>
+            <li v-for="(h, i) in (locale === 'zh' ? project.highlights_zh : project.highlights_en)" :key="i">{{ h }}</li>
           </ul>
-          <h2 class="sec-title">{{ t('detail.techStack') }}</h2>
-          <div>
-            <span v-for="s in project.tech_stack" :key="s" class="keyword-chip">{{ s }}</span>
-          </div>
+          <h2 class="sec-title stack-title">{{ t('detail.techStack') }}</h2>
+          <div><span v-for="s in project.tech_stack" :key="s" class="keyword-chip">{{ s }}</span></div>
         </aside>
       </div>
     </section>
 
-    <!-- 相关论文 -->
     <section class="papers-sec" v-if="relatedPapers.length" v-reveal>
       <h2 class="sec-title">{{ t('detail.papers') }}</h2>
-      <div class="papers">
+      <div class="paper-list">
         <div v-for="p in relatedPapers" :key="p.id" class="paper">
           <div class="p-body">
             <span class="p-title">{{ p.title }}</span>
             <span class="p-meta">{{ p.venue }} · {{ locale === 'zh' ? p.status_zh : p.status_en }}</span>
           </div>
-          <a v-if="p.pdf_available" class="p-link" :href="`/pdf/${p.pdf_path}`" target="_blank" rel="noopener">PDF ↗</a>
+          <a v-if="p.pdf_available" class="button-tonal p-link" :href="`/pdf/${p.pdf_path}`" target="_blank" rel="noopener">PDF ↗</a>
         </div>
       </div>
     </section>
 
-    <!-- 管线媒体 (缺失自动不渲染) -->
     <section v-if="mediaKinds.video || mediaKinds.frames" class="media-sec" v-reveal>
       <h2 class="sec-title">{{ t('detail.media') }}</h2>
       <div class="media-row">
@@ -129,112 +102,56 @@ onMounted(() => content.load())
   </div>
 
   <div class="page container" v-else-if="content.loaded">
-    <p class="missing">404 · {{ route.params.id }}</p>
-    <router-link to="/projects">{{ t('detail.back') }}</router-link>
+    <div class="missing">
+      <p>404 · {{ route.params.id }}</p>
+      <router-link class="button-tonal" to="/projects">{{ t('detail.back') }}</router-link>
+    </div>
   </div>
 </template>
 
 <style scoped>
-.detail { padding-bottom: 70px; }
-.head { margin-bottom: 30px; }
-.back {
-  color: var(--text-dim);
-  font-size: 13px;
-  letter-spacing: 0.08em;
-  text-decoration: none;
-}
-.back:hover { color: var(--accent); }
-.head-row { display: flex; align-items: baseline; gap: 18px; margin-top: 14px; }
-.no {
-  font-family: var(--font-mono);
-  font-size: 15px;
-  color: var(--accent);
-  letter-spacing: 0.1em;
-}
-.name {
-  font-family: var(--font-display);
-  font-size: clamp(30px, 4.6vw, 52px);
-  font-weight: 600;
-  margin: 0;
-  letter-spacing: 0.02em;
-  line-height: 1.15;
-}
-.tagline { color: var(--text-dim); margin: 12px 0 16px; font-size: 16px; }
-.chips { display: flex; align-items: center; flex-wrap: wrap; gap: 2px; }
-.chips .repo-path { margin-left: 12px; }
-
-.demo-sec { margin-bottom: 40px; }
+.detail { padding-bottom: 72px; }
+.head { margin-bottom: 28px; padding: 30px; border-radius: var(--radius-lg); background: var(--surface-low); }
+.back { min-height: 44px; margin-bottom: 28px; padding: 8px 15px; border-radius: 13px; font-size: 12px; }
+.back span { font-size: 17px; }
+.head .eyebrow { margin-bottom: 15px; }
+.name { margin: 0; font-family: var(--font-display); font-size: clamp(34px, 4.8vw, 58px); font-weight: 700; letter-spacing: -0.045em; line-height: 1.12; }
+.tagline { max-width: 66ch; margin: 14px 0 19px; color: var(--text-dim); font-size: 15px; line-height: 1.8; }
+.chips { display: flex; align-items: center; flex-wrap: wrap; }
+.chips .repo-path { margin-left: 6px; }
+.demo-sec { margin-bottom: 30px; }
 .demo-wrap { position: relative; }
 .open-demo {
-  position: absolute;
-  top: 12px; right: 12px;
-  z-index: 3;
-  font-size: 11.5px;
-  letter-spacing: 0.06em;
-  color: var(--text-dim);
-  background: var(--nav-bg);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 3px 12px;
-  text-decoration: none;
-  backdrop-filter: blur(4px);
-  transition: color 0.2s, border-color 0.2s;
+  position: absolute; top: 16px; right: 16px; z-index: 3;
+  padding: 7px 12px; border-radius: 999px;
+  background: rgba(30, 32, 37, 0.8); color: #dde1ff;
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
+  font-size: 11px; line-height: 1.5;
 }
-.open-demo:hover { color: var(--gold); border-color: var(--gold); text-decoration: none; }
-
-.body-sec { margin-bottom: 48px; }
-.cols {
-  display: grid;
-  grid-template-columns: 7fr 5fr;
-  gap: 52px;
-}
-.sec-title {
-  font-family: var(--font-display);
-  font-size: 21px;
-  font-weight: 600;
-  margin: 0 0 14px;
-  letter-spacing: 0.02em;
-}
-.detail-text { font-size: 15.5px; line-height: 1.95; opacity: 0.92; }
-.desc-text { font-size: 14px; line-height: 1.9; color: var(--text-dim); }
-.highlights { list-style: none; margin: 0 0 28px; padding: 0; }
-.highlights li {
-  position: relative;
-  padding: 0 0 12px 22px;
-  font-size: 14px;
-  color: var(--text-dim);
-  line-height: 1.6;
-}
-.highlights li::before {
-  content: '—';
-  position: absolute;
-  left: 0;
-  color: var(--accent);
-}
-
-.papers-sec, .media-sec { margin-bottom: 44px; }
-.papers { display: flex; flex-direction: column; gap: 10px; }
-.paper {
-  display: flex; align-items: center; gap: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  padding: 16px 20px;
-  transition: border-color 0.25s, background 0.25s;
-}
-.paper:hover { border-color: var(--gold); background: var(--card-hover); }
-.p-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
-.p-title { font-size: 15px; font-weight: 600; }
-.p-meta { font-size: 12.5px; color: var(--text-dim); }
-.p-link { font-size: 13px; white-space: nowrap; }
-.media-row {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 14px;
-}
-.missing { color: var(--text-dim); font-size: 20px; }
-
-@media (max-width: 900px) {
-  .cols { grid-template-columns: 1fr; gap: 32px; }
+.open-demo:hover { background: var(--primary); color: var(--on-primary); text-decoration: none; }
+.body-sec { margin-bottom: 34px; }
+.cols { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 0.92fr); gap: 22px; }
+.panel { padding: 28px; border-radius: var(--radius-lg); background: var(--surface-low); }
+.sec-title { margin: 0 0 16px; font-family: var(--font-display); font-size: 23px; font-weight: 600; letter-spacing: -0.025em; line-height: 1.35; }
+.detail-text { margin-top: 0; font-size: 15px; line-height: 1.95; }
+.desc-text { margin-bottom: 0; color: var(--text-dim); font-size: 14px; line-height: 1.9; }
+.highlights { display: flex; flex-direction: column; gap: 7px; list-style: none; margin: 0; padding: 0; }
+.highlights li { position: relative; padding: 12px 14px 12px 28px; border-radius: 12px; background: var(--surface-high); color: var(--text-dim); font-size: 13px; line-height: 1.65; }
+.highlights li::before { content: ''; position: absolute; left: 13px; top: 20px; width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+.stack-title { margin-top: 24px; }
+.papers-sec, .media-sec { margin-bottom: 32px; }
+.p-body { display: flex; flex: 1; min-width: 0; flex-direction: column; gap: 5px; }
+.p-title { color: var(--text); font-size: 15px; font-weight: 600; }
+.p-meta { color: var(--text-dim); font-size: 12px; }
+.p-link { flex-shrink: 0; min-height: 44px; padding: 8px 16px; border-radius: 13px; font-size: 12px; }
+.media-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 20px; }
+.missing { padding: 30px; border-radius: var(--radius-lg); background: var(--surface-low); color: var(--text-dim); }
+@media (max-width: 900px) { .cols { grid-template-columns: 1fr; } }
+@media (max-width: 640px) {
+  .head { padding: 24px; }
+  .panel { padding: 23px; border-radius: 24px; }
+  .paper { flex-direction: column; align-items: flex-start; gap: 13px; }
+  .open-demo { top: 12px; right: 12px; }
+  .chips .repo-path { margin: 5px 0 0; flex-basis: 100%; }
 }
 </style>

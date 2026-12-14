@@ -1,8 +1,5 @@
 <script setup>
-/**
- * DemoSlideshow — TechLearnStudio 缩影: 自研 HyperframeEngine 风格的
- * 自动翻页帧卡片 (纯 CSS/JS, 每 2.8s 前进一格, 底部进度条)。
- */
+/** DemoSlideshow — a compact Hyperframe-inspired sequence, advanced only while visible. */
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import { useVisible } from '../../composables/useVisible.js'
 import { t } from '../../i18n.js'
@@ -20,7 +17,6 @@ const FRAMES = [
 ]
 
 onMounted(() => {
-  // 计时器常驻但仅在可见时推进
   timer = setInterval(() => { if (visible.value) frame.value = (frame.value + 1) % FRAMES.length }, 2800)
 })
 onBeforeUnmount(() => clearInterval(timer))
@@ -42,62 +38,29 @@ onBeforeUnmount(() => clearInterval(timer))
       </Transition>
     </div>
     <div class="progress">
-      <div
-        v-for="(f, i) in FRAMES" :key="i" class="seg"
-        :class="{ done: i < frame, active: i === frame }"
-      ></div>
+      <div v-for="(f, i) in FRAMES" :key="i" class="seg" :class="{ done: i < frame, active: i === frame }"></div>
     </div>
     <div class="demo-badge">{{ t('demo.hint') }}</div>
   </div>
 </template>
 
 <style scoped>
-.demo-stage {
-  position: relative;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-soft);
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-  display: flex; flex-direction: column;
-}
-.slide-wrap { flex: 1; padding: 14px; min-height: 0; }
-.slide {
-  height: 100%; display: flex; flex-direction: column;
-  border: 1px solid var(--line-soft); border-radius: 8px;
-  background: #0c0c14; overflow: hidden;
-}
-.titlebar {
-  display: flex; align-items: center; gap: 6px;
-  padding: 8px 12px; border-bottom: 1px solid var(--line-soft);
-  background: #10101a;
-}
-.dot { width: 9px; height: 9px; border-radius: 50%; }
-.dot.r { background: #d4403a; } .dot.y { background: #e8b04b; } .dot.g { background: #4ecdc4; }
-.fname { margin-left: 8px; font-family: var(--font-mono); font-size: 11px; color: var(--text-faint); }
-.code {
-  flex: 1; margin: 0; padding: 14px 16px; overflow: hidden;
-  font-family: var(--font-mono); font-size: 13px; line-height: 1.9;
-}
-.ln { display: block; color: #b8d8e8; white-space: pre; }
-.note {
-  padding: 8px 14px; font-size: 12px; color: var(--text-dim);
-  border-top: 1px solid var(--line-soft);
-}
-.progress { display: flex; gap: 6px; padding: 0 14px 12px; }
-.seg {
-  flex: 1; height: 3px; border-radius: 2px; background: var(--line);
-  transition: background 0.3s;
-}
-.seg.active { background: var(--gold); }
-.seg.done { background: rgba(232, 176, 75, 0.45); }
+.demo-stage { display: flex; flex-direction: column; }
+.slide-wrap { flex: 1; min-height: 0; padding: 64px 16px 16px; }
+.slide { height: 100%; display: flex; flex-direction: column; border-radius: 20px; background: #111318; overflow: hidden; }
+.titlebar { display: flex; align-items: center; gap: 6px; padding: 17px 16px 10px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot.r { background: #f5b2d2; } .dot.y { background: #f5d58a; } .dot.g { background: #4fd8ec; }
+.fname { margin-left: 8px; color: #a8aab5; font-family: var(--font-mono); font-size: 10px; }
+.code { flex: 1; margin: 0; padding: 12px 18px; overflow: hidden; font-family: var(--font-mono); font-size: 13px; line-height: 1.9; }
+.ln { display: block; color: #b8c9f2; white-space: pre; }
+.note { padding: 13px 18px; color: #c5c6d0; border-top: 1px solid rgba(197, 198, 208, 0.12); font-size: 12px; }
+.progress { display: flex; gap: 6px; padding: 0 16px 14px; }
+.seg { flex: 1; height: 4px; border-radius: 3px; background: var(--surface-highest); transition: background-color 0.3s; }
+.seg.active { background: var(--primary); }
+.seg.done { background: color-mix(in srgb, var(--primary) 45%, transparent); }
 .slide-enter-active, .slide-leave-active { transition: opacity 0.28s, transform 0.28s; }
 .slide-enter-from { opacity: 0; transform: translateX(18px); }
 .slide-leave-to { opacity: 0; transform: translateX(-18px); }
-.demo-badge {
-  position: absolute; top: 10px; left: 12px;
-  font-size: 11px; letter-spacing: 0.08em; color: var(--text-dim);
-  background: rgba(10, 10, 15, 0.6); border: 1px solid var(--line-soft);
-  border-radius: 999px; padding: 2px 10px; pointer-events: none;
-}
+@media (max-width: 640px) { .code { font-size: 11px; } .slide-wrap { padding: 56px 12px 12px; } }
 </style>

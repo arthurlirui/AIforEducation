@@ -29,8 +29,9 @@ export class ThreeDemo {
   /**
    * @param {HTMLElement} container
    */
-  constructor(container) {
+  constructor(container, options = {}) {
     this.container = container
+    this.options = options
     this.disposed = false
     this._raf = null
     this._clock = new THREE.Clock()

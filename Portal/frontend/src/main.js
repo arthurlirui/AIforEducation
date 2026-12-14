@@ -6,6 +6,7 @@ import { i18nInstance } from './i18n.js'
 import { useUiStore } from './stores/ui.js'
 import './styles/tokens.css'
 import './styles/base.css'
+import './styles/demos.css'
 
 const app = createApp(App)
 app.use(createPinia())

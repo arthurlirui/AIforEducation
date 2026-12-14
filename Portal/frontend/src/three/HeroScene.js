@@ -1,13 +1,13 @@
 /**
  * HeroScene — 首屏粒子流场: 致敬点彩派与《星月夜》。
- * 两层 Points: 细小星尘 (深蓝夜空) + 大号金点 (波点/星旋),
+ * 两层 Points: 细小星尘 (深蓝夜空) + 钴蓝/青色波点,
  * 伪 curl-noise 流场推动, 鼠标产生局部涡旋扰动。
  */
 import * as THREE from 'three'
 import { ThreeDemo } from './engine.js'
 
 const NIGHT = ['#122a52', '#1d4477', '#2e5f9e', '#7fb3d5']
-const GLOW = ['#e8b04b', '#f2d27a', '#f7e6b0', '#c98a2e']
+const GLOW = ['#7a94ff', '#4fd8ec', '#dde1ff', '#9eeffd']
 
 function makePoints(count, size, palette, blending) {
   const geo = new THREE.BufferGeometry()

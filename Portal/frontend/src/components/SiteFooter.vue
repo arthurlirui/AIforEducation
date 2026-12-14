@@ -1,5 +1,5 @@
 <script setup>
-/** SiteFooter — 全站页脚。 */
+/** SiteFooter — quiet repository credit, kept subordinate to the artwork. */
 import { useI18n } from 'vue-i18n'
 
 const { t } = useI18n()
@@ -7,30 +7,31 @@ const { t } = useI18n()
 
 <template>
   <footer class="footer">
-    <div class="container rule"></div>
-    <p class="container note">
+    <div class="container inner">
       <router-link class="brand" to="/">AI<span class="x">×</span>E</router-link>
-      {{ t('footer.note') }}
-      <span class="year">2026</span>
-    </p>
+      <p class="note">{{ t('footer.note') }}</p>
+      <span class="year"><span class="dot" aria-hidden="true"></span>2026</span>
+    </div>
   </footer>
 </template>
 
 <style scoped>
-.footer { padding: 30px 0 46px; }
-.footer .rule { height: 1px; background: linear-gradient(90deg, transparent, var(--line), transparent); margin-bottom: 22px; }
-.footer .note {
-  display: flex; align-items: baseline; gap: 12px;
-  color: var(--text-faint); font-size: 13px;
-  margin: 0;
-  flex-wrap: wrap;
+.footer { padding: 24px 0 40px; }
+.inner {
+  display: flex; align-items: center; gap: 14px;
+  padding-top: 26px;
+  border-top: 1px solid var(--line-soft);
+  color: var(--text-faint);
 }
-.footer .brand {
-  font-family: var(--font-display);
-  color: var(--text-dim);
-  letter-spacing: 0.06em;
-  text-decoration: none;
+.brand { flex-shrink: 0; color: var(--text-dim); font-weight: 700; font-size: 14px; }
+.brand:hover { text-decoration: none; }
+.x { color: var(--primary); margin: 0 2px; }
+.note { margin: 0; font-size: 12px; }
+.year { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; font-family: var(--font-mono); font-size: 11px; }
+.dot { width: 6px; height: 6px; border-radius: 50%; background: var(--primary); }
+@media (max-width: 640px) {
+  .inner { align-items: flex-start; flex-wrap: wrap; gap: 9px 12px; }
+  .note { flex-basis: calc(100% - 64px); line-height: 1.65; }
+  .year { margin-left: 0; flex-basis: 100%; }
 }
-.footer .x { color: var(--gold); }
-.footer .year { margin-left: auto; font-family: var(--font-mono); font-size: 12px; }
 </style>

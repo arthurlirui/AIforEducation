@@ -135,7 +135,7 @@ export class LayeredPaintingDemo extends ThreeDemo {
    * @param {{preset?: 'oil'|'artrealm'}} opts
    */
   constructor(container, opts = {}) {
-    super(container)
+    super(container, opts)
     this.preset = opts.preset || 'oil'
     this.pointer = { x: 0, y: 0 }
     this._onMove = (e) => {
@@ -149,7 +149,7 @@ export class LayeredPaintingDemo extends ThreeDemo {
   }
 
   setup() {
-    const pal = PALETTES[this.preset]
+    const pal = PALETTES[this.options.preset || 'oil']
     this.camera.position.set(0, 0, 15)
     this.camera.lookAt(0, 0, 0)
     this.scene.fog = new THREE.FogExp2(0x0a0a0f, 0.02)
@@ -183,7 +183,7 @@ export class LayeredPaintingDemo extends ThreeDemo {
       return { mesh, z, par, baseY: 0, phase: i * 1.7 }
     })
 
-    if (this.preset === 'artrealm') {
+    if (this.options.preset === 'artrealm') {
       // 画框 (PaintingScene 同款四杆)
       const frameMat = new THREE.MeshStandardMaterial({ color: 0x1b1712, roughness: 0.85 })
       const fw = 16.2, fh = 12.4, ft = 0.4

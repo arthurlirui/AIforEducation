@@ -1,5 +1,5 @@
 <script setup>
-/** AboutView — 仓库统计 + 本站技术栈 + 共享名画 + 快速开始。 */
+/** AboutView — repository facts, technology and quick start on connected surfaces. */
 import { useI18n } from 'vue-i18n'
 import { useContentStore } from '../stores/content.js'
 
@@ -15,8 +15,8 @@ const stack = ['FastAPI', 'Vue 3', 'Vue Router / Pinia / vue-i18n', 'Three.js', 
 </script>
 
 <template>
-  <div class="page container">
-    <div class="eyebrow"><span class="no">§</span><span class="rule"></span><span class="label">About</span></div>
+  <div class="page container about">
+    <div class="eyebrow"><span class="label">About</span></div>
     <h1 class="page-title">{{ t('about.title') }}</h1>
     <p class="page-sub">{{ t('about.sub') }}</p>
 
@@ -26,58 +26,47 @@ const stack = ['FastAPI', 'Vue 3', 'Vue Router / Pinia / vue-i18n', 'Three.js', 
       <div class="stat"><span class="num">18</span><span class="lbl">{{ t('about.stats.paintings') }}</span></div>
     </div>
 
-    <section class="sec" v-reveal>
+    <section class="sec panel" v-reveal>
       <p class="sec-label">{{ t('about.stack') }}</p>
       <div><span v-for="s in stack" :key="s" class="keyword-chip">{{ s }}</span></div>
     </section>
 
-    <section class="sec" v-if="content.mediaByProject('shared').length" v-reveal>
+    <section class="sec panel" v-if="content.mediaByProject('shared').length" v-reveal>
       <p class="sec-label">{{ t('about.shared') }}</p>
-      <div class="strip">
-        <img v-for="m in content.mediaByProject('shared')" :key="m.id" :src="m.url" loading="lazy" :alt="m.id" />
-      </div>
+      <div class="strip"><img v-for="m in content.mediaByProject('shared')" :key="m.id" :src="m.url" loading="lazy" :alt="m.id" /></div>
     </section>
 
     <section class="sec" v-reveal>
       <p class="sec-label">{{ t('about.quickstart') }}</p>
-      <div v-for="c in commands" :key="c.cmd" class="cmd-row">
-        <code class="cmd">{{ c.cmd }}</code>
-        <span class="note">{{ c.note }}</span>
+      <div class="commands">
+        <div v-for="c in commands" :key="c.cmd" class="cmd-row"><code class="cmd">{{ c.cmd }}</code><span class="note">{{ c.note }}</span></div>
       </div>
     </section>
-    <div class="pad-bottom"></div>
   </div>
 </template>
 
 <style scoped>
-.stats { display: flex; gap: 46px; margin-bottom: 48px; flex-wrap: wrap; }
-.stat { display: flex; flex-direction: column; gap: 2px; }
-.num {
-  font-family: var(--font-display);
-  font-size: 46px;
-  color: var(--gold);
-  line-height: 1.1;
+.about { padding-bottom: 72px; }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-bottom: 24px; }
+.stat { display: flex; flex-direction: column; gap: 7px; padding: 24px; border-radius: 24px; background: var(--surface-low); }
+.num { color: var(--primary); font-family: var(--font-display); font-size: 42px; font-weight: 650; letter-spacing: -0.045em; line-height: 1.1; }
+.lbl { color: var(--text-dim); font-size: 12px; line-height: 1.6; }
+.sec { margin-bottom: 24px; }
+.panel { padding: 26px; border-radius: var(--radius-lg); background: var(--surface-low); }
+.sec-label { margin: 0 0 17px; color: var(--text-dim); font-size: 13px; font-weight: 500; }
+.strip { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; scrollbar-color: var(--surface-highest) transparent; }
+.strip img { height: 160px; border-radius: 16px; flex-shrink: 0; }
+.commands { display: flex; flex-direction: column; gap: 2px; }
+.cmd-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 18px 20px; border-radius: 12px; background: var(--surface-low); }
+.cmd-row:first-child { border-radius: var(--radius-lg) var(--radius-lg) 12px 12px; }
+.cmd-row:last-child { border-radius: 12px 12px var(--radius-lg) var(--radius-lg); }
+.cmd { color: var(--primary); font-family: var(--font-mono); font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
+.note { margin-left: auto; color: var(--text-faint); font-size: 11px; }
+@media (max-width: 640px) {
+  .stats { grid-template-columns: 1fr; gap: 12px; }
+  .stat { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 20px 23px; }
+  .num { font-size: 36px; }
+  .panel { padding: 23px; border-radius: 24px; }
+  .note { margin-left: 0; flex-basis: 100%; }
 }
-.lbl { font-size: 13px; color: var(--text-dim); letter-spacing: 0.06em; }
-.sec { margin-bottom: 44px; }
-.sec-label { font-size: 13px; color: var(--text-dim); margin: 0 0 12px; letter-spacing: 0.08em; }
-.strip { display: flex; gap: 10px; overflow-x: auto; padding-bottom: 6px; }
-.strip img {
-  height: 150px;
-  border-radius: 8px;
-  border: 1px solid var(--line);
-  flex-shrink: 0;
-}
-.cmd-row {
-  display: flex; align-items: baseline; gap: 16px;
-  border: 1px solid var(--line-soft);
-  border-radius: 8px;
-  padding: 10px 16px;
-  margin-bottom: 8px;
-  background: var(--bg-soft);
-  flex-wrap: wrap;
-}
-.cmd { font-family: var(--font-mono); font-size: 13px; color: var(--gold); }
-.note { font-size: 12px; color: var(--text-faint); }
-.pad-bottom { height: 40px; }
 </style>

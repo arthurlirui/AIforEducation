@@ -44,6 +44,7 @@ _PLATFORM_GALLERY_LIMIT = 6
 
 # Canvas3D/Revive 真实管线产物 (本地 bak/, 唯一真实视频 + 121 帧序列)
 _REVIVE_VIDEO = "bak/OilPaintingRevive/output/demo_run/stage5/final_mock.mp4"
+_REVIVE_VIDEO_WEBM = "bak/OilPaintingRevive/output/demo_run/stage5/final_mock.webm"
 _REVIVE_FRAMES_DIR = "bak/OilPaintingRevive/output/demo_run/stage4/rgb"
 _REVIVE_FRAMES_FPS = 12
 
@@ -57,13 +58,14 @@ def probe_media(root: Path | None = None) -> list[dict]:
     root = (root or config.repo_root()).resolve()
     items: list[dict] = []
 
-    # 真实视频
-    if (root / _REVIVE_VIDEO).is_file():
+    # Prefer the browser-friendly VP9 derivative; retain the original MP4 as fallback.
+    video_rel = _REVIVE_VIDEO_WEBM if (root / _REVIVE_VIDEO_WEBM).is_file() else _REVIVE_VIDEO
+    if (root / video_rel).is_file():
         items.append({
             "id": "revive-final-video",
             "kind": "video",
             "project": "oilpaintingstudio",
-            "url": _media_url(_REVIVE_VIDEO),
+            "url": _media_url(video_rel),
         })
 
     # 帧序列 → 前端 FrameSeqPlayer 播放

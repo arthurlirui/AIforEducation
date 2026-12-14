@@ -1,5 +1,5 @@
 <script setup>
-/** PapersView — 论文与手稿。 */
+/** PapersView — papers in connected material rows with clear document actions. */
 import { useI18n } from 'vue-i18n'
 import { useContentStore } from '../stores/content.js'
 
@@ -9,28 +9,25 @@ const content = useContentStore()
 
 <template>
   <div class="page container">
-    <div class="eyebrow"><span class="no">§</span><span class="rule"></span><span class="label">Literature</span></div>
+    <div class="eyebrow"><span class="label">Literature</span></div>
     <h1 class="page-title">{{ t('papers.title') }}</h1>
     <p class="page-sub">{{ t('papers.sub') }}</p>
 
     <div class="error-box" v-if="content.error">{{ t('load.error') }}</div>
-    <div v-else class="list" v-reveal>
+    <div v-else class="paper-list" v-reveal>
       <div v-for="p in content.papers" :key="p.id" class="paper">
         <div class="body">
           <span class="title">{{ p.title }}</span>
           <div class="meta">
             <span class="venue">{{ p.venue }}</span>
-            <span class="dot">·</span>
+            <span class="dot" aria-hidden="true">·</span>
             <span class="status">{{ locale === 'zh' ? p.status_zh : p.status_en }}</span>
           </div>
         </div>
-        <a
-          v-if="p.pdf_available"
-          class="pdf"
-          :href="`/pdf/${p.pdf_path}`"
-          target="_blank"
-          rel="noopener"
-        >{{ t('papers.view') }} ↗</a>
+        <a v-if="p.pdf_available" class="button-tonal pdf" :href="`/pdf/${p.pdf_path}`" target="_blank" rel="noopener">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h9l4 4v14H6zM14 3v5h5M9 12h6M9 16h6M9 7h2" /></svg>
+          {{ t('papers.view') }} <span class="arrow" aria-hidden="true">↗</span>
+        </a>
         <span v-else class="pdf none">{{ t('papers.noPdf') }}</span>
       </div>
     </div>
@@ -38,32 +35,18 @@ const content = useContentStore()
 </template>
 
 <style scoped>
-.list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 60px; }
-.paper {
-  display: flex; align-items: center; gap: 20px;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--card);
-  padding: 18px 22px;
-  transition: border-color 0.25s, background 0.25s;
-}
-.paper:hover { border-color: var(--gold); background: var(--card-hover); }
-.body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
-.title { font-size: 15.5px; font-weight: 600; letter-spacing: 0.01em; }
-.meta { font-size: 12.5px; color: var(--text-dim); display: flex; gap: 8px; }
-.venue { color: var(--gold); }
+.paper-list { padding-bottom: 60px; }
+.body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.title { color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.5; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-dim); font-size: 12px; }
+.venue { color: var(--primary); }
 .dot { color: var(--text-faint); }
-.pdf { flex-shrink: 0; font-size: 13px; white-space: nowrap; }
-.pdf.none { color: var(--text-faint); cursor: default; }
-.error-box {
-  border: 1px solid #6b3040;
-  background: rgba(108, 48, 64, 0.12);
-  border-radius: 10px;
-  padding: 26px;
-  color: var(--text-dim);
-  font-size: 14px;
-}
-@media (max-width: 640px) {
-  .paper { flex-direction: column; align-items: flex-start; gap: 10px; }
+.pdf { flex-shrink: 0; min-height: 44px; padding: 8px 16px; border-radius: 13px; font-size: 12px; white-space: nowrap; }
+.pdf svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.arrow { font-size: 16px; }
+.pdf.none { color: var(--text-faint); background: var(--surface-high); cursor: default; }
+@media (max-width: 700px) {
+  .paper { flex-direction: column; align-items: flex-start; gap: 16px; }
+  .title { font-size: 16px; }
 }
 </style>

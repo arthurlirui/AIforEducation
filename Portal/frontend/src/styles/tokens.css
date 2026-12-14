@@ -1,42 +1,98 @@
-/* Portal v2 设计令牌 — 美术馆双主题: 夜馆 (默认) / 白昼展墙 */
+/* Portal Material 3 design tokens — cool tonal surfaces with an artwork-led accent system. */
 :root,
 [data-theme='dark'] {
-  --bg: #0a0a0f;
-  --bg-soft: #101018;
-  --card: #14141e;
-  --card-hover: #1a1a26;
-  --line: #262633;
-  --line-soft: #1c1c28;
-  --text: #ece9e2;
-  --text-dim: #a09da8;
-  --text-faint: #6b6875;
-  --gold: #e8b04b;
-  --gold-soft: rgba(232, 176, 75, 0.14);
-  --nav-bg: rgba(10, 10, 15, 0.72);
-  /* 首屏夜空展厅: 两主题下恒为暗色 (策展决定) */
-  --hero-bg: #0a0a0f;
-  --shadow: 0 12px 40px rgba(0, 0, 0, 0.45);
+  color-scheme: dark;
+  --bg: #111318;
+  --bg-soft: #1a1b20;
+  --surface-lowest: #0c0e13;
+  --surface-low: #1a1b20;
+  --surface: #1e2025;
+  --surface-high: #282a2f;
+  --surface-highest: #33353a;
+  --card: var(--surface-low);
+  --card-hover: var(--surface-high);
+  --on-card: #e2e2e9;
+
+  --primary: #7a94ff;
+  --on-primary: #00227b;
+  --primary-container: #1b38c6;
+  --on-primary-container: #dde1ff;
+  --primary-soft: rgba(122, 148, 255, 0.14);
+  --secondary: #4fd8ec;
+  --on-secondary: #00363d;
+  --secondary-container: #004f58;
+  --on-secondary-container: #9eeffd;
+  --tertiary: #f5b2d2;
+  --on-tertiary: #4e1f39;
+  --tertiary-soft: rgba(245, 178, 210, 0.12);
+
+  --text: #e2e2e9;
+  --text-dim: #c5c6d0;
+  --text-faint: #a8aab5;
+  --line: #45464f;
+  --line-soft: rgba(197, 198, 208, 0.14);
+  --on-error-container: #ffd8e7;
+  --error-container: #683550;
+
+  --hero-bg: #111318;
+  --nav-bg: rgba(17, 19, 24, 0.86);
+  --shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
+  --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.22);
+  --particle-dust: #526b9c;
+  --particle-glow: #7a94ff;
 }
 
 [data-theme='light'] {
-  --bg: #f7f4ee;
-  --bg-soft: #efebe1;
-  --card: #fffdf8;
-  --card-hover: #f5f0e5;
-  --line: #ddd5c4;
-  --line-soft: #e8e2d4;
-  --text: #211d15;
-  --text-dim: #6b6558;
-  --text-faint: #a09889;
-  --gold: #a97b21;
-  --gold-soft: rgba(169, 123, 33, 0.12);
-  --hero-bg: #0a0a0f;
-  --shadow: 0 12px 40px rgba(80, 70, 50, 0.14);
+  color-scheme: light;
+  --bg: #f9f9ff;
+  --bg-soft: #f3f3fa;
+  --surface-lowest: #ffffff;
+  --surface-low: #f3f3fa;
+  --surface: #ededf4;
+  --surface-high: #e8e7ef;
+  --surface-highest: #e2e2e9;
+  --card: var(--surface-low);
+  --card-hover: var(--surface-high);
+  --on-card: #1a1b20;
+
+  --primary: #3855e0;
+  --on-primary: #ffffff;
+  --primary-container: #dde1ff;
+  --on-primary-container: #001453;
+  --primary-soft: rgba(56, 85, 224, 0.1);
+  --secondary: #006874;
+  --on-secondary: #ffffff;
+  --secondary-container: #9eeffd;
+  --on-secondary-container: #001f24;
+  --tertiary: #834c68;
+  --on-tertiary: #ffffff;
+  --tertiary-soft: rgba(131, 76, 104, 0.1);
+
+  --text: #1a1b20;
+  --text-dim: #45464f;
+  --text-faint: #686a75;
+  --line: #c5c6d0;
+  --line-soft: rgba(69, 70, 79, 0.12);
+  --on-error-container: #340823;
+  --error-container: #ffd8e7;
+
+  --hero-bg: #e9ecff;
+  --nav-bg: rgba(249, 249, 255, 0.88);
+  --shadow: 0 8px 26px rgba(26, 27, 32, 0.06);
+  --shadow-hover: 0 12px 32px rgba(26, 27, 32, 0.09);
+  --particle-dust: #7c96db;
+  --particle-glow: #3855e0;
 }
 
 :root {
-  --font-display: 'Palatino Linotype', 'Songti SC', 'STZhongsong', 'SimSun', Georgia, 'Times New Roman', serif;
+  --font-display: 'Avenir Next', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-body: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-mono: 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
-  --content-width: 1160px;
+  --content-width: 1200px;
+  --radius-sm: 12px;
+  --radius-md: 20px;
+  --radius-lg: 28px;
+  --radius-xl: 32px;
+  --duration-short: 180ms;
+  --duration-page: 280ms;
 }

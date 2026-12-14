@@ -1,5 +1,5 @@
 <script setup>
-/** DemoCanvas2D — Canvas 2D demo 通用包装: kind ∈ 'pattern' | 'nodegraph'。 */
+/** DemoCanvas2D — shared Canvas 2D wrapper: kind ∈ 'pattern' | 'nodegraph'. */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useVisible } from '../../composables/useVisible.js'
 import { PatternDemo } from '../../demos/PatternDemo.js'
@@ -34,19 +34,5 @@ watch(visible, (v) => {
 </template>
 
 <style scoped>
-.demo-stage {
-  position: relative;
-  border: 1px solid var(--line);
-  border-radius: 10px;
-  background: var(--bg-soft);
-  overflow: hidden;
-  aspect-ratio: 16 / 10;
-}
 .demo-canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: pointer; }
-.demo-badge {
-  position: absolute; top: 10px; left: 12px;
-  font-size: 11px; letter-spacing: 0.08em; color: var(--text-dim);
-  background: rgba(10, 10, 15, 0.6); border: 1px solid var(--line-soft);
-  border-radius: 999px; padding: 2px 10px; pointer-events: none;
-}
 </style>

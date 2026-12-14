@@ -30,7 +30,7 @@ Portal/
         ├── router/              createWebHistory 七路由 + scrollBehavior
         ├── stores/              pinia: content (全站数据) + ui (主题)
         ├── i18n.js              vue-i18n (默认英语, localStorage 优先), v1 兼容导出
-        ├── styles/              tokens.css 双主题设计令牌 + base.css 版式
+        ├── styles/              tokens.css Material 3 双主题令牌 + base.css 版式 + demos.css 演示工具条
         ├── three/ demos/        ★ 六个交互演示引擎 (v1 原样保留)
         ├── composables/         useVisible 可见性三通道
         ├── data/showcase.js     灵感展廊数据 (16 条精选外部 demo, 双语, 纯前端静态)
@@ -72,16 +72,17 @@ URL 参数支持 `?theme=light|dark` 与 `?lang=zh|en`（分享指定外观的�
 
 - **SPA history fallback**（仓库首例）：vue-router history 模式的深链接（`/project/x`）直刷由后端 catch-all 回 `index.html`；`/api|/media|/pdf|/assets` 前缀与静态文件请求保持自身 404 语义，专项测试覆盖。
 - **内容数据化**：项目/论文元数据在 `app/data/*.json`，pydantic schema 加载即校验；新增 `detail/highlights/tech_stack/category/featured` 字段支撑详情页。
-- **双主题**：CSS 变量令牌 `[data-theme='dark'|'light']`（夜馆 #0a0a0f / 白昼暖纸 #f7f4ee），Hero 夜空展厅两主题恒暗（策展决定）；localStorage 持久化。
+- **Material 3 双主题**：CSS 变量令牌 `[data-theme='dark'|'light']`，采用冷色五级曲面、钴蓝主色与青／梅紫辅助色、24–28px 圆角、低阴影；sans-serif 中英字体栈；Hero 保留独立深色粒子画布；localStorage 持久化。
 - **可见性三通道**：IntersectionObserver + scroll/resize 手动矩形计算 + 800ms 轮询兜底。部分嵌入式 WebView 隐藏时既不派发 IO 回调也不产帧（rAF/scroll 全停），轮询保证引擎仍能懒构建；引擎 `start()` 先同步渲染一帧再进 rAF 循环。
 - **滚动进场**：`v-reveal` 指令（IO + 3s 定时器兜底），隐藏环境不会让内容隐身。
-- **移动端**：≤768px 汉堡导航、单列网格、演示画布 `svh` 自适应、触控目标 ≥44px。
+- **移动端**：≤800px 汉堡导航、单列网格、演示画布 `svh` 自适应、触控目标 ≥44px。
 - **GPU 资源纪律**：每个引擎 ES class + `dispose()`（geometry/material/texture 逐个释放 + `forceContextLoss`）；滚出视口即暂停。
-- **媒体降级**：`/api/media/manifest` 只返回 `is_file()` 的条目；前端按 id 渲染，缺失即隐藏。gitignore 的本地成果图（DotArtKit outputs、纹样 demos、Revive 视频）只在本机展示，克隆仓库不会出现坏图。
+- **媒体降级**：`/api/media/manifest` 只返回 `is_file()` 的条目；前端按 id 渲染，缺失即隐藏。油画视频优先使用原管线产物的 WebM 转码副本，缺失时回退原 MP4。gitignore 的本地成果图（DotArtKit outputs、纹样 demos、Revive 视频）只在本机展示，克隆仓库不会出现坏图。
 - **安全**：`/media` `/pdf` 目录白名单 + 扩展名校验 + 越界拒绝。
 
 ## 测试
 
 ```bash
-cd Portal/backend && pytest    # 19 测: 内容结构/项目详情/统计/媒体探测(tmp)/白名单/history fallback
+cd Portal/backend && py -m pytest  # Windows Python Launcher（其他环境也可直接 pytest）
+# 19 测: 内容结构/项目详情/统计/媒体探测(tmp)/白名单/history fallback
 ```

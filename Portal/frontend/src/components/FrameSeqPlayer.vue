@@ -109,32 +109,22 @@ const toggle = () => { playing.value = !playing.value }
 </template>
 
 <style scoped>
-.player {
-  position: relative;
-  background: #000;
-  aspect-ratio: 16 / 9;
-  display: flex; align-items: center; justify-content: center;
-  overflow: hidden;
-}
-.screen { max-width: 100%; max-height: 100%; display: block; }
+.player { position: relative; display: flex; align-items: center; justify-content: center; aspect-ratio: 16 / 9; background: var(--surface-lowest); overflow: hidden; }
+.screen { display: block; max-width: 100%; max-height: 100%; }
 .loading {
-  position: absolute; inset: auto 0 0 0;
-  text-align: center; font-size: 11px;
-  font-family: var(--font-mono);
-  color: var(--text-dim);
-  background: rgba(10, 10, 15, 0.6);
-  padding: 3px 0;
+  position: absolute; right: 12px; bottom: 12px;
+  padding: 7px 11px; border-radius: 999px;
+  background: rgba(30, 32, 37, 0.86); color: #c5c6d0;
+  font-family: var(--font-mono); font-size: 11px;
 }
 .ctrl {
-  position: absolute; top: 10px; right: 10px;
-  background: rgba(10, 10, 15, 0.6);
-  color: var(--text-dim);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  font-size: 11px;
-  padding: 3px 12px;
+  position: absolute; top: 12px; right: 12px;
+  min-height: 44px; padding: 8px 16px;
+  border: 0; border-radius: 13px;
+  background: rgba(30, 32, 37, 0.86); color: #e2e2e9;
+  font-size: 12px; font-weight: 500;
   cursor: pointer;
-  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
 }
-.ctrl:hover { color: var(--gold); border-color: var(--gold); }
+.ctrl:hover { background: var(--primary); color: var(--on-primary); }
 </style>
