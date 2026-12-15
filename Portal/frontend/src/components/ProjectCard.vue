@@ -29,6 +29,7 @@ const name = computed(() => locale.value === 'zh' ? props.project.name_zh : prop
       <span class="idx">{{ String(index + 1).padStart(2, '0') }}</span>
     </span>
     <span class="name">{{ name }}</span>
+    <span v-if="locale === 'zh'" class="technical-name">{{ project.name_en }}</span>
     <span class="tagline">{{ locale === 'zh' ? project.tagline_zh : project.tagline_en }}</span>
     <span class="card-foot">
       <span class="cat">{{ t(`projects.${project.category}`) }}</span>
@@ -72,7 +73,15 @@ const name = computed(() => locale.value === 'zh' ? props.project.name_zh : prop
 }
 .glyph svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .idx { color: var(--text-faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.05em; }
-.name { margin-bottom: 9px; font-family: var(--font-display); font-size: 23px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.3; }
+.name { margin-bottom: 4px; font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.3; }
+.technical-name {
+  margin-bottom: 11px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+}
 .tagline { color: var(--text-dim); font-size: 13px; line-height: 1.75; }
 .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 24px; }
 .cat { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: var(--surface-highest); color: var(--text-dim); font-size: 11px; font-weight: 500; }

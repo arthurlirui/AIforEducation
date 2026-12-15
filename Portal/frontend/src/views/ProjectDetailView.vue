@@ -27,10 +27,10 @@ const relatedPapers = computed(() => project.value ? content.papersOfProject(pro
 const index = computed(() => project.value ? content.projects.indexOf(project.value) : -1)
 
 watch(
-  () => project.value,
-  (p) => {
+  [() => project.value, locale],
+  ([p, currentLocale]) => {
     document.title = p
-      ? `${locale.value === 'zh' ? p.name_zh : p.name_en} — AIforEducation`
+      ? `${currentLocale === 'zh' ? p.name_zh : p.name_en} — AIforEducation`
       : 'AIforEducation · Digital Art Gallery'
   },
   { immediate: true },
