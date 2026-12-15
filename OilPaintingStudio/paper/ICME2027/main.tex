@@ -1,0 +1,92 @@
+%%%% main.tex -- Canvas3D: Scene-Graph-Grounded Painting Animation
+%%%% ICME 2027 submission, based on the ieeeconf (SPS v1.1) template.
+
+\documentclass[10pt]{ieeeconf}
+
+% ---- Additional packages (amsmath, amssymb, graphicx, cite, hyperref
+% ---- are already provided by the class) -----------------------------
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{algorithmic}
+% NOTE: the `algorithm' float wrapper (float.sty) conflicts with hyperref,
+% which the class loads early: every float anchor is emitted twice
+% (pdfTeX "duplicate destination" warnings). We therefore keep the
+% algorithmic pseudo-code syntax and hand-roll the float on the LaTeX
+% kernel mechanism, the same one used by figure/table.
+\makeatletter
+\newcounter{algorithm}
+\def\fps@algorithm{t}
+\def\ftype@algorithm{4}
+\def\ext@algorithm{loa}
+\def\fnum@algorithm{Algorithm~\thealgorithm}
+\newenvironment{algorithm}{\@float{algorithm}}{\end@float}
+\makeatother
+
+% TikZ for architecture diagrams
+\usepackage{tikz}
+\usetikzlibrary{
+    shapes, arrows, arrows.meta, positioning, fit,
+    backgrounds, calc, decorations.pathreplacing,
+    decorations.pathmorphing, shadows, shapes.geometric,
+    shapes.multipart, patterns, matrix, chains,
+    decorations.markings, decorations.text
+}
+
+% Restricted TikZ libraries used by the figure sources.
+\usetikzlibrary{arrows.meta, positioning, fit, backgrounds, calc, matrix}
+\input{figures/figstyles}
+
+\newtheorem{definition}{Definition}
+
+% =====================================================================
+%  Title and authors
+% =====================================================================
+\title{Canvas3D: Scene-Graph-Grounded Painting Animation\\
+with Viewpoint and Spatial-Relation Control}
+
+\addauthor{Anonymous Author(s)}{1}
+\addaffiliation{1}{Affiliation, City, Country}
+
+\begin{document}
+
+\maketitle
+
+\begin{abstract}
+Animating classical paintings into explorable videos requires both
+artistic fidelity and consistent 3D scene structure, yet existing
+methods provide only one or the other. Image-to-video diffusion models
+produce fluent motion but cannot preserve 3D structure under viewpoint
+change, while 3D reconstruction pipelines capture geometry at the cost
+of painterly texture. We present \textbf{Canvas3D}, a framework that
+factors the painting-to-video problem into seven sequentially composed
+sub-problems, each handled by an independently optimized specialist:
+perceptual grouping (\emph{PaintParse}), per-object 3D lifting
+(\emph{MonoSplat}), line-art scene composition with depth-aware
+inpainting (\emph{SketchComp}), explicit 3D scene graph construction
+(\emph{SceneGraph3D}), viewpoint-controllable rendering (\emph{ViewCtrl}),
+relation-driven video synthesis (\emph{SpatialFlow}), and
+geometry-anchored final composition (\emph{ArtiFlow}). A scene graph
+with typed, quantified spatial relations serves as an editable
+intermediate: user edits propagate to a GNN-encoded relation embedding
+injected into the video diffusion backbone alongside depth and edge
+control, and a verification loop re-prompts when generated frames
+violate the edited relations. On a benchmark of 50 classical
+paintings, Canvas3D outperforms image-to-video, reconstruction, and
+painting-specific baselines in style fidelity, perceptual quality, and
+temporal coherence, and additionally supports viewpoint exploration
+and relation editing that no baseline provides.
+\end{abstract}
+
+% =====================================================================
+%  Body
+% =====================================================================
+\input{sec/intro}
+\input{sec/related}
+\input{sec/method}
+\input{sec/experiment}
+\input{sec/conclusion}
+
+\bibliographystyle{IEEEtran}
+\bibliography{references}
+
+\end{document}

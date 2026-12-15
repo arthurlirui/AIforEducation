@@ -1,0 +1,53 @@
+% =====================================================================
+%  Section: Conclusion  (ICME 2027)
+% =====================================================================
+\section{Conclusion}
+\label{sec:conclusion}
+
+We presented \textbf{Canvas3D}, a seven-module framework that
+transforms static oil paintings and ink-wash artworks into 3D-aware,
+viewpoint-controllable, and relation-anchored animated videos. The
+central design idea is the modular separation of perceptual,
+geometric, compositional, relational, viewpoint, and temporal concerns
+across specialized modules, each of which can be optimized and
+upgraded independently and which communicate only through small,
+interpretable intermediate representations.
+
+On a benchmark of 50 classical paintings, the framework achieves
+CLIP-I style fidelity of 0.86, LPIPS of 0.28, disocclusion PSNR of
+29.1\,dB, FID-VID of 18.3, Novel-View IoU of 0.78 across five viewpoint
+modes, and relation accuracy of 0.88 under user-edited graph
+constraints, with user studies confirming a clear preference for its
+outputs on artistic authenticity, motion naturalness, and
+compositional-intent alignment. Ablations validate each module's
+contribution, with the largest degradations occurring when the
+depth-aware inpainting, the edge control branch, the SceneGraph3D
+relation signal, or the SpatialFlow verification loop is removed.
+
+\smallskip
+\noindent\textbf{Limitations.}
+Several limitations suggest directions for future work. (i)~Per-frame
+conditioning operates at the 2D projection level, so extreme viewpoint
+changes (beyond about $60^\circ$) introduce hallucinated textures
+inconsistent with the underlying 3D model. (ii)~The feed-forward 3D
+predictor's reconstruction quality depends on the object's visibility
+in the original painting; heavily occluded regions produce degraded
+geometry. (iii)~The color-inpainting module assumes locally similar
+textures and may fail for large disocclusion regions in sparse
+compositions. (iv)~The GNN relation encoder uses a fixed two-layer
+mean-aggregation architecture; attention-based graph encoders may
+capture higher-order relational structure. (v)~The verification loop
+currently re-prompts at most once per segment; iterative refinement
+with learned stopping criteria may improve recovery on complex edits.
+
+\smallskip
+\noindent\textbf{Future work.}
+We plan to explore multi-canvas scene fusion, composing objects
+extracted from different paintings with cross-painting relation
+normalization in SceneGraph3D; neural radiance field backgrounds for
+more flexible camera trajectories in ViewCtrl; interactive real-time
+line-art and scene-graph composition with progressive 3D rendering;
+audio-visual alignment for narratively scored animation; and learning
+the GNN relation encoder end-to-end with the video diffusion backbone,
+so that relational context is optimized for generation quality rather
+than fixed a priori.

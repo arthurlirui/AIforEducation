@@ -1,0 +1,80 @@
+% Shared visual language for the Canvas3D diagrams.
+% Neutral academic blue, reserved accents, and no post-hoc global scaling.
+\definecolor{cBlue}{RGB}{47,76,109}
+\definecolor{cBlueLight}{RGB}{231,238,244}
+\definecolor{cTeal}{RGB}{38,96,108}
+\definecolor{cTealLight}{RGB}{231,241,242}
+\definecolor{cAmber}{RGB}{125,84,35}
+\definecolor{cAmberLight}{RGB}{249,242,230}
+\definecolor{cPlum}{RGB}{91,73,117}
+\definecolor{cPlumLight}{RGB}{240,235,246}
+\definecolor{cGrayText}{RGB}{82,88,96}
+\definecolor{cGrayMid}{RGB}{164,172,181}
+\definecolor{cGrayLight}{RGB}{242,244,246}
+\definecolor{cFeedback}{RGB}{151,72,70}
+
+\tikzset{
+    canvas input/.style={
+        draw=cGrayMid, fill=cGrayLight, rounded corners=1.6pt,
+        thick, align=center, inner sep=0.11cm,
+        text width=2.30cm, minimum height=0.70cm,
+        font=\footnotesize
+    },
+    canvas module/.style={
+        draw=cBlue!72, fill=cBlueLight, rounded corners=1.6pt,
+        thick, align=center, inner sep=0.11cm,
+        text width=2.30cm, minimum height=1.15cm,
+        font=\footnotesize
+    },
+    canvas scene/.style={
+        canvas module, draw=cTeal!70, fill=cTealLight
+    },
+    canvas synthesis/.style={
+        canvas module, draw=cPlum!68, fill=cPlumLight
+    },
+    canvas output/.style={
+        draw=cBlue!80, fill=white, rounded corners=1.6pt,
+        thick, align=center, inner sep=0.11cm,
+        text width=2.30cm, minimum height=0.70cm,
+        font=\footnotesize
+    },
+    canvas artifact/.style={
+        font=\scriptsize, text=cGrayText, align=center
+    },
+    canvas arrow/.style={->, >=Stealth, thick, draw=cBlue!68},
+    canvas relation/.style={
+        ->, >=Stealth, thick, draw=cTeal!90,
+        rounded corners=1pt
+    },
+    canvas feedback/.style={
+        ->, >=Stealth, thick, draw=cFeedback, densely dashed
+    },
+    canvas frame/.style={
+        draw=cGrayMid!80, fill=black!3, dashed, thin,
+        rounded corners=1pt
+    },
+    canvas phase/.style={
+        font=\scriptsize\bfseries, text=cGrayText, anchor=west,
+        execute at begin node=\strut
+    },
+    canvas panel/.style={
+        font=\small, text=cBlue, align=left, anchor=west
+    },
+    pending cell/.style={
+        draw=cGrayMid!85, fill=cGrayLight,
+        minimum width=1.0cm, minimum height=1.0cm,
+        align=center, inner sep=0.08cm,
+        font=\scriptsize, text=cGrayText
+    },
+    pending label/.style={
+        font=\scriptsize, text=cGrayText, align=center
+    }
+}
+
+% A regular thin framed image placeholder, never mistaken for real output.
+\newcommand{\ResultPending}[1]{%
+    \begingroup\setlength{\fboxsep}{0pt}%
+    \colorbox{cGrayLight}{\parbox[c][1.05cm][c]{#1}{%
+        \centering\scriptsize\color{cGrayText} Result pending}}%
+    \endgroup
+}

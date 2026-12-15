@@ -1,0 +1,43 @@
+% Fig.4 -- Scene graph nodes and their editable representation.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1cm,y=1cm]
+% The diagram occupies less than one column naturally (no resizebox).
+\node[canvas module, text width=1.6cm] (tree) at (0,0)
+    {Tree\\[1pt] \scriptsize salience 0.55};
+\node[canvas module, text width=1.6cm] (person) at (2.7,0)
+    {Person\\[1pt] \scriptsize salience 0.82};
+\node[canvas module, text width=1.6cm] (building) at (2.7,-2.35)
+    {Building\\[1pt] \scriptsize salience 0.65};
+\node[canvas input, text width=1.6cm] (background) at (0,-2.35)
+    {Background};
+
+\draw[canvas relation] (tree) -- node[above,font=\scriptsize,text=cGrayText]
+    {\textsc{left-of}} (person);
+\draw[canvas relation] (person) -- node[right,font=\scriptsize,text=cGrayText]
+    {\textsc{in-front-of}} (building);
+\draw[canvas relation] (building) -- node[above,font=\scriptsize,text=cGrayText]
+    {\textsc{supports}} (background);
+\draw[canvas relation] (tree.south) -- ++(0,-0.6) -| (building.west)
+    node[pos=0.25,above,font=\scriptsize,text=cGrayText] {\textsc{behind}};
+\draw[canvas relation] (person.south west) -- (background.north east)
+    node[midway,above,sloped,font=\scriptsize,text=cGrayText]
+    {\textsc{occludes}};
+
+\node[canvas frame, fill=white, align=left, inner sep=0.20cm,
+    text width=2.45cm, font=\scriptsize] (edit) at (5.9,-1.2)
+    {\textbf{Node attributes}\\[2pt]
+    category $\cdot$ metric center $\cdot$ bounding box\\[1pt]
+    salience $\cdot$ depth range\\[5pt]
+    \textbf{Editable JSON}\\[2pt]
+    move $\cdot$ rotate $\cdot$ scale\\[1pt]
+    add/remove/change relation};
+\draw[canvas arrow, densely dotted] (person) -- (edit.north-|person);
+\draw[canvas arrow, densely dotted] (background) -- (edit.south-|background);
+\end{tikzpicture}
+\caption{SceneGraph3D. Objects carry geometric and semantic attributes;
+relation edges encode projective, depth, topological, and support cues. The
+graph is serialized and edited at the relation level, then consumed by
+ViewCtrl and SpatialFlow.}
+\label{fig:scenegraph3d}
+\end{figure}

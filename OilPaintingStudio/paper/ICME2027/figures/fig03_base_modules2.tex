@@ -1,0 +1,59 @@
+% Fig.3 -- Sketch composition and geometry-grounded video synthesis.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=0.97cm,y=1cm]
+% (a) SketchComp: inputs at top, a single processing band, input artifacts kept separate.
+\node[canvas panel] at (0,0.65) {\textbf{(a)} SketchComp};
+\node[canvas input] (lineart) at (0,0) {Line-art target $\ell_i$};
+\node[canvas input] (lib) at (4.0,0) {3D library $\{\mathcal{G}_i\}$};
+\node[canvas module] (contour) at (0,-1.6) {\textbf{Contour extraction}\\
+    Canny + external $\Gamma_i$};
+\node[canvas module] (register) at (4.0,-1.6) {\textbf{Rigid registration}\\
+    IoU + Chamfer};
+\node[canvas module] (assemble) at (8.0,-1.6) {\textbf{Depth assembly}\\
+    ordered render};
+\node[canvas module] (inpaint) at (12.0,-1.6) {\textbf{Depth-conditioned}\\\textbf{inpainting}};
+\node[canvas output] (scene) at (16.0,-1.6) {Scene $\mathcal{S}^*$\\
+    Depth $\mathcal{D}^*$};
+\draw[canvas arrow] (lineart) -- (contour);
+\draw[canvas arrow] (contour) -- (register);
+\draw[canvas arrow] (lib) -- (register.north -| lib);
+\draw[canvas arrow] (register) -- (assemble)
+    node[midway,above,canvas artifact] {placed $\{\mathcal{G}'_i\}$};
+\draw[canvas arrow] (assemble) -- (inpaint);
+\draw[canvas arrow] (inpaint) -- (scene);
+\node[canvas artifact] (gaps) at (8.0,-3.0)
+    {disocclusion gaps $\Omega_{\mathrm{gap}}$};
+\draw[canvas arrow] (assemble) -- (gaps);
+\draw[canvas arrow] (gaps) -- (inpaint.south -| gaps);
+\draw[canvas frame, opacity=0] (-1.2,0.5) rectangle (17.35,-3.55);
+
+% (b) ArtiFlow: render, condition, synthesize.
+\node[canvas panel] at (0,-5.1) {\textbf{(b)} ArtiFlow};
+\node[canvas input] (sstar) at (0,-6.1) {Composited scene\\ + depth};
+\node[canvas module] (render) at (4.0,-6.1) {\textbf{Viewpoint rendering}\\
+    B-spline / ViewCtrl};
+\node[canvas output] (frames) at (8.0,-6.1) {Multi-view keyframes\\
+    $I_t,D_t,E_t$};
+\node[canvas module] (condition) at (11.9,-6.1) {\textbf{Depth + edge control}\\
+    $\mathbf{c}_t=s_d\mathbf{c}_t^d+s_e\mathbf{c}_t^e$};
+\node[canvas synthesis] (diffuse) at (16.0,-6.1) {\textbf{Video diffusion}\\
+    first-frame anchoring};
+\draw[canvas arrow] (sstar) -- (render);
+\draw[canvas arrow] (render) -- (frames);
+\draw[canvas arrow] (frames) -- (condition);
+\draw[canvas arrow] (condition) -- (diffuse);
+\node[canvas input, minimum height=0.55cm] (rgb) at (11.6,-7.65)
+    {RGB appearance $I_t$};
+\draw[canvas arrow] (rgb) -- (diffuse.south -| rgb);
+\node[canvas artifact, text=cPlum] at (12.8,-8.45)
+    {depth acts on geometry \quad $\vert$ \quad edge protects brushstroke boundaries};
+\draw[canvas frame, opacity=0] (-1.2,-4.7) rectangle (17.35,-8.9);
+\end{tikzpicture}
+\caption{Base modules II. (a)~SketchComp registers 3D silhouettes to
+sketched contours, assembles objects in depth order, and fills disocclusion
+gaps with depth-aware inpainting. (b)~ArtiFlow renders a keyframe stream
+from the composed scene, injects RGB, depth, and edge cues, and anchors video
+synthesis to the first-frame latent.}
+\label{fig:base2}
+\end{figure*}

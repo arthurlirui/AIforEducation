@@ -1,0 +1,71 @@
+% Fig.1 -- Seven-stage pipeline, two-direction reading order.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=0.90cm,y=1cm]
+\node[canvas phase] at (0,0.25) {PERCEPTION AND SCENE CONSTRUCTION};
+\node[canvas phase] at (0,-4.0) {VIEWPOINT AND RELATION-DRIVEN SYNTHESIS};
+
+% User-provided inputs
+\node[canvas input] (paint) at (1.2,0) {Painting $P$};
+\node[canvas input] (sketch) at (5.9,0) {Line-art $L$};
+\node[canvas input] (edits) at (10.6,0) {Graph edits};
+\node[canvas input] (traj) at (15.3,0) {Camera trajectory};
+
+% Construction chain: left to right.
+\node[canvas module] (pp) at (0,-1.6) {\textbf{1 PaintParse}\\[2pt]
+    Art-adapted segmentation\\ + depth ordering};
+\node[canvas module] (ms) at (4.7,-1.6) {\textbf{2 MonoSplat}\\[2pt]
+    Single-image 3D lifting\\ + metric rescaling};
+\node[canvas module] (sc) at (9.4,-1.6) {\textbf{3 SketchComp}\\[2pt]
+    Contour registration\\ + depth-aware inpainting};
+\node[canvas scene] (sg) at (14.1,-1.6) {\textbf{4 SceneGraph3D}\\[2pt]
+    Editable scene graph\\ + typed spatial relations};
+
+\draw[canvas arrow] (paint) -- (pp);
+\draw[canvas arrow] (sketch |- sketch.south) -- (sc.north);
+\draw[canvas arrow] (edits) -- (sg.north -| edits);
+\draw[canvas arrow] (traj) -- (sg.north -| traj)
+    node[midway,above,canvas artifact] {trajectory specification};
+\draw[canvas arrow] (pp) -- (ms)
+    node[midway,below=1mm,canvas artifact] {masks + layers};
+\draw[canvas arrow] (ms) -- (sc)
+    node[midway,below=1mm,canvas artifact] {object library};
+\draw[canvas arrow] (sc) -- (sg)
+    node[midway,below=1mm,canvas artifact] {scene $\mathcal{S}^*,\mathcal{D}^*$};
+\node[canvas output] (sceneout) at (17,-1.6) {3D scene graph\\
+    $\mathcal{G}_{\mathrm{scene}}$};
+\draw[canvas arrow] (sg) -- (sceneout);
+
+% Synthesis chain: right to left, directly under its inputs.
+\node[canvas scene] (vc) at (14.1,-5.0) {\textbf{5 ViewCtrl}\\[2pt]
+    User camera trajectory\\ + per-node visibility};
+\node[canvas synthesis] (sf) at (9.4,-5.0) {\textbf{6 SpatialFlow}\\[2pt]
+    Visibility-pooled GNN\\ + relation context $\mathbf{c}^{\mathrm{rel}}_t$};
+\node[canvas synthesis] (af) at (4.7,-5.0) {\textbf{7 ArtiFlow}\\[2pt]
+    Depth + edge + relation\\ + first-frame anchoring};
+\node[canvas output] (video) at (0,-5.0) {Animated video $V$\\[2pt]
+    Style-preserving motion};
+
+\draw[canvas arrow] (sg.south-|sg) -- (vc.north)
+    node[midway,right,canvas artifact] {graph nodes + relations};
+\draw[canvas arrow] (vc) -- (sf)
+    node[midway,below=1mm,canvas artifact] {$I_t,D_t,E_t,\mathcal{V}_t$};
+\draw[canvas arrow] (sf) -- (af)
+    node[midway,below=1mm,canvas artifact] {relation context};
+\draw[canvas arrow] (af) -- (video);
+
+% Two distinct verification paths, with no shared entry port.
+\draw[canvas feedback] (sf.south) -- ++(0,-0.9)
+    node[midway,right=0.5mm,canvas artifact] {relation verify}
+    -| (sc.south east) node[pos=0.06,left,canvas artifact] {re-prompt};
+\draw[canvas feedback] (af.south) -- ++(0,-1.65)
+    node[midway,right=0.5mm,canvas artifact] {motion verify}
+    -| (sc.south west) node[pos=0.06,left,canvas artifact] {re-compose};
+\end{tikzpicture}
+\caption{Canvas3D overview. The painting is decomposed into depth-ordered
+objects, lifted into a metric 3D library, composed from line art, and encoded
+as an editable scene graph. The remaining three modules render user-specified
+viewpoints and synthesize video using depth, edge, and relation control.
+Dashed paths report failed relation or motion verification to SketchComp.}
+\label{fig:overview}
+\end{figure*}

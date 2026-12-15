@@ -1,0 +1,120 @@
+% =====================================================================
+%  Section: Introduction  (ICME 2027)
+% =====================================================================
+\section{Introduction}
+\label{sec:intro}
+
+Classical paintings, whether oil on canvas, ink on silk, or pigment on
+fresco, encode motion, narrative, and spatial depth that their static
+medium can only imply~\cite{lowenthal2015heritage}. Animating them as
+\emph{explorable} videos, where the viewpoint can move and painted
+subjects can be repositioned, has become an active goal at the
+intersection of computer vision, generative modeling, and digital
+cultural heritage~\cite{zhang2024artgallery,dong2024enhancingpainting}.
+
+Progress, however, is split along two lines that do not meet.
+Image-to-video (I2V) diffusion
+models~\cite{blattmann2023svd,wan2025,ltxvideo2024,yang2025cogvideox},
+combined with conditioning mechanisms such as
+ControlNet~\cite{zhang2023controlnet,wang2024easycontrol,peng2024controlnext},
+animate a single image into a short clip with plausible per-frame
+dynamics. Applied to paintings, they show two shortcomings. First,
+they operate purely in 2D pixel space: with no notion of depth
+ordering, self-occlusion, or spatial layout, they can neither
+synthesize novel viewpoints nor keep 3D structure consistent across
+frames. Second, temporal coherence degrades quickly beyond two to four
+seconds, because latent interpolation has no geometric anchor for the
+motion trajectory. Reconstruction
+methods~\cite{mildenhall2020nerf,kerbl20233dgs,huang20242dgs} provide
+the missing geometry, and feed-forward monocular
+variants~\cite{wang2024triposplat,tang2024dreamgaussian,charatan2024pixelsplat}
+can lift a single image to 3D, but they are optimized for
+photorealistic fidelity: applied to paintings, they replace
+brushstrokes with geometric artifacts, flatten impasto texture, and
+blur color boundaries under novel-view projection.
+
+The underlying difficulty is that \emph{3D structure and artistic
+style} favor conflicting representations, and neither model family
+achieves both. The conflict is most acute when the task demands
+\textbf{object-level manipulation}: moving a painted figure to a new
+compositional position while preserving its painterly identity and
+plausibly filling the disoccluded background.
+
+\smallskip
+\noindent\textbf{Our approach.}
+Rather than training one network to jointly optimize style and
+structure, an ill-posed objective whose gradients pull in opposite
+directions, we factor the problem into seven sub-problems, each
+addressed by a specialist and connected to the next by a small,
+interpretable intermediate representation
+(Figure~\ref{fig:overview}):
+
+\begin{itemize}
+    \item \textbf{PaintParse} handles \emph{perceptual grouping}:
+    decomposing the painting into foreground objects and a background
+    layer with an art-domain-adapted segmentation backbone, and
+    ordering the layers by monocular depth.
+    \item \textbf{MonoSplat} handles \emph{geometric structure}:
+    lifting each foreground region into a 3D representation by
+    feed-forward single-image prediction, rescaled to metric units by
+    the PaintParse depth cue, and assembling a reusable object-level
+    library.
+    \item \textbf{SketchComp} handles \emph{compositional intent}:
+    treating hand-drawn line art as a spatial constraint, registering
+    each 3D object to its sketched contour by rigid transformation,
+    and filling disocclusion gaps with depth-conditioned inpainting.
+    \item \textbf{SceneGraph3D} handles \emph{spatial-relational
+    structure}: organizing the lifted objects and the background into
+    an explicit, editable 3D scene graph whose edges encode pairwise
+    topological, depth-ordering, and physical-support relations.
+    \item \textbf{ViewCtrl} handles \emph{viewpoint control}: accepting
+    a user camera trajectory specification (manual, orbit, dolly,
+    crane, or auto-orbit) and rendering multi-view keyframes with
+    per-node visibility masks.
+    \item \textbf{SpatialFlow} handles \emph{relation-driven video
+    synthesis}: injecting a GNN-encoded relation embedding, pooled
+    per-frame over the visible node set, into the video diffusion
+    backbone alongside depth and edge, with a verification loop that
+    re-prompts when generated frames violate the edited scene graph.
+    \item \textbf{ArtiFlow} handles \emph{final composition}:
+    compositing the viewpoint keyframes and the three control signals
+    into the video diffusion backbone with first-frame latent
+    anchoring for pixel-precise object motion.
+\end{itemize}
+
+Each intermediate representation carries exactly what the next stage
+needs, which localizes errors instead of compounding them. The result
+is a system that supports object repositioning, viewpoint-controllable
+exploration, and relation-anchored animation, capabilities that no
+prior single-modality pipeline offers.
+
+\smallskip
+\noindent\textbf{Contributions.} Our contributions are:
+\begin{enumerate}
+    \item \textbf{A modular factorization} of painting-to-video
+    generation into seven independently optimized specialists that
+    communicate through interpretable intermediate representations.
+    To our knowledge, this is the first end-to-end pipeline for
+    3D-aware, viewpoint-controllable, and relation-anchored painting
+    animation.
+    \item \textbf{An object-level 3D lifting and composition pipeline}
+    that couples art-domain-adapted instance segmentation with
+    feed-forward monocular 3D prediction and depth-derived metric
+    rescaling (MonoSplat), and a sketch-conditioned composition
+    algorithm (SketchComp) whose contour-based rigid registration
+    jointly optimizes region IoU and boundary Chamfer distance,
+    combined with depth-aware inpainting of disocclusion gaps.
+    \item \textbf{A scene-graph-grounded generation path}: an explicit
+    3D scene graph with typed, quantified spatial relations
+    (SceneGraph3D), viewpoint-controllable rendering over the graph
+    (ViewCtrl), and relation-driven video synthesis (SpatialFlow) that
+    injects a visibility-pooled GNN relation embedding as a third
+    control signal and verifies edited relations after generation.
+    \item \textbf{A comprehensive evaluation} on a curated benchmark of
+    50 classical paintings, covering style fidelity, perceptual
+    quality, temporal coherence, novel-view consistency, and relation
+    accuracy, with user studies confirming a clear preference for
+    Canvas3D outputs.
+\end{enumerate}
+
+\input{figures/fig01_overview}
