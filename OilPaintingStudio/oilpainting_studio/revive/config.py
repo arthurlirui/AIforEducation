@@ -78,6 +78,16 @@ class Settings:
     controlnet_depth: str = "control_v11f1p_sd15_depth"
     controlnet_canny: str = "control_v11p_sd15_canny"
 
+    # ── Canvas3D-v2: 场景图、视角与空间关系 ──
+    scene_graph_threshold_xy: float = 0.1
+    scene_graph_overlap_threshold: float = 0.05
+    view_trajectory_mode: str = "auto_orbit"
+    view_orbit_angle_deg: float = 30.0
+    view_num_poses: int = 8
+    spatial_relation_strength: float = 0.7
+    spatial_text_mode: str = "i2v"
+    spatial_gnn_hidden: int = 128
+
     # ── ComfyUI ──
     comfy_host: str = "127.0.0.1"
     comfy_port: int = 8188

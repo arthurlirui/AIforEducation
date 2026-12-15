@@ -97,8 +97,8 @@
 % =====================================================================
 %  Title and authors
 % =====================================================================
-\title{Canvas3D: Object-Level 3D Lifting and Line-Art Composition\\
-for Painting Animation}
+\title{Canvas3D-v2: Scene-Graph-Grounded Viewpoint-Controllable\\
+Painting Animation with Spatial-Relation-Driven Video Synthesis}
 
 \author{
     Anonymous Authors
@@ -121,27 +121,30 @@ artistic fidelity and three-dimensional scene structure, yet existing
 methods offer only one or the other. Image-to-video diffusion models
 produce fluent motion but cannot maintain consistent 3D structure under
 viewpoint change, whereas 3D reconstruction pipelines capture geometry
-at the cost of painterly texture. We observe that the two objectives
-are hard to satisfy jointly because they favor conflicting
-representations, and propose \textbf{Canvas3D}, a framework that
-instead factors the problem into four sequentially composed
-sub-problems, each handled by a specialist. \emph{PaintParse}
-decomposes the painting into foreground objects and a background layer,
+at the cost of painterly texture. We propose \textbf{Canvas3D-v2}, a
+modular framework comprising four core specialists and three extensions
+for explicit viewpoint and spatial-relation control. \emph{PaintParse}
+decomposes a painting into foreground objects and a background layer,
 ordered by monocular depth; \emph{MonoSplat} lifts each object into a
-metric-scaled 3D Gaussian representation and assembles a reusable
-object library; \emph{SketchComp} treats hand-drawn line art as a
-spatial constraint, placing each 3D object by contour-based rigid
-registration and filling disocclusions with depth-conditioned
-inpainting; and \emph{ArtiFlow} renders the composited scene along a
-camera trajectory and injects depth and edge cues as dual control
-signals into a video diffusion backbone, anchoring motion to explicit
-geometry. The decomposition supports object repositioning, multi-view
-exploration, and style-preserving animation---capabilities that
-per-frame conditioning cannot provide. On a benchmark of 50 classical
-paintings, Canvas3D outperforms image-to-video, reconstruction, and
-painting-specific baselines in style fidelity, perceptual quality, and
-temporal coherence, and user studies confirm a clear preference for its
-outputs.
+metric-scaled 3D Gaussian representation and assembles a reusable object
+library; \emph{SketchComp} treats line art as a spatial constraint,
+placing objects by contour-based registration and filling disocclusions
+with depth-conditioned inpainting; and \emph{ArtiFlow} performs final
+temporal synthesis with geometry cues and first-frame latent anchoring.
+\emph{SceneGraph3D} adds an editable, serializable graph encoding
+topological, depth-ordering, and physical-support relations.
+\emph{ViewCtrl} renders user-specified camera trajectories with per-node
+visibility masks. \emph{SpatialFlow} pools GNN-encoded relation embeddings
+over visible nodes and injects them alongside depth and edge into video
+diffusion, with a verification loop that re-prompts on relation violations.
+This decomposition supports object repositioning, viewpoint-controllable
+exploration, spatial-relation-anchored animation, and style-preserving
+rendering. On a benchmark of 50 classical paintings, Canvas3D-v2
+outperforms image-to-video, reconstruction, and painting-specific baselines
+in style fidelity, perceptual quality, and temporal coherence, while also
+achieving novel-view consistency and spatial-relation accuracy. User
+studies confirm preferences for artistic authenticity, motion naturalness,
+and compositional-intent alignment.
 \end{abstract}
 
 % =====================================================================
@@ -150,6 +153,7 @@ outputs.
 \input{sec/intro}
 \input{sec/related}
 \input{sec/method}
+\input{sec/method_v2}
 \input{sec/experiment}
 \input{sec/conclusion}
 

@@ -43,9 +43,9 @@ plausibly filling the disoccluded background.
 \noindent\textbf{Our approach.}
 Rather than training one network to jointly optimize style and
 structure---an ill-posed objective whose gradients pull in opposite
-directions---we factor the problem into four sub-problems, each
-addressed by a specialist and connected to the next by a small,
-interpretable intermediate representation (Figure~\ref{fig:overview}):
+directions---we factor the problem into interacting specialists connected by
+small, interpretable intermediate representations
+(Figure~\ref{fig:overview}):
 
 \begin{itemize}
     \item \textbf{PaintParse} performs perceptual grouping: it
@@ -60,27 +60,41 @@ interpretable intermediate representation (Figure~\ref{fig:overview}):
     hand-drawn line art specifying target positions, registers each 3D
     object to its sketched contour by a rigid transformation, and fills
     disocclusion gaps with depth-conditioned inpainting.
-    \item \textbf{ArtiFlow} renders the composited scene into
-    multi-view keyframes and drives a video diffusion backbone with
-    dual control branches (depth and edge), so that object motion
-    follows explicit 3D geometry rather than learned heuristics.
+    \item \textbf{SceneGraph3D} organizes the lifted objects and the
+    background into an explicit, editable, serializable 3D scene graph,
+    whose edges encode topological, depth-ordering, and physical-support
+    relations for downstream viewpoint and video reasoning.
+    \item \textbf{ViewCtrl} accepts user camera trajectories (manual,
+    orbit, dolly, crane, or auto-orbit) and renders multi-view keyframes
+    with per-node visibility masks, enabling controlled viewpoint
+    exploration rather than a fixed arc.
+    \item \textbf{SpatialFlow} injects a GNN-encoded relation embedding,
+    pooled over visible nodes per frame, into the video diffusion backbone
+    alongside depth and edge. It anchors temporal motion to explicit 3D
+    spatial relations and re-prompts when generation violates the edited
+    scene graph.
+    \item \textbf{ArtiFlow} performs final temporal synthesis from the
+    composited scene and rendered control signals, using depth and edge
+    conditioning together with first-frame latent anchoring; SpatialFlow
+    generalizes this formulation with the relation control signal.
 \end{itemize}
 
 Each intermediate representation carries exactly what the next stage
 needs, which localizes errors instead of compounding them. The result
-is a system supporting object repositioning, multi-view exploration,
-and style-preserving animation---capabilities that no prior
-single-modality pipeline offers.
+supports object repositioning, viewpoint-controllable exploration,
+spatial-relation-anchored animation, and style-preserving
+rendering---capabilities that no prior single-modality pipeline offers.
 
 \smallskip
 \noindent\textbf{Contributions.} Our contributions are:
 \begin{enumerate}
     \item A modular factorization of painting-to-video generation into
-    four specialists---PaintParse, MonoSplat, SketchComp, and
-    ArtiFlow---that communicate through small, interpretable
-    intermediate representations; to our knowledge, this is the first
-    end-to-end pipeline for 3D-aware, artistically controllable
-    painting animation.
+    seven specialists---PaintParse, MonoSplat, SketchComp, SceneGraph3D,
+    ViewCtrl, SpatialFlow, and ArtiFlow---that communicate through small,
+    interpretable intermediate representations. To our knowledge, this is
+    the first end-to-end pipeline for 3D-aware, viewpoint-controllable,
+    spatial-relation-anchored, and artistically controllable painting
+    animation.
     \item An object-level 3D lifting pipeline (MonoSplat) that couples
     art-domain-adapted segmentation with feed-forward monocular 3D
     prediction and depth-derived metric rescaling
@@ -91,13 +105,21 @@ single-modality pipeline offers.
     and boundary Chamfer distance (Eq.~\ref{eq:contour_reg}), combined
     with a depth-conditioned inpainting module that fills disocclusion
     gaps (Eq.~\ref{eq:gap}) while preserving background texture.
-    \item A geometry-grounded video synthesis workflow (ArtiFlow)
-    whose dual control branches (Eq.~\ref{eq:dual_control}) and
-    first-frame latent anchoring bind temporal motion to explicit 3D
-    structure with per-object control.
+    \item A 3D scene graph representation (SceneGraph3D) that encodes
+    topological, depth-ordering, and physical-support relations as an
+    editable, serializable graph, providing a structured intermediate for
+    viewpoint and video reasoning.
+    \item A viewpoint-controllable novel-view rendering module (ViewCtrl)
+    that supports user-specified camera trajectories and produces per-node
+    visibility masks for controlled viewpoint exploration.
+    \item Geometry-grounded video synthesis (ArtiFlow and SpatialFlow)
+    whose depth/edge control (Eq.~\ref{eq:dual_control}) and first-frame
+    latent anchoring are extended by visibility-aware relation pooling
+    (Eq.~\ref{eq:rel_ctx}) and triple control
+    (Eq.~\ref{eq:triple_control}), with relation-consistency verification.
     \item A comprehensive evaluation on a benchmark of 50 classical
-    paintings, showing state-of-the-art style fidelity, perceptual
-    quality, and temporal coherence, with user studies confirming
-    preference for artistic authenticity, motion naturalness, and
-    compositional-intent alignment.
+    paintings, showing style fidelity, perceptual quality, temporal
+    coherence, novel-view consistency, and spatial-relation accuracy, with
+    user studies confirming preference for artistic authenticity, motion
+    naturalness, and compositional-intent alignment.
 \end{enumerate}

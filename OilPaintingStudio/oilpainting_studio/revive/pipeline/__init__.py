@@ -1,4 +1,4 @@
-"""revive.pipeline — 四模块流水线编排与检查点。"""
-from .director import run_pipeline
+"""revive.pipeline — Canvas3D-v2 管线；旧版见 ``pipeline.director``。"""
+from .v2 import run_pipeline
 
 __all__ = ["run_pipeline"]
