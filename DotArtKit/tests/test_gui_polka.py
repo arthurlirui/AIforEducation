@@ -15,7 +15,7 @@ from PIL import Image
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from dotartkit.gui.polka_document import (  # noqa: E402
-    PolkaDocument, Dot, DEPTH_BACKENDS, ACTIVATIONS, FILTERS,
+    PolkaDocument, Dot, DEPTH_BACKENDS, ACTIVATIONS, FEATURES, FILTERS,
 )
 from dotartkit.ops.depth import DEPTH_PALETTES  # noqa: E402
 
@@ -43,12 +43,23 @@ class TestRegistries:
         assert DEPTH_BACKENDS["luminance"][1] is False
 
     def test_activations(self):
-        # 4 经典 + 2 几何感知 (曲率) + 4 再编辑映射 (log/cosine/step/inverse) = 10
+        # 4 经典 + 2 几何感知 (曲率) + 4 再编辑映射 (log/cosine/step/inverse)
+        # + 1 深度取余波纹 (mod_wave) = 11
         assert set(ACTIVATIONS) == {"power", "linear", "sigmoid", "sqrt",
                                     "curvature", "depth_curv",
-                                    "log", "cosine", "step", "inverse"}
+                                    "log", "cosine", "step", "inverse",
+                                    "mod_wave"}
         for key, (desc, fn) in ACTIVATIONS.items():
             assert callable(fn) and desc
+
+    def test_features(self):
+        # 6 原有 + 2 (axis_extrema / depth_modulo) + 1 (local_extrema) = 9
+        assert set(FEATURES) == {"depth", "luminance", "curvature",
+                                 "gradient", "gaussian_curv", "hybrid",
+                                 "axis_extrema", "depth_modulo",
+                                 "local_extrema"}
+        for key, desc in FEATURES.items():
+            assert isinstance(desc, str) and desc
 
     def test_filters(self):
         assert set(FILTERS) == {"none", "overlap", "min_dist", "density"}
@@ -178,6 +189,109 @@ class TestGenerate:
     def test_generate_without_depth_raises(self, doc):
         with pytest.raises(RuntimeError):
             doc.generate()
+
+
+# ---------------------------------------------------------------------------
+# 新特征通道: x/y 方向深度最值包络 + 深度取余 (2026-12)
+# ---------------------------------------------------------------------------
+
+class TestModuloAxisFeatures:
+    """axis_extrema / depth_modulo 特征 + mod_wave 映射的文档级行为."""
+
+    def test_axis_extrema_feature_gradient(self, doc):
+        """水平渐变: 每列深度恒定 → t_col≡0 → 包络场全 0."""
+        doc.ensure_depth("luminance")
+        f = doc.get_feature("axis_extrema")
+        assert f.shape == doc.gray.shape
+        assert f.min() >= 0.0 and f.max() <= 1.0
+        assert np.allclose(f, 0.0, atol=1e-6)
+
+    def test_axis_extrema_feature_2d(self, doc):
+        """二维变化深度: 列/行近端包络处为 0, 内部远离包络处 > 0."""
+        doc.ensure_depth("luminance")
+        H, W = doc.gray.shape
+        yy, xx = np.mgrid[0:H, 0:W].astype(np.float64)
+        doc.d_norm = ((yy / (H - 1) + xx / (W - 1)) / 2).astype(np.float32)
+        f = doc.get_feature("axis_extrema")   # 覆盖 d_norm → 缓存失效重算
+        # 第一行 (每列近端) 与第一列 (每行近端) 均在包络上 → 0
+        assert np.allclose(f[0, :], 0.0, atol=1e-6)
+        assert np.allclose(f[:, 0], 0.0, atol=1e-6)
+        # 内部像素远离两端包络 → > 0.1
+        assert f[H // 2, W // 2] > 0.1
+
+    def test_depth_modulo_sawtooth(self, doc):
+        """渐变深度 + 周期 0.125: 余数场沿 x 为锯齿, 8 次大跳变."""
+        doc.ensure_depth("luminance")
+        f = doc.get_feature("depth_modulo")
+        assert f.shape == doc.gray.shape
+        assert f.min() >= 0.0 and f.max() < 1.0
+        row = f[60]
+        jumps = (np.abs(np.diff(row)) > 0.5).sum()
+        assert jumps == 8, f"0.125 周期在 [0,1] 深度应有 8 次跳变 (含饱和端), got {jumps}"
+
+    def test_mod_period_propagation(self, doc):
+        """generate(mod_period=...) 存入文档并即时作用于 depth_modulo 通道."""
+        doc.ensure_depth("luminance")
+        doc.generate(n_points=300, r_max=4.0, sigma=0.0,
+                     feature="depth_modulo", activation="power",
+                     mod_period=0.25, edge_dots=False, bg_fill=False,
+                     seed=3)
+        assert doc.mod_period == 0.25
+        f = doc.get_feature("depth_modulo")
+        jumps = (np.abs(np.diff(f[60])) > 0.5).sum()
+        assert jumps == 4, f"0.25 周期应有 4 次跳变 (含饱和端), got {jumps}"
+        # 再改周期: 0.5 → 2 次跳变 (0.5 与饱和端 1.0)
+        doc.generate(n_points=300, r_max=4.0, sigma=0.0,
+                     feature="depth_modulo", activation="power",
+                     mod_period=0.5, edge_dots=False, bg_fill=False,
+                     seed=3)
+        f = doc.get_feature("depth_modulo")
+        assert (np.abs(np.diff(f[60])) > 0.5).sum() == 2
+
+    def test_mod_wave_ripple(self, doc):
+        """mod_wave: 半径沿深度方向非单调 (余数波纹), power 则单调衰减."""
+        doc.ensure_depth("luminance")
+        common = dict(n_points=1200, r_max=6.0, sigma=0.0, prune="none",
+                      edge_dots=False, bg_fill=False, seed=3)
+
+        def bin_means():
+            xs = [d.x for d in doc.dots if d.role == "fg"]
+            rs = [d.r for d in doc.dots if d.role == "fg"]
+            bins = [[] for _ in range(16)]
+            for x, r in zip(xs, rs):
+                bins[min(int(x / 160 * 16), 15)].append(r)
+            return [np.mean(b) for b in bins if b]
+
+        doc.generate(activation="power", **common)
+        power_means = bin_means()
+        # power: 沿 x (远) 单调递减趋势
+        assert power_means[0] > power_means[-1]
+        # 无内部峰: 相邻差分大部分为负
+        power_diffs = np.diff(power_means)
+        assert (power_diffs < 0).mean() >= 0.7
+
+        doc.generate(activation="mod_wave", mod_period=0.25, **common)
+        wave_means = bin_means()
+        assert wave_means[0] > wave_means[-1]      # 仍保持近大远小基线
+        wave_diffs = np.diff(wave_means)
+        # 余数波纹: 至少出现一次 "上升后下降" 的内部峰
+        peaks = ((wave_diffs[:-1] > 0) & (wave_diffs[1:] < 0)).sum()
+        assert peaks >= 1, f"mod_wave 应有内部波峰, got {peaks}"
+
+    def test_remap_mod_wave(self, doc):
+        """remap_radii 支持 mod_wave + mod_period, 且可撤销."""
+        doc.ensure_depth("luminance")
+        doc.generate(n_points=300, r_max=4.0, sigma=0.0,
+                     edge_dots=False, bg_fill=False, seed=3)
+        r_before = [d.r for d in doc.dots]
+        n = doc.remap_radii("mod_wave", feature="depth",
+                            r_min=1.0, r_max=8.0, sigma=0.0,
+                            mod_period=0.2)
+        assert n == len(doc.dots)
+        assert [d.r for d in doc.dots] != r_before
+        assert doc.mod_period == 0.2
+        assert doc.undo()
+        assert [d.r for d in doc.dots] == r_before
 
 
 # ---------------------------------------------------------------------------

@@ -18,7 +18,8 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from dotartkit.ops.geometry import (  # noqa: E402
     gradient_magnitude, mean_curvature, gaussian_curvature_sign,
-    geometry_fields,
+    geometry_fields, axis_extrema_profiles, axis_envelope_field,
+    depth_modulo_field,
 )
 
 
@@ -124,6 +125,77 @@ class TestGeometryFields:
 
 
 # ---------------------------------------------------------------------------
+# 方向最值包络与深度取余 (2026-12 新增特征通道)
+# ---------------------------------------------------------------------------
+
+class TestAxisExtrema:
+    def test_profiles_match_manual(self):
+        """构造已知深度图, 列/行最大值最小值与手工归约一致."""
+        d = np.array([[0.0, 0.5, 1.0],
+                      [0.2, 0.4, 0.6]], dtype=np.float32)
+        col_min, col_max, row_min, row_max = axis_extrema_profiles(d)
+        assert np.allclose(col_min, [0.0, 0.4, 0.6])   # 每列沿 y 最小
+        assert np.allclose(col_max, [0.2, 0.5, 1.0])   # 每列沿 y 最大
+        assert np.allclose(row_min, [0.0, 0.2])        # 每行沿 x 最小
+        assert np.allclose(row_max, [1.0, 0.6])        # 每行沿 x 最大
+
+    def test_envelope_range_and_extremes(self):
+        """包络场 ∈ [0,1]; 每列/行近端 (最小深度) 像素处为 0."""
+        d = _paraboloid_dome(H=80, W=60)
+        f = axis_envelope_field(d)
+        assert f.shape == d.shape and f.dtype == np.float32
+        assert f.min() >= 0.0 and f.max() <= 1.0
+        # 列近端包络: 每列深度最小的像素 field=0 (该像素 t_col=0)
+        col_argmin = d.argmin(axis=0)
+        assert np.allclose(f[col_argmin, np.arange(d.shape[1])],
+                           0.0, atol=1e-6)
+        # 行近端包络同理
+        row_argmin = d.argmin(axis=1)
+        assert np.allclose(f[np.arange(d.shape[0]), row_argmin],
+                           0.0, atol=1e-6)
+
+    def test_constant_depth_field(self):
+        """全图同深度: 列/行区间为 0, 分母防护使包络退化为 0."""
+        d = np.full((20, 30), 0.4, np.float32)
+        f = axis_envelope_field(d)
+        assert np.allclose(f, 0.0)
+
+
+class TestDepthModulo:
+    def test_ramp_sawtooth_bands(self):
+        """线性斜坡 + 周期 m: 余数场为锯齿波, 大跳变数 = 周期数."""
+        d = np.linspace(0, 1, 1000, dtype=np.float32)[None, :]
+        m = 0.125
+        f = depth_modulo_field(d, period=m)
+        assert f.shape == d.shape and f.dtype == np.float32
+        assert f.min() >= 0.0 and f.max() < 1.0
+        # 带起点 (d̂=0): 余数 0 → field 0
+        assert f[0, 0] == pytest.approx(0.0, abs=1e-6)
+        # 锯齿跳变: 0→1 含 8 个周期边界 (1.0=8m 恰为周期终点) → 8 次由 ~1 跳回 ~0
+        jumps = (np.abs(np.diff(f[0])) > 0.5).sum()
+        assert jumps == 8, f"expect 8 sawtooth jumps, got {jumps}"
+
+    def test_phase_shift(self):
+        """phase 平移带相位: phase=m/2 时带起点余数为 0.5."""
+        d = np.zeros((1, 10), np.float32)
+        f = depth_modulo_field(d, period=0.125, phase=0.0625)
+        assert f[0, 0] == pytest.approx(0.5, abs=1e-6)
+
+    def test_equal_depth_same_phase(self):
+        """同深度像素取余后同值 (等深线 → 同相位带)."""
+        d = np.full((10, 10), 0.37, np.float32)
+        f = depth_modulo_field(d, period=0.125)
+        assert np.allclose(f, np.mod(0.37, 0.125) / 0.125, atol=1e-6)
+
+    def test_period_validation(self):
+        d = np.zeros((5, 5), np.float32)
+        with pytest.raises(ValueError):
+            depth_modulo_field(d, period=0.0)
+        with pytest.raises(ValueError):
+            depth_modulo_field(d, period=-0.1)
+
+
+# ---------------------------------------------------------------------------
 # 新激活函数 (PolkaDocument)
 # ---------------------------------------------------------------------------
 
@@ -141,7 +213,8 @@ class TestGeometryActivations:
         from dotartkit.gui.polka_document import ACTIVATIONS
         assert "curvature" in ACTIVATIONS
         assert "depth_curv" in ACTIVATIONS
-        assert len(ACTIVATIONS) == 10
+        assert "mod_wave" in ACTIVATIONS
+        assert len(ACTIVATIONS) == 11
 
     def test_curvature_activation(self, doc):
         """纯曲率激活: 凸面区域点更大."""
