@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="920" viewBox="0 0 1280 920" role="img" aria-labelledby="title desc" fill="none">
+  <title id="title">Canvas3D visual identity</title>
+  <desc id="desc">Preview of the Canvas3D logo, horizontal lockup, monochrome version, dark-background adaptation, and small-size legibility.</desc>
+  <rect width="1280" height="920" fill="#FFFFFF"/>
+  <g font-family="'Segoe UI', Arial, sans-serif">
+    <text x="64" y="64" font-size="32" font-weight="600" fill="#2F4C6D">Canvas3D</text>
+    <text x="64" y="92" font-size="16" fill="#52606E">From painting to space. A visual identity for explorable art.</text>
+    <text x="1216" y="76" text-anchor="end" font-size="12" letter-spacing="2" fill="#52606E">VISUAL IDENTITY</text>
+
+    <rect x="64" y="128" width="1152" height="348" rx="24" fill="#F5F7FA"/>
+    <image href="canvas3d-mark.svg" x="106" y="142" width="296" height="296"/>
+    <text x="421" y="292" font-size="82" font-weight="650" letter-spacing="-2.5" fill="#2F4C6D">Canvas3D</text>
+    <text x="425" y="332" font-size="16" font-weight="600" letter-spacing="3.4" fill="#52606E">FROM PAINTING TO SPACE</text>
+    <path d="M870 207V349" stroke="#DFE6ED"/>
+    <g font-size="14" letter-spacing="1.5" font-weight="500">
+      <circle cx="923" cy="233" r="5" fill="#2F4C6D"/><text x="944" y="239" fill="#2F4C6D">CANVAS</text>
+      <circle cx="923" cy="279" r="5" fill="#26606C"/><text x="944" y="285" fill="#26606C">SCENE GRAPH</text>
+      <circle cx="923" cy="325" r="5" fill="#5B4975"/><text x="944" y="331" fill="#5B4975">MOTION</text>
+    </g>
+
+    <rect x="64" y="524" width="368" height="298" rx="24" fill="#182B41"/>
+    <text x="96" y="564" font-size="12" letter-spacing="1.5" fill="#A5BACD">DARK FIELD</text>
+    <image href="canvas3d-mark-reversed.svg" x="163" y="583" width="170" height="170"/>
+    <text x="96" y="790" font-size="16" fill="#E7EEF4">Reversed mark</text>
+
+    <rect x="456" y="524" width="368" height="298" rx="24" fill="#F5F7FA"/>
+    <text x="488" y="564" font-size="12" letter-spacing="1.5" fill="#52606E">ONE COLOR</text>
+    <image href="canvas3d-mono.svg" x="555" y="583" width="170" height="170"/>
+    <text x="488" y="790" font-size="16" fill="#2F4C6D">Monochrome mark</text>
+
+    <rect x="848" y="524" width="368" height="298" rx="24" fill="#F5F7FA"/>
+    <text x="880" y="564" font-size="12" letter-spacing="1.5" fill="#52606E">LEGIBILITY CHECK</text>
+    <image href="canvas3d-mark.svg" x="890" y="689" width="16" height="16"/>
+    <image href="canvas3d-mark.svg" x="940" y="681" width="24" height="24"/>
+    <image href="canvas3d-mark.svg" x="1002" y="673" width="32" height="32"/>
+    <image href="canvas3d-mark.svg" x="1082" y="641" width="64" height="64"/>
+    <g font-size="12" fill="#52606E" text-anchor="middle">
+      <text x="898" y="742">16</text><text x="952" y="742">24</text><text x="1018" y="742">32</text><text x="1114" y="742">64px</text>
+    </g>
+    <text x="880" y="790" font-size="16" fill="#2F4C6D">Distinct at every scale</text>
+
+    <circle cx="69" cy="866" r="5" fill="#2F4C6D"/>
+    <text x="86" y="871" font-size="12" fill="#52606E">#2F4C6D</text>
+    <circle cx="179" cy="866" r="5" fill="#26606C"/>
+    <text x="196" y="871" font-size="12" fill="#52606E">#26606C</text>
+    <circle cx="289" cy="866" r="5" fill="#5B4975"/>
+    <text x="306" y="871" font-size="12" fill="#52606E">#5B4975</text>
+    <text x="1216" y="871" text-anchor="end" font-size="12" fill="#52606E">An extruded canvas, an editable scene, a space in motion.</text>
+  </g>
+</svg>

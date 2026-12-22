@@ -26,6 +26,13 @@ const messages = {
     importHint: '创建后生成标准项目目录 (source/ stage1/…stage5/)，project.json 与 CLI 产物互通。',
     deleteConfirm: (n) => `删除项目「${n}」? (移入回收站, 可手动恢复)`,
     trashedToast: '已移入回收站',
+    themeTitle: '配色模板',
+    themeHint: '应用到整个工作台，并自动保存',
+    themeApply: (name) => `应用${name}配色模板`,
+    themeOcean: 'Canvas 蓝',
+    themeForest: '松影青',
+    themeEmber: '暖陶棕',
+    themeIris: '鸢尾紫',
 
     // ── 分割审校 ──
     objects: '物体', resegment: '重新分割',
@@ -137,6 +144,13 @@ const messages = {
     importHint: 'Creates a standard project directory (source/ stage1/…stage5/); project.json stays CLI-compatible.',
     deleteConfirm: (n) => `Delete project "${n}"? (moved to trash, recoverable)`,
     trashedToast: 'Moved to trash',
+    themeTitle: 'Color templates',
+    themeHint: 'Applies throughout the studio and saves automatically',
+    themeApply: (name) => `Apply the ${name} color template`,
+    themeOcean: 'Canvas blue',
+    themeForest: 'Forest mist',
+    themeEmber: 'Warm terracotta',
+    themeIris: 'Iris violet',
 
     objects: 'Objects', resegment: 'Re-segment',
     noObjects: 'No segmentation yet — click "Re-segment" to run PaintParse (mock/YOLO auto fallback)',

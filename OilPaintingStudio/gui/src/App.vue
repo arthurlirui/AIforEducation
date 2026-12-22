@@ -4,6 +4,7 @@ import { ref, computed, onMounted } from 'vue'
 import { api } from './api.js'
 import { t, lang, setLang } from './i18n.js'
 import ProjectHome from './components/ProjectHome.vue'
+import BrandMark from './components/BrandMark.vue'
 import SegmentView from './components/SegmentView.vue'
 import GsView from './components/GsView.vue'
 import SceneView from './components/SceneView.vue'
@@ -75,7 +76,7 @@ onMounted(async () => {
     <!-- 顶栏 -->
     <header style="height:48px;background:var(--panel);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 14px;flex:none">
       <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
-        <span style="width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--acc),var(--pur));display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px">P</span>
+        <BrandMark :size="32" />
         PaintingStudio
       </div>
       <template v-if="project">

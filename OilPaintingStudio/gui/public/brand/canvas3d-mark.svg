@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="canvas3d-title canvas3d-description" fill="none" shape-rendering="geometricPrecision">
+  <title id="canvas3d-title">Canvas3D</title>
+  <desc id="canvas3d-description">An extruded painter's canvas with a plum brushstroke, encircled by a teal scene-graph orbit.</desc>
+
+  <!-- ViewCtrl: the three nodes are connected by a camera orbit. -->
+  <g stroke="#26606C" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 114C10 163 39 207 94 224C151 241 215 194 221 143C225 117 215 90 203 76" stroke-width="9"/>
+    <path d="M195 59 214 65 204 83Z" fill="#26606C" stroke-width="2"/>
+  </g>
+
+  <!-- Canvas3D: a painting plane lifted into a third dimension. -->
+  <g stroke="#2F4C6D" stroke-linejoin="round" stroke-width="7">
+    <path d="M45 75 57 65 166 35 154 45Z" fill="#E7EEF4"/>
+    <path d="M154 45 166 35 199 161 187 171Z" fill="#2F4C6D"/>
+    <path d="M78 201 90 191 199 161 187 171Z" fill="#465F80"/>
+    <path d="M45 75 154 45 187 171 78 201Z" fill="#FFFFFF"/>
+  </g>
+
+  <!-- The painterly gesture is deliberately a single, legible silhouette. -->
+  <path d="M79 143C97 119 121 107 151 104C130 113 116 127 110 145C127 137 140 139 154 148C132 146 112 158 97 176Z" fill="#5B4975"/>
+
+  <g fill="#26606C" stroke="#FFFFFF" stroke-width="3">
+    <circle cx="32" cy="145" r="6"/>
+    <circle cx="83" cy="218" r="6"/>
+    <circle cx="221" cy="146" r="6"/>
+  </g>
+</svg>
