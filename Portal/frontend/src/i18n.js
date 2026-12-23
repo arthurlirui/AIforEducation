@@ -1,5 +1,5 @@
 /**
- * vue-i18n 双语 (默认英语; localStorage 显式选择优先)。
+ * vue-i18n 双语 (Artilus 默认中文; localStorage 显式选择优先)。
  * 同时导出 v1 兼容 API (t / i18n.lang / toggleLang), demo 包装组件零改动迁移。
  */
 import { createI18n } from 'vue-i18n'
@@ -8,7 +8,7 @@ const saved = typeof localStorage !== 'undefined' ? localStorage.getItem('portal
 
 export const i18nInstance = createI18n({
   legacy: false,
-  locale: saved === 'zh' ? 'zh' : 'en',
+  locale: saved === 'en' ? 'en' : 'zh',
   fallbackLocale: 'en',
   messages: {
     en: {

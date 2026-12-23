@@ -31,8 +31,9 @@ MEDIA_DIRS = [
     "GestureCoach/docs/screenshots",
     "OilPaintingPlatform/backend/output",
     "images",
+    "Portal/assets",
 ]
-MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".webm", ".mp4", ".svg"}
+MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".webm", ".mp4", ".svg", ".blend", ".glb"}
 PDF_DIRS = [
     "DotArtKit/paper",
     "OilPaintingStudio/paper",

@@ -1,0 +1,547 @@
+"""Build Artilus' original museum and painterly Starry Night in Blender.
+
+Run from outside the asset directories:
+  blender -b --python Portal/scripts/artilus/build_scenes.py -- \
+    --repo D:/Code/AIforEducation --mode gallery
+"""
+from __future__ import annotations
+
+import argparse
+import math
+import random
+import sys
+from pathlib import Path
+
+import bpy
+import numpy as np
+from mathutils import Vector
+
+ARGS = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+p = argparse.ArgumentParser()
+p.add_argument("--repo", type=Path, required=True)
+p.add_argument("--mode", choices=("gallery", "world"), required=True)
+p.add_argument("--quick", action="store_true")
+p.add_argument("--animate", action="store_true")
+p.add_argument("--frames", type=int, default=96)
+args = p.parse_args(ARGS)
+ROOT = Path(bpy.path.abspath("//"))
+OUT = args.repo / "Portal" / "frontend" / "public" / "artilus" / "assets"
+SOURCE = args.repo / "Portal" / "assets" / "artilus"
+OUT.mkdir(parents=True, exist_ok=True)
+SOURCE.mkdir(parents=True, exist_ok=True)
+(OUT / "textures").mkdir(exist_ok=True)
+random.seed(1889)
+bpy.ops.wm.read_factory_settings(use_empty=True)
+scene = bpy.context.scene
+try:
+    scene.render.engine = "BLENDER_EEVEE_NEXT"
+except TypeError:
+    scene.render.engine = "BLENDER_EEVEE"
+scene.render.resolution_x = 960 if args.quick else 1600
+scene.render.resolution_y = 540 if args.quick else 900
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = "PNG"
+scene.render.image_settings.color_mode = "RGB"
+scene.render.film_transparent = False
+scene.render.fps = 12
+scene.world = bpy.data.worlds.new("Artilus atmosphere")
+scene.world.use_nodes = True
+scene.world.node_tree.nodes["Background"].inputs["Color"].default_value = (.045, .065, .09, 1)
+scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = .35
+scene.world.color = (0.025, 0.025, 0.025)
+scene.view_settings.look = "AgX - Medium High Contrast"
+try:
+    scene.eevee.taa_render_samples = 16 if args.quick else 48
+except AttributeError:
+    pass
+
+
+def rgb(value):
+    value = value.lstrip("#")
+    return tuple(int(value[i:i + 2], 16) / 255 for i in (0, 2, 4))
+
+
+def material(name, color, roughness=.6, metallic=0., emission=0., texture=None):
+    m = bpy.data.materials.new(name)
+    m.diffuse_color = (*rgb(color), 1)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*rgb(color), 1)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    if emission:
+        bsdf.inputs["Emission Color"].default_value = (*rgb(color), 1)
+        bsdf.inputs["Emission Strength"].default_value = emission
+    if texture:
+        tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(str(texture), check_existing=True)
+        m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+        m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Emission Color"])
+        bsdf.inputs["Emission Strength"].default_value = .16
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = .26
+    return m
+
+
+def mesh_obj(name, verts, faces, mat, uvs=None):
+    mesh = bpy.data.meshes.new(name)
+    mesh.from_pydata(verts, [], faces)
+    mesh.update()
+    ob = bpy.data.objects.new(name, mesh)
+    scene.collection.objects.link(ob)
+    if mat:
+        mesh.materials.append(mat)
+    if uvs is not None:
+        uv = mesh.uv_layers.new(name="ArtilusUV")
+        for poly in mesh.polygons:
+            for loop_index in poly.loop_indices:
+                uv.data[loop_index].uv = uvs[mesh.loops[loop_index].vertex_index]
+    return ob
+
+
+def box(name, loc, scale, mat, bevel=0):
+    bpy.ops.mesh.primitive_cube_add(size=1, location=loc)
+    ob = bpy.context.object
+    ob.name = name
+    ob.scale = scale
+    bpy.ops.object.transform_apply(location=False, rotation=False, scale=True)
+    ob.data.materials.append(mat)
+    if bevel:
+        mod = ob.modifiers.new("Hand-finished edges", "BEVEL")
+        mod.width = bevel
+        mod.segments = 3
+        ob.modifiers.new("Weighted surface normals", "WEIGHTED_NORMAL")
+    return ob
+
+
+def box_batch(name, items, mats):
+    verts, faces, indices = [], [], []
+    signs = [(-1,-1,-1),(1,-1,-1),(1,1,-1),(-1,1,-1),(-1,-1,1),(1,-1,1),(1,1,1),(-1,1,1)]
+    local_faces = [(0,1,2,3),(4,7,6,5),(0,4,5,1),(1,5,6,2),(2,6,7,3),(3,7,4,0)]
+    for loc, size, idx in items:
+        base = len(verts)
+        verts.extend([(loc[0] + x*size[0]/2, loc[1] + y*size[1]/2, loc[2] + z*size[2]/2) for x,y,z in signs])
+        faces.extend([tuple(base+j for j in f) for f in local_faces])
+        indices.extend([idx] * 6)
+    ob = mesh_obj(name, verts, faces, None)
+    for mat in mats:
+        ob.data.materials.append(mat)
+    for poly, idx in zip(ob.data.polygons, indices):
+        poly.material_index = int(idx)
+    return ob
+
+
+def cylinder(name, loc, radius, depth, mat, vertices=40):
+    bpy.ops.mesh.primitive_cylinder_add(vertices=vertices, radius=radius, depth=depth, location=loc)
+    ob = bpy.context.object
+    ob.name = name
+    ob.data.materials.append(mat)
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def sphere(name, loc, scale, mat):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=12, radius=1, location=loc)
+    ob = bpy.context.object
+    ob.name = name
+    ob.scale = scale
+    ob.data.materials.append(mat)
+    for p in ob.data.polygons:
+        p.use_smooth = True
+    return ob
+
+
+def tube(name, coords, radius, mat, cyclic=False):
+    curve = bpy.data.curves.new(name, "CURVE")
+    curve.dimensions = "3D"
+    curve.resolution_u = 16
+    curve.bevel_depth = radius
+    curve.bevel_resolution = 3
+    spline = curve.splines.new("POLY")
+    spline.points.add(len(coords)-1)
+    for pt, co in zip(spline.points, coords):
+        point = (*co, 1) if len(co) == 3 else co
+        pt.co = point
+        if len(co) == 4:
+            pt.radius = co[3]
+    spline.use_cyclic_u = cyclic
+    ob = bpy.data.objects.new(name, curve)
+    scene.collection.objects.link(ob)
+    curve.materials.append(mat)
+    bpy.context.view_layer.objects.active = ob
+    ob.select_set(True)
+    bpy.ops.object.convert(target="MESH")
+    ob.select_set(False)
+    return bpy.context.object
+
+
+def light(name, loc, power, color, size=4, target=(0, 0, 0), kind="AREA"):
+    data = bpy.data.lights.new(name, kind)
+    data.energy = power
+    data.color = rgb(color)
+    if kind == "AREA":
+        data.shape = "DISK"
+        data.size = size
+    elif kind == "POINT":
+        data.shadow_soft_size = size
+    ob = bpy.data.objects.new(name, data)
+    ob.location = loc
+    scene.collection.objects.link(ob)
+    if kind == "AREA":
+        ob.rotation_euler = (Vector(target) - ob.location).to_track_quat("-Z", "Y").to_euler()
+    return ob
+
+
+def camera(name, loc, target, lens=32):
+    data = bpy.data.cameras.new(name)
+    ob = bpy.data.objects.new(name, data)
+    ob.location = loc
+    ob.rotation_euler = (Vector(target) - ob.location).to_track_quat("-Z", "Y").to_euler()
+    data.lens = lens
+    scene.collection.objects.link(ob)
+    scene.camera = ob
+    return ob
+
+
+def artwork(name, filename, loc, width, height, mats, rotation=(0, 0, 0)):
+    image = args.repo / "images" / filename
+    art = material(f"{name} — original painting texture", "FFFFFF", .72, texture=image)
+    # A front-facing X/Z rectangle, with a full image UV; frame is real geometry.
+    frame = bpy.data.objects.new(name, None)
+    scene.collection.objects.link(frame)
+    ob = mesh_obj(f"{name}_Artwork", [(-width/2,0,-height/2),(width/2,0,-height/2),(width/2,0,height/2),(-width/2,0,height/2)], [(0,1,2,3)], art, [(0,0),(1,0),(1,1),(0,1)])
+    ob.parent = frame
+    frame.location = loc
+    frame.rotation_euler = rotation
+    bronze, dark, gold = mats
+    for layer, factor, depth in ((0, .13, .18), (1, .07, .23), (2, .026, .27)):
+        outward = width/2 + factor + .055
+        upward = height/2 + factor + .055
+        bar = [dark, bronze, gold][layer]
+        for idx, (pos, size) in enumerate((
+            ((0,-depth/2,upward), (width+2*factor+.22,depth,.11)),
+            ((0,-depth/2,-upward), (width+2*factor+.22,depth,.11)),
+            ((-outward,-depth/2,0), (.11,depth,height+2*factor+.22)),
+            ((outward,-depth/2,0), (.11,depth,height+2*factor+.22)),
+        )):
+            part = box(f"{name}_Frame_{layer}_{idx}", pos, size, bar, .025)
+            part.parent = frame
+    arch = tube(f"{name}_Arched_pediment", [
+        ((width/2+.29)*math.cos(i*math.pi/32), -.02,
+         height/2+.22+.49*math.sin(i*math.pi/32)) for i in range(33)
+    ], .035, gold)
+    arch.parent = frame
+    return frame
+
+
+def painting_texture(name, base, accents, count=1300):
+    rng = np.random.default_rng(sum(map(ord, name)))
+    n = 512
+    canvas = np.zeros((n, n, 4), dtype=np.float32)
+    canvas[:] = (*rgb(base), 1)
+    colors = np.array([rgb(c) for c in accents])
+    for _ in range(count):
+        y, x = rng.integers(0, n, 2)
+        w = int(rng.integers(12, 80))
+        h = int(rng.integers(1, 5))
+        x1, x2 = max(0, x-w//2), min(n, x+w//2)
+        y1, y2 = max(0, y-h//2), min(n, y+h//2)
+        color = colors[rng.integers(0, len(colors))]
+        canvas[y1:y2, x1:x2, :3] = color * rng.uniform(.85, 1.12)
+    canvas[:,:,:3] = np.clip(canvas[:,:,:3], 0, 1)
+    img = bpy.data.images.new(name, width=n, height=n)
+    img.pixels.foreach_set(canvas.ravel())
+    path = OUT / "textures" / f"{name}.png"
+    img.filepath_raw = str(path)
+    img.file_format = "PNG"
+    img.save()
+    img.pack()
+    return path
+
+
+def arch_points(x, y, z, radius, rise, plane="XZ", steps=36):
+    return [(x + radius*math.cos(t*math.pi/steps), y, z + rise*math.sin(t*math.pi/steps)) for t in range(steps+1)]
+
+
+def build_gallery():
+    teal = material("Petrol-blue wall silk", "183D43", .74)
+    ivory = material("Warm limestone", "D3C7A9", .5)
+    pale = material("Carved ivory capitals", "F0DEB5", .42)
+    gold = material("Brushed museum brass", "B29B62", .29, .68)
+    bronze = material("Dark antique gilt", "60503B", .32, .54)
+    dark = material("Walnut frame", "221D1A", .4)
+    marble_a = material("Honed cream marble", "D7CCB3", .29)
+    marble_b = material("Deep teal marble", "243E43", .26)
+    tile_dark = material("Parquet dark walnut", "493E2E", .32)
+    tile_light = material("Parquet light walnut", "907A58", .35)
+    roof = material("Barrel vault blue", "24444C", .75)
+    window = material("Oculus light", "92C7D1", .45, emission=.6)
+    box("Marble foundation", (0,0,-.22), (20.6,28.6,.4), marble_a)
+    # A patterned, richly bordered floor with shallow real geometry.
+    box_batch("Marble inlay", [
+        ((x,y,.008),(.965,.965,.024), int((x+y)%2 == 0))
+        for x in range(-9, 10) for y in range(-13, 14)
+    ], [marble_a, marble_b])
+    box_batch("Walnut gallery border", [
+        ((x,y,.028),(.94,.44,.032), (x+y)%2)
+        for x in [i*.48-9.36 for i in range(40)] for y in (-12.8,12.8)
+    ] + [
+        ((x,y,.028),(.44,.94,.032), (x+y)%2)
+        for x in (-9.48,9.48) for y in [i*.48-12 for i in range(51)]
+    ], [tile_dark,tile_light])
+    for x in (-9.7,9.7):
+        box("Wall dado", (x,0,.65), (.56,28,1.3), ivory)
+        box("High gallery wall", (x,0,2.9), (.4,28,3.5), teal)
+        for z,w in ((1.38,.18),(1.52,.07),(4.72,.2),(4.9,.11)):
+            box("Continuous carved cornice", (x,0,z), (.25,28,w), pale)
+    box("Museum end wall", (0,14,2.7), (20,.45,5.4), teal)
+    box("Entrance shadow wall", (0,-14,2.7), (20,.45,5.4), teal)
+    box("End wall dado", (0,13.7,.65), (20,.36,1.3), ivory)
+    # Barrel vault, overlaid with measured ribs and gilded inner arch bands.
+    verts, faces, uvs = [], [], []
+    for y in (-14,14):
+        for i in range(41):
+            theta = math.pi*i/40
+            verts.append((10*math.cos(theta), y, 4.8+4.6*math.sin(theta)))
+            uvs.append((i/40, (y+14)/28))
+    faces.extend((i, i+1, i+42, i+41) for i in range(40))
+    mesh_obj("Elliptical gallery vault", verts, faces, roof, uvs)
+    for y in (-12,-6,0,6,12):
+        tube("Vault limestone rib", arch_points(0,y,4.8,10,4.6), .12, ivory)
+        tube("Vault gilded inner edge", arch_points(0,y-.035,4.76,9.82,4.51), .032, gold)
+    # Longitudinal coffers and gold fillets.
+    for x in (-7.5,-5,-2.5,0,2.5,5,7.5):
+        z = 4.8 + 4.6*math.sqrt(1-(x/10)**2)
+        box("Longitudinal vault seam", (x,0,z), (.09,28,.09), gold)
+    # Pilasters and architraves create the neoclassical visual rhythm.
+    for side in (-1,1):
+        for y in (-11.8,-5.8,.2,6.2,12.2):
+            x = 9.48*side
+            box("Fluted pilaster shaft", (x,y,2.75), (.5,.54,3.25), ivory, .035)
+            for offset in (-.18,0,.18):
+                box("Inset shaft flute", (x-side*.266,y+offset,2.8), (.012,.035,2.65), bronze)
+            box("Pilaster base", (x-side*.02,y,1.2), (.64,.75,.24), pale, .035)
+            box("Corinthian capital", (x-side*.03,y,4.46), (.77,.87,.24), pale, .025)
+            box("Capital gilded detail", (x-side*.05,y,4.61), (.82,.92,.055), gold)
+    # Three monumental end-wall frames, plus four side works.
+    exhibits = [
+        ("StarryNight", "Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", (0,13.66,3.05), 4.5,3.56,(0,0,0)),
+        ("MonaLisa", "TheMonaLisa.jpg", (-5.65,13.66,3.05), 2.65,3.93,(0,0,0)),
+        ("PissarroGarden", "GardenOfLesMathurinsAtPontoise.jpg", (5.65,13.66,3.05), 4.1,3.15,(0,0,0)),
+        ("LastSupper", "LastSupper.jpg", (-9.62,4.8,3.0), 5.5,2.75,(0,0,-math.pi/2)),
+        ("Annunciation", "Annunciation.jpg", (-9.62,-5.6,3.0), 3.6,4.05,(0,0,-math.pi/2)),
+        ("LadyErmine", "Lady with an Ermine.jpg", (9.62,4.8,3.0), 2.65,3.8,(0,0,math.pi/2)),
+        ("PortraitMusician", "Portrait of a Musician.jpg", (9.62,-5.6,3.0), 2.85,3.65,(0,0,math.pi/2)),
+    ]
+    for name, filename, loc, width, height, rot in exhibits:
+        artwork(name, filename, loc, width, height, (bronze,dark,gold), rot)
+        light(f"{name} warm museum spot", (loc[0]*.86,loc[1]-3,5.5), 160,"FFE3B0",2,loc)
+    # Center exhibit focus ring, seating and barrier-free paths.
+    for radius in (2.0,2.08,2.14):
+        tube("Artilus floor medallion", [(radius*math.cos(i*math.tau/80),-3+radius*math.sin(i*math.tau/80),.045) for i in range(81)], .024, gold)
+    for x in (-4,4):
+        box("Walnut gallery bench", (x,1,.59), (1.05,3.4,.18), dark, .08)
+        for y in (-.2,2.2):
+            box("Bench limestone foot", (x,y,.29), (.7,.32,.58), ivory, .025)
+    # Oculus and a sunburst at the vault apex.
+    for r in (1.55,1.66,1.75):
+        tube("Oculus gilt rings", [(r*math.cos(i*math.tau/80),6+r*math.sin(i*math.tau/80),9.28) for i in range(81)], .035, gold)
+    cylinder("Luminous oculus", (0,6,9.26), 1.51,.035,window,64)
+    for i in range(24):
+        a = math.tau*i/24
+        tube("Oculus sunburst", [(1.83*math.cos(a),6+1.83*math.sin(a),9.18),(2.38*math.cos(a),6+2.38*math.sin(a),9.13)], .04, gold)
+    # Keep the end-wall arch clear of the artwork focal area.
+    light("Soft ambient gallery", (0,-1,8.6), 2200, "E2F1F1",10, (0,0,0))
+    light("Entrance warm bounce", (0,-9,5), 1300, "FFDCAA",7, (0,6,3))
+    light("Rear art focus", (0,9,7), 1550, "E2EEF4",6, (0,13.5,3))
+    camera("MuseumHero", (0,-11.6,3.15), (0,8,3.5), 27)
+    return OUT/"museum.blend"
+
+
+def house(name, x, y, w, d, h, mats):
+    wall, roof, window, dark = mats
+    z = .6
+    box(f"{name}_painted_walls", (x,y,z+h/2), (w,d,h), wall, .055)
+    verts = [(x-w*.57,y-d*.57,z+h),(x+w*.57,y-d*.57,z+h),(x-w*.57,y+d*.57,z+h),(x+w*.57,y+d*.57,z+h),
+             (x,y-d*.57,z+h+d*.45),(x,y+d*.57,z+h+d*.45)]
+    mesh_obj(f"{name}_blue_hip_roof", verts, [(0,1,4),(2,5,3),(0,4,5,2),(1,3,5,4)], roof,
+             [(0,0),(1,0),(0,1),(1,1),(.5,0),(.5,1)])
+    for side in (-1,1):
+        for level in range(2):
+            box(f"{name}_warm_window", (x+side*w*.24,y-d/2-.024,z+.55+level*.95),(.32,.035,.47),window,.035)
+            box(f"{name}_window_cross", (x+side*w*.24,y-d/2-.049,z+.55+level*.95),(.027,.01,.43),dark)
+            box(f"{name}_window_cross", (x+side*w*.24,y-d/2-.05,z+.55+level*.95),(.27,.01,.025),dark)
+    box(f"{name}_door",(x,y-d/2-.035,z+.45),(.44,.05,.9),dark,.025)
+
+
+def curved_hill(name, mat, offset=0):
+    verts, faces, uvs = [], [], []
+    nx, ny = 65, 70
+    for j in range(ny+1):
+        y = -27 + j*1.2
+        for i in range(nx+1):
+            x = -42 + i*1.3
+            z = -.8 + .028*(y+20) + .85*math.sin(x*.13+y*.08+offset) + .4*math.cos(x*.23-y*.12)
+            z += 5.5*math.exp(-((x-22)**2/360+(y-40)**2/240))
+            z += 3.2*math.exp(-((x+22)**2/230+(y-40)**2/320))
+            verts.append((x,y,z))
+            uvs.append((i/5,j/5))
+    for j in range(ny):
+        for i in range(nx):
+            a = j*(nx+1)+i
+            faces.append((a,a+1,a+nx+2,a+nx+1))
+    ob = mesh_obj(name,verts,faces,mat,uvs)
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def build_world():
+    sky = painting_texture("NightSky","12324E",["1A4266","236080","325F8C","0D2949"],1800)
+    hilltex = painting_texture("RollingHills","426C71",["507D80","345868","76948B","2C5360"],1400)
+    walltex = painting_texture("OchreWalls","B6A17E",["C6B791","9F8667","D0B58C"],1100)
+    rooftex = painting_texture("Roofs","2D4D76",["4B6F95","203655","467AA0"],1000)
+    cypresstex = painting_texture("Cypress","142E30",["1A4440","2A5950","355B4C","213834"],1300)
+    groundtex = painting_texture("VillageGround","727D72",["61736D","849382","4F6967"],1400)
+    sky_mat = material("Deep expressive night", "234D77",.9,texture=sky)
+    sky_crop = OUT / "textures" / "StarrySkyCrop.png"
+    hills_mat = material("Rolling painted terrain", "476F74",.92,texture=hilltex)
+    wall_mat = material("Earthen ochre brushwork", "C6B38D",.85,texture=walltex)
+    roof_mat = material("Blue brush-stroke roofs", "33577E",.75,texture=rooftex)
+    cypress_mat = material("Impasto cypress", "193E36",.85,texture=cypresstex)
+    ground_mat = material("Painted village floor", "69796E",.85,texture=groundtex)
+    blue = material("Cerulean brush gestures", "2D6D93",.72,emission=.05)
+    lightblue = material("Silver-blue brush gestures", "6C9DB3",.72,emission=.06)
+    yellow = material("Cadmium stars and lamplight", "F4CA62",.38,emission=2.4)
+    warm = material("Warm lit windows", "FFCE70",.35,emission=1.8)
+    dark = material("Deep painted shadows", "152F3B",.8)
+    # The source painting is shown beside the scene in the user interface;
+    # this backdrop reuses its actual upper-sky brushwork, not a fabricated frame.
+    cyclorama_mat = material("Original brushwork sky cyclorama", "315B7A",.88,texture=sky_crop)
+    mesh_obj("Original painted sky", [(-60,45,-5),(60,45,-5),(60,45,46),(-60,45,46)], [(0,1,2,3)], cyclorama_mat,
+             [(0,0),(1,0),(1,1),(0,1)])
+    curved_hill("Expanded painted landscape",hills_mat)
+    box("Painted village floor",(0,8,-1.3),(84,84,.2),ground_mat)
+    # A winding, paint-textured path continues behind the original frame boundary.
+    verts,faces,uvs=[],[],[]
+    for i in range(90):
+        y=-22+i*.83
+        cx=4.4*math.sin(y*.071)+2
+        width=2.5+.4*math.sin(i*.3)
+        for side in (-1,1):
+            verts.append((cx+side*width,y,.46))
+            uvs.append(((side+1)/2,i/4))
+        if i:
+            a=2*i
+            faces.append((a-2,a-1,a+1,a))
+    mesh_obj("A road beyond the painting",verts,faces,wall_mat,uvs)
+    # Central village and the larger explorable world beyond it.
+    houses=[(-7,1,3.2,3.0,3.0),(-1,3,3.4,3.4,3.5),(6,6,3.1,3.2,3.1),
+            (11,12,3.7,3.1,3.4),(-10,11,3.2,3.3,3.0),(-16,17,3.8,3.4,3.3),
+            (1,18,3.4,3.3,3.2),(18,24,4.2,3.8,4.0),(-7,26,3.5,3.2,3.6),
+            (8,30,4.0,3.5,3.8),(24,34,4.1,3.8,4.0),(-19,33,3.8,3.4,3.5)]
+    for i,(x,y,w,d,h) in enumerate(houses):
+        house(f"Village_{i:02d}",x,y,w,d,h,(wall_mat,roof_mat,warm,dark))
+    house("SaintRemyChurch",1,11,3.2,5,6.1,(wall_mat,roof_mat,warm,dark))
+    churchtower = bpy.data.objects.get("SaintRemyChurch_painted_walls")
+    churchtower.scale.x *= .65
+    box("Church tower",(1,11,7),(1.5,1.7,6.2),wall_mat,.035)
+    bpy.ops.mesh.primitive_cone_add(vertices=4,radius1=1.4,radius2=0,depth=4.5,location=(1,11,12),rotation=(0,0,math.pi/4))
+    steeple=bpy.context.object
+    steeple.name="Church blue steeple"
+    steeple.data.materials.append(roof_mat)
+    sphere("Church star-cross finial",(1,11,14.55),(.1,.1,.3),yellow)
+    # Flame-shaped cypress, built from tapering three-dimensional brush forms.
+    tube("CypressMain", [(-9,-1,0,1.1),(-9.4,-.4,3,1.15),(-8.4,-.1,6,1.0),(-9.1,.3,9,.72),(-7.9,.4,12,.4),(-8.4,.6,14.7,.03)],1.0,cypress_mat)
+    for i in range(15):
+        z = 2.7+i*.67
+        side = -1 if i%2 else 1
+        reach = 3.4*(1-i/19)
+        tube(f"CypressBrush_{i:02d}", [(-9,0,z,.65),(-9+side*reach*.7,-.1,z+1,.38),(-9+side*reach,.4,z+1.7,.12),(-9+side*reach*.8,.6,z+2.5,.015)],.66,cypress_mat)
+    tube("CypressCompanion", [(-11,3,0,.65),(-12,3.6,4,.7),(-10.9,4.0,7,.42),(-11.3,4.6,10,.03)],.65,cypress_mat)
+    # Sculpted impasto gestures give the moving world actual painted volume.
+    for idx,(cx,cz,radius,turns) in enumerate(((-5,23,6.4,1.7),(19,24,4.1,1.55))):
+        for stroke in range(2):
+            coords=[]
+            for i in range(130):
+                t=i/129
+                a=t*math.tau*turns+stroke*.1
+                r=radius*(.25+.75*t)+stroke*.18
+                coords.append((cx+r*math.cos(a),29+stroke*.22,cz+.52*r*math.sin(a)))
+            tube(f"SkySpiral_{idx}_{stroke}",coords,.11 if stroke else .16,blue if stroke%2 else lightblue)
+    for i in range(11):
+        x = -25 + i*5.1
+        z = 21.4 + 2.8*math.sin(i*1.7)
+        y = 30 + math.cos(i)*1.4
+        sphere(f"Star_{i:02d}",(x,y,z),(.48,.28,.48),yellow)
+        for j in range(3):
+            r=.7+j*.28
+            tube(f"StarHalo_{i:02d}_{j}",[(x+r*math.cos(t*math.tau/40),y,z+r*math.sin(t*math.tau/40)) for t in range(41)],.035,lightblue)
+    sphere("Quiet painted moon",(24,35,27),(1.15,.24,1.15),yellow)
+    # Distant visual brush-strokes are scene geometry, not a static backdrop video.
+    for i in range(32):
+        x=-35+(i%8)*9.1
+        z=15+(i//8)*1.35
+        tube(f"HorizonDash_{i:02d}",[(x,36,z),(x+3.8,36,z+.5),(x+6.2,36,z+.35)],.095,lightblue if i%3 else blue)
+    lantern = material("Tiny path lanterns","FBC879",.4,emission=2.5)
+    for i in range(14):
+        y=-14+i*4
+        x=4.4*math.sin(y*.071)+5
+        cylinder(f"LanternPost_{i}",(x,y,1.4),.045,2.7,dark,12)
+        sphere(f"LanternGlow_{i}",(x,y,2.9),(.16,.16,.23),lantern)
+    light("Moonlit blue world",(0,13,24),4200,"8EBCF0",12,(0,7,2))
+    light("Village warm fill",(0,-10,12),2700,"FFBD7C",12,(0,12,4))
+    light("Expanded world rim",(22,25,18),3000,"9FCDE0",12,(0,18,5))
+    world_camera = camera("StarryWorldCamera",(18,-27,12),(0,13,9),34)
+    for frame,loc,target in (
+        (1,(18,-27,12),(0,13,9)),
+        (48,(8,-22,10),(-3,14,11)),
+        (96,(-7,-16,10),(-5,15,12)),
+    ):
+        world_camera.location=loc
+        world_camera.rotation_euler=(Vector(target)-world_camera.location).to_track_quat("-Z","Y").to_euler()
+        world_camera.keyframe_insert(data_path="location",frame=frame)
+        world_camera.keyframe_insert(data_path="rotation_euler",frame=frame)
+    scene.frame_end=args.frames
+    scene.frame_set(1)
+    return OUT/"starry-world.blend"
+
+
+blend_path = build_gallery() if args.mode == "gallery" else build_world()
+# Convert any remaining curves and save a portable editable source before stripping render helpers for GLB.
+bpy.ops.object.select_all(action="DESELECT")
+for ob in list(scene.objects):
+    if ob.type == "MESH":
+        ob.select_set(True)
+bpy.ops.file.pack_all()
+bpy.ops.wm.save_as_mainfile(filepath=str(SOURCE/blend_path.name))
+bpy.ops.export_scene.gltf(
+    filepath=str(OUT/(args.mode+".glb")), export_format="GLB", use_selection=True,
+    export_apply=True, export_cameras=False, export_lights=False, export_animations=False,
+    export_extras=True,
+)
+scene.render.resolution_x = 960 if args.quick else 1600
+scene.render.resolution_y = 540 if args.quick else 900
+if args.mode == "gallery":
+    scene.camera=bpy.data.objects["MuseumHero"]
+else:
+    scene.frame_set(1)
+scene.render.filepath=str(OUT/(args.mode+"-poster.png"))
+bpy.ops.render.render(write_still=True)
+if args.mode == "world":
+    for frame,label in ((1,"village"),(48,"sky"),(96,"expanded")):
+        scene.frame_set(frame)
+        scene.render.filepath=str(OUT/f"world-{label}.png")
+        bpy.ops.render.render(write_still=True)
+if args.animate and args.mode == "world":
+    frames = OUT / "animation-frames"
+    frames.mkdir(exist_ok=True)
+    scene.render.resolution_x=960
+    scene.render.resolution_y=540
+    scene.render.image_settings.color_mode="RGB"
+    for frame in range(1,args.frames+1):
+        scene.frame_set(frame)
+        scene.render.filepath=str(frames/f"frame_{frame:04d}.png")
+        bpy.ops.render.render(write_still=True)
+print(f"ARTILUS_ASSET_COMPLETE {blend_path}",flush=True)

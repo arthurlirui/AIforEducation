@@ -1,0 +1,13 @@
+{
+  "name": "artilus-competition-deck",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build:deck": "node scripts/build_pitch.mjs",
+    "test:deck": "node scripts/check_pitch.mjs"
+  },
+  "devDependencies": {
+    "pptxgenjs": "^4.0.1",
+    "sharp": "^0.34.0"
+  }
+}

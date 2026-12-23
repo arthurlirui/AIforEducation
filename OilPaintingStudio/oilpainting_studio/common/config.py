@@ -82,6 +82,12 @@ class Settings:
     comfy_host: str = "127.0.0.1"
     comfy_port: int = 8188
 
+    # Artilus live generation / curated local artifacts
+    artilus_output_dir: Path = field(default_factory=lambda: PROJECT_ROOT / "output" / "artilus")
+    artilus_blender_path: str = ""
+    artilus_curated_gltf: str = ""
+    artilus_allow_video: bool = False
+
     # ── Revive 管线（原 OilPaintingRevive）配置 ──
     # 修复：config/settings.yaml 引用了这些字段但 dataclass 原先未声明，
     # 代码各处直接 settings.focal_length 访问，会 AttributeError。
@@ -223,6 +229,11 @@ def load_settings(settings_path: Path | None = None) -> Settings:
     s.llm_model = os.getenv("LLM_MODEL", s.llm_model)
     s.comfy_host = os.getenv("COMFY_HOST", s.comfy_host)
     s.comfy_port = int(os.getenv("COMFY_PORT", str(s.comfy_port)))
+    # Artilus: deliberate opt-in only; defaults cannot enable video or select arbitrary input paths.
+    s.artilus_output_dir = Path(os.getenv("ARTILUS_OUTPUT_DIR", str(s.artilus_output_dir)))
+    s.artilus_blender_path = os.getenv("ARTILUS_BLENDER_PATH", s.artilus_blender_path)
+    s.artilus_curated_gltf = os.getenv("ARTILUS_CURATED_GLTF", s.artilus_curated_gltf)
+    s.artilus_allow_video = os.getenv("ARTILUS_ALLOW_VIDEO", "").strip() == "1"
     # ffmpeg 路径：env 优先
     s.ffmpeg_path = os.getenv("FFMPEG_PATH") or s.ffmpeg_path or ""
 

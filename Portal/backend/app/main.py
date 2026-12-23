@@ -18,13 +18,13 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .routers import content, health, media
+from .routers import artilus, content, health, media
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logger = logging.getLogger("portal")
 
 # 保留给 API 与媒体的前缀 (fallback 一律不接管)
-_RESERVED = ("api/", "media/", "pdf/", "assets/", "docs")
+_RESERVED = ("api/", "media/", "pdf/", "assets/", "artilus/", "docs")
 
 
 def create_app() -> FastAPI:
@@ -36,10 +36,11 @@ def create_app() -> FastAPI:
     app.add_middleware(
         CORSMiddleware,
         allow_origins=config.CORS_ORIGINS,
-        allow_methods=["GET"],
+        allow_methods=["GET", "POST"],
         allow_headers=["*"],
     )
     app.include_router(health.router)
+    app.include_router(artilus.router)
     app.include_router(content.router)
     app.include_router(media.router)
 
@@ -62,6 +63,10 @@ def create_app() -> FastAPI:
         assets = dist / "assets"
         if assets.is_dir():
             app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+        public_artilus = dist / "artilus"
+        if public_artilus.is_dir():
+            # Keep curated artwork/models separate from the SPA history fallback.
+            app.mount("/artilus", StaticFiles(directory=str(public_artilus)), name="artilus")
         logger.info("前端静态托管: %s", dist)
 
         @app.get("/{full_path:path}", include_in_schema=False)

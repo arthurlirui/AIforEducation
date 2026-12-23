@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="title desc">
+  <title id="title">Artilus 鹦鹉螺与书页标志</title>
+  <desc id="desc">海青色鹦鹉螺螺旋与珊瑚橙色展开书页，象征艺术启迪学习。</desc>
+  <rect width="128" height="128" rx="24" fill="#F7F3EA"/>
+  <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M100 82 C108 54 91 20 63 15 C31 9 10 35 15 67 C20 97 53 113 80 96 C101 82 103 53 85 38 C67 23 40 31 33 52 C26 74 46 91 65 79 C79 70 81 50 68 42 C58 35 45 41 44 52 C43 62 52 68 60 62" stroke="#1D8F87" stroke-width="6.5"/>
+    <g stroke="#F7F3EA" stroke-width="2.8">
+      <path d="M63 12 L60 29 M29 24 L42 36 M15 52 L31 55 M23 89 L37 80 M90 96 L80 81 M103 60 L89 59 M47 34 L52 47 M35 67 L47 63"/>
+    </g>
+    <path d="M38 87 C50 82 60 84 64 89 C69 84 80 82 92 87 L89 103 C79 99 69 101 64 105 C58 101 48 99 39 103 Z" fill="#F7F3EA" stroke="#F07152" stroke-width="3.2"/>
+    <path d="M64 89 V104" stroke="#F07152" stroke-width="2.6"/>
+  </g>
+</svg>

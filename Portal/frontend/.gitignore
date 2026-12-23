@@ -1,0 +1,7 @@
+# Playwright's transient reports are reproduced by test commands.
+test-results/
+playwright-report/
+
+# Rendered frame caches are reproducible through scripts/artilus/generate_assets.py.
+# GLB models, posters and final MP4/WebM remain tracked production assets.
+public/artilus/assets/animation-frames/

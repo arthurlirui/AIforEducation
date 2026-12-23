@@ -12,6 +12,9 @@ export const router = createRouter({
   history: createWebHistory(),
   routes: [
     { path: '/', name: 'home', component: HomeView },
+    { path: '/experience/gallery', name: 'artilus-gallery', component: () => import('../views/experience/GalleryView.vue') },
+    { path: '/experience/reimagine', name: 'artilus-reimagine', component: () => import('../views/experience/ReimagineView.vue') },
+    { path: '/experience/animation', name: 'artilus-animation', component: () => import('../views/experience/AnimationView.vue') },
     { path: '/projects', name: 'projects', component: ProjectsView },
     { path: '/project/:id', name: 'project', component: ProjectDetailView },
     { path: '/demo/:id', name: 'demo', component: DemoView },
@@ -20,7 +23,9 @@ export const router = createRouter({
     { path: '/about', name: 'about', component: AboutView },
     { path: '/:pathMatch(.*)*', redirect: '/' },
   ],
-  scrollBehavior(_to, _from, savedPosition) {
-    return savedPosition || { top: 0 }
+  scrollBehavior(to, _from, savedPosition) {
+    if (savedPosition) return savedPosition
+    if (to.hash) return { el: to.hash, behavior: 'smooth' }
+    return { top: 0 }
   },
 })

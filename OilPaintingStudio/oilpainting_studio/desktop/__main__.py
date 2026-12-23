@@ -21,6 +21,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from ..artilus.api import router as artilus_router
 from .api import router as demo_router
 
 logging.basicConfig(level=logging.INFO,
@@ -36,6 +37,7 @@ app = FastAPI(title="PaintingStudio Desktop Demo", version="0.1.0")
 app.add_middleware(CORSMiddleware, allow_origins=["*"],
                    allow_methods=["*"], allow_headers=["*"])
 app.include_router(demo_router)
+app.include_router(artilus_router)
 
 # 桌面端承载完整前端 (六个视图), 因此工作台 API 也必须挂载:
 # 否则 /api/projects 等 404 → 画作库/分割/组装页面"无反应"。

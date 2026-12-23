@@ -1,10 +1,17 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import { fileURLToPath, URL } from 'node:url'
 
 // 开发期代理到 FastAPI 后端 (8760); 生产期前端构建后由后端单进程托管
 // (history 路由的深链接直刷由后端 SPA fallback 回 index.html)
 export default defineConfig({
   plugins: [vue()],
+  resolve: {
+    alias: {
+      '@artrealm': fileURLToPath(new URL('../../ArtRealm3D/frontend/src', import.meta.url)),
+    },
+  },
+  test: { environment: 'jsdom', include: ['tests/unit/**/*.test.js'] },
   build: {
     rollupOptions: {
       output: {
