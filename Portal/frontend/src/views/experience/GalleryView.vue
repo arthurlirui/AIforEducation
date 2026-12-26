@@ -7,6 +7,7 @@ import { useTourTimeline } from '@artrealm/composables/useTourTimeline.js'
 import { MuseumScene } from '../../three/MuseumScene.js'
 import { loadCurated } from '../../artilus/content.js'
 import { artilusText } from '../../artilus/text.js'
+import { gallery as fetchMarketGallery } from '../../api/market.js'
 import ExperienceShell from '../../components/artilus/ExperienceShell.vue'
 import SceneLoader from '../../components/artilus/SceneLoader.vue'
 
@@ -21,6 +22,9 @@ const chapters = ref([])
 const status = ref('loading')
 const errorMessage = ref('')
 const selected = ref(null)
+const booths = ref([])
+const selectedInstallation = ref(null)
+const appreciationOpen = ref(false)
 const activeQuiz = ref(false)
 const quizIndex = ref(0)
 const answer = ref(null)
@@ -30,15 +34,33 @@ const tour = useTourTimeline(chapters, { onTourEnd: () => { activeQuiz.value = t
 const starry = computed(() => catalog.value?.artworks.find(a => a.id === 'starry-night'))
 const currentQuiz = computed(() => catalog.value?.quiz?.[quizIndex.value])
 
+function formatPrice(cents) {
+  const value = Number(cents) || 0
+  return `¥${(value / 100).toLocaleString('zh-CN', { maximumFractionDigits: value % 100 ? 2 : 0 })}`
+}
 function statusChanged(value, message = '') {
   status.value = value
   errorMessage.value = message
   if (value === 'ready' && tour.playing.value && selected.value) scene?.focusArtwork(selected.value)
 }
-function chooseArtwork(art, focus = true) {
+function chooseArtwork(art, focus = true, showAppreciation = false) {
   selected.value = art
+  selectedInstallation.value = null
+  appreciationOpen.value = showAppreciation
   if (focus) scene?.focusArtwork(art)
   if (tour.playing.value || tour.progress.value > 0) { tour.pause(); tour.goto(0) }
+}
+function chooseBooth(installation, focus = true) {
+  selectedInstallation.value = installation
+  appreciationOpen.value = false
+  if (focus) scene?.focusSlot(installation.slot)
+  if (tour.playing.value || tour.progress.value > 0) { tour.pause(); tour.goto(0) }
+}
+async function loadBooths() {
+  try {
+    booths.value = await fetchMarketGallery()
+    scene?.setInstallations(booths.value)
+  } catch { booths.value = [] }
 }
 function startTour() {
   if (!catalog.value || scene?.disposed) return
@@ -49,6 +71,7 @@ function selectChapter() {
   const star = starry.value
   if (!star) return
   selected.value = star
+  appreciationOpen.value = false
   scene?.focusArtwork(star)
 }
 function returnEntrance() {
@@ -66,8 +89,10 @@ async function initScene() {
       artworks: catalog.value.artworks,
       bounds: catalog.value.bounds,
       benches: catalog.value.benches,
+      installations: booths.value,
       onStatus: statusChanged,
-      onSelect: art => chooseArtwork(art, false),
+      onSelect: (art, context) => chooseArtwork(art, false, context?.source === 'appreciation'),
+      onSelectInstallation: (installation, slot) => chooseBooth({ ...installation, slot: installation.slot || slot }, false),
     })
     scene.start()
   } catch (error) { statusChanged('error', error.message) }
@@ -77,6 +102,7 @@ onMounted(async () => {
     catalog.value = await loadCurated()
     chapters.value = catalog.value.chapters
     selected.value = catalog.value.artworks[0]
+    await loadBooths()
     await nextTick()
     if (stageVisible.value) await initScene()
     if (route.query.tour === '1') startTour()
@@ -139,19 +165,56 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
             <button class="end-tour" @click="activeQuiz = true; tour.pause(); answer = null; quizIndex = 0">{{ text.endTour }} →</button>
           </section>
           <template v-else>
-            <div class="panel-eyebrow">{{ text.catalog }} <span>07</span></div>
+            <div class="panel-eyebrow">{{ text.catalog }} <span>{{ String(catalog?.artworks.length || 0).padStart(2, '0') }}</span></div>
             <div class="work-list">
-              <button v-for="(art, index) in catalog?.artworks || []" :key="art.id" :class="{ active: selected?.id === art.id }" @click="chooseArtwork(art)">
+              <button v-for="(art, index) in catalog?.artworks || []" :key="art.id" :class="{ active: selected?.id === art.id && !selectedInstallation }" @click="chooseArtwork(art)">
                 <img :src="art.image" :alt="locale === 'zh' ? art.title_zh : art.title_en" />
                 <span><strong>{{ locale === 'zh' ? art.title_zh : art.title_en }}</strong><small>{{ locale === 'zh' ? art.artist_zh : art.artist_en }}</small></span>
                 <i>0{{ index + 1 }}</i>
               </button>
             </div>
-            <section v-if="selected" class="lesson-card">
+            <section class="booth-section">
+              <div class="booth-head">
+                <span>GUEST BOOTHS · {{ text.marketGuestBooths }}</span>
+                <router-link to="/experience/market">{{ text.marketRentYourBooth }} ↗</router-link>
+              </div>
+              <div v-if="booths.length" class="booth-list">
+                <button v-for="inst in booths" :key="inst.id" :class="{ active: selectedInstallation?.id === inst.id }" @click="chooseBooth(inst)">
+                  <img :src="inst.image_url" :alt="inst.title" />
+                  <span><strong>{{ inst.title }}</strong><small>{{ inst.artist_name }} · {{ formatPrice(inst.price_cents) }}<template v-if="inst.status === 'sold'"> · {{ text.marketSoldBadge }}</template></small></span>
+                </button>
+              </div>
+              <router-link v-else class="booth-empty" to="/experience/market">{{ text.marketRentYourBooth }} ↗</router-link>
+            </section>
+            <section v-if="selectedInstallation" class="lesson-card booth-card">
+              <p class="lesson-no">GUEST BOOTH · {{ selectedInstallation.slot?.[locale === 'zh' ? 'label_zh' : 'label_en'] || selectedInstallation.slot_id }}</p>
+              <h2>{{ selectedInstallation.title }}</h2>
+              <p class="lesson-about">{{ selectedInstallation.artist_name }}</p>
+              <img class="booth-preview" :src="selectedInstallation.image_url" :alt="selectedInstallation.title" />
+              <p>{{ selectedInstallation.description }}</p>
+              <p class="booth-price">{{ formatPrice(selectedInstallation.price_cents) }}<span v-if="selectedInstallation.status === 'sold'"> · {{ text.marketSoldBadge }}</span></p>
+              <router-link class="button-tonal booth-cta" :to="{ path: '/experience/market', query: { buy: selectedInstallation.id } }">{{ text.marketViewInMarket }} ↗</router-link>
+              <button class="read-source" @click="selectedInstallation = null">{{ text.marketBackToArtworks }}</button>
+            </section>
+            <section v-else-if="selected" class="lesson-card">
               <p class="lesson-no">CURRENT VIEW · {{ selected.year }}</p>
               <h2>{{ locale === 'zh' ? selected.title_zh : selected.title_en }}</h2>
               <p class="lesson-about">{{ selected.collection }}</p>
-              <h3>{{ text.artTask }}</h3>
+              <button
+                class="appreciation-toggle" :aria-expanded="appreciationOpen" aria-controls="artwork-appreciation"
+                @click="appreciationOpen = !appreciationOpen"
+              >
+                {{ appreciationOpen ? text.hideAppreciation : text.readAppreciation }}
+                <span aria-hidden="true">{{ appreciationOpen ? '−' : '↗' }}</span>
+              </button>
+              <section v-if="appreciationOpen" id="artwork-appreciation" class="appreciation" :aria-label="text.readAppreciation">
+                <p class="appreciation-kicker">{{ text.artAbout }}</p>
+                <article v-for="part in selected.appreciation?.sections || []" :key="part.id">
+                  <h3>{{ locale === 'zh' ? part.title_zh : part.title_en }}</h3>
+                  <p>{{ locale === 'zh' ? part.text_zh : part.text_en }}</p>
+                </article>
+              </section>
+              <h3 class="observation-title">{{ text.artTask }}</h3>
               <p>{{ locale === 'zh' ? selected.lesson_zh : selected.lesson_en }}</p>
               <button class="read-source" @click="scene?.focusArtwork(selected)">{{ text.focus }} ↗</button>
               <details class="rights">
@@ -213,12 +276,32 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
 .work-list strong { font-size: 12px; font-weight: 600; }
 .work-list small { color: var(--text-faint); font-size: 10px; }
 .work-list i { color: var(--text-faint); font-family: var(--font-mono); font-size: 10px; font-style: normal; }
+.booth-section { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line-soft); }
+.booth-head { display: flex; flex-direction: column; gap: 5px; margin-bottom: 10px; color: var(--text-faint); font-size: 9px; letter-spacing: .08em; }
+.booth-head a, .booth-empty { color: var(--primary); font-size: 11px; letter-spacing: 0; }
+.booth-list { display: flex; flex-direction: column; gap: 4px; }
+.booth-list button { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 6px; border: 1px solid transparent; border-radius: 9px; background: transparent; color: var(--text); text-align: left; cursor: pointer; }
+.booth-list button:hover, .booth-list button.active { border-color: var(--line-soft); background: var(--primary-soft); }
+.booth-list img { width: 40px; height: 40px; object-fit: cover; border-radius: 5px; }
+.booth-list button > span { display: flex; flex-direction: column; min-width: 0; }
+.booth-list strong { font-size: 11px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+.booth-list small { color: var(--text-faint); font-size: 9px; }
+.booth-card .booth-preview { display: block; width: 100%; max-height: 190px; margin: 12px 0; object-fit: contain; border-radius: 8px; background: var(--surface-lowest); }
+.booth-price { color: var(--primary) !important; font-family: var(--font-mono); font-size: 15px !important; font-weight: 600; }
+.booth-cta { width: 100%; min-height: 40px; margin: 8px 0 12px; padding: 7px 12px; font-size: 11px; }
 .lesson-card { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line-soft); }
 .lesson-no { margin: 0; color: var(--primary); font-size: 9px; letter-spacing: .1em; }
 .lesson-card h2 { margin: 9px 0 5px; font-size: 23px; font-weight: 600; letter-spacing: -.02em; }
 .lesson-card h3 { margin: 18px 0 7px; font-size: 12px; }
 .lesson-card p { margin: 7px 0; color: var(--text-dim); font-size: 12px; line-height: 1.8; }
 .lesson-card .lesson-about { color: var(--text-faint); font-size: 10px; }
+.appreciation-toggle { display: flex; align-items: center; justify-content: space-between; gap: 14px; width: 100%; min-height: 42px; margin-top: 13px; padding: 9px 12px; border: 1px solid var(--line-soft); border-radius: 8px; background: var(--primary-soft); color: var(--primary); font-size: 12px; font-weight: 600; text-align: left; cursor: pointer; }
+.appreciation-toggle span { font-size: 17px; }
+.appreciation { margin-top: 17px; padding: 15px; border: 1px solid var(--line-soft); border-radius: 10px; background: var(--surface-low); }
+.appreciation-kicker { margin: 0 0 5px !important; color: var(--primary) !important; font-size: 10px !important; font-weight: 650; }
+.appreciation article { padding-top: 13px; margin-top: 12px; border-top: 1px solid var(--line-soft); }
+.appreciation h3, .observation-title { margin: 11px 0 6px; font-size: 12px; }
+.appreciation p { font-size: 12px; line-height: 1.85; }
 .read-source { padding: 0; border: 0; background: transparent; color: var(--primary); font-size: 12px; cursor: pointer; }
 .rights { margin-top: 16px; color: var(--text-faint); font-size: 10px; }
 .rights summary { cursor: pointer; }
@@ -257,6 +340,7 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
 .answer.correct { background: #d3e8db; border-color: #71a48c; }
 .answer.wrong { background: #f6d8c5; border-color: #d38567; }
 .explanation { padding-top: 10px; font-size: 12px; line-height: 1.8; }
+@media (min-width: 801px) { .visitor-panel { position: sticky; top: 98px; max-height: calc(100svh - 116px); overflow-y: auto; scrollbar-width: thin; } }
 @media (max-width: 1050px) { .gallery-layout { grid-template-columns: minmax(0, 1fr) 290px; gap: 17px; } .scene-toolbar { display: block; } .buttons { margin-top: 12px; } }
 @media (max-width: 800px) { .gallery-layout { grid-template-columns: 1fr; } .scene-stage { height: clamp(360px, 65vw, 520px); } .visitor-panel { padding: 10px 2px 0; } .work-list { display: grid; grid-template-columns: repeat(2, 1fr); gap: 5px; } .work-list button { min-height: 56px; } .work-list img { width: 34px; height: 39px; } .work-list strong { font-size: 11px; } .work-list small { font-size: 9px; } .lesson-card { margin-top: 16px; } }
 @media (pointer: coarse) { .touch-walk { display: grid; } }

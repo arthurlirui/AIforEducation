@@ -1,7 +1,10 @@
 import { test, expect } from '@playwright/test'
 import path from 'node:path'
+import { createHash } from 'node:crypto'
 
-const screenshots = path.resolve(__dirname, '../../../competition/assets/screenshots')
+const screenshots = process.env.ARTILUS_SCREENSHOTS
+  ? path.resolve(process.env.ARTILUS_SCREENSHOTS)
+  : path.resolve(__dirname, '../../../competition/assets/screenshots')
 
 async function record(page, name) {
   await page.screenshot({ path: path.join(screenshots, `${name}.png`) })
@@ -11,9 +14,40 @@ test('Artilus homepage and museum are genuinely interactive', async ({ page }) =
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('从观看一幅画')
+  const homeTitle = page.locator('#home-title')
+  await expect(homeTitle).toContainText('Artilus')
+  await expect(homeTitle.locator('img')).toHaveAttribute('src', '/artilus/artilus-oil-wordmark.png')
+  await expect.poll(() => homeTitle.locator('img').evaluate(image => image.naturalWidth)).toBe(953)
+  await expect(homeTitle.locator('img')).toHaveCSS('filter', 'brightness(0) invert(1)')
+  await expect(page.locator('.hero-tagline')).toContainText('从观看一幅画')
+  await expect(page.locator('.eyebrow-line')).toContainText('AI FOR ART AND EDUCATION')
+  await expect(page.locator('.brand-copy strong')).toHaveText('Artilus')
+  await expect(page.locator('.brand-copy small')).toHaveText('AI for Art and Education')
+  await expect(page.locator('.brand-mark')).toHaveAttribute('src', '/artilus/artilus-mark.png')
+  await expect(page.locator('.footer-brand-copy strong')).toHaveText('Artilus')
+  await expect(page.locator('.footer-brand-copy small')).toHaveText('AI for Art and Education')
+  await expect(page.locator('.closing-brand img')).toHaveAttribute('src', '/artilus/artilus-mark.png')
+  await expect(page).toHaveTitle('Artilus · AI for Art and Education')
+  await expect(page.locator('link[rel="icon"]')).toHaveAttribute('href', '/artilus/artilus-favicon.png')
+  const favicon = await page.request.get('/artilus/artilus-favicon.png')
+  const mark = await page.request.get('/artilus/artilus-mark.png')
+  expect(favicon.ok()).toBe(true)
+  expect(mark.ok()).toBe(true)
+  expect(createHash('sha256').update(await favicon.body()).digest('hex')).toBe('356197e2b3a7e3954d0488933074b3d51e5763d46ff35087f463800fbbe65fee')
+  expect(createHash('sha256').update(await mark.body()).digest('hex')).toBe('9091ec9e5b025a62555f97dcfcf6f718b89049d8cdb7fbb3c3102ff8d00dfe4a')
+  expect(await page.locator('.brand-mark').evaluate(image => image.naturalWidth)).toBe(1024)
   await expect(page.locator('.hero-visual img')).toBeVisible()
   await record(page, 'home')
+  await expect(page.locator('#journey')).toHaveCount(1)
+  await page.locator('#journey').scrollIntoViewIfNeeded()
+  await record(page, 'journey')
+  await expect(page.locator('.collection-grid')).toBeVisible()
+  await expect(page.locator('.art-card.featured h3')).toHaveText('星月夜')
+  await expect(page.locator('.art-card.featured .art-artist')).toContainText('文森特·梵高')
+  await expect(page.locator('.collection-link')).toHaveAttribute('href', '/experience/gallery')
+  await page.locator('.art-card.featured img').scrollIntoViewIfNeeded()
+  await expect.poll(() => page.locator('.art-card.featured img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
+  await record(page, 'collection')
   await page.goto('/experience/gallery')
   const tour = page.getByRole('button', { name: '六章艺术导览', exact: true })
   await expect(tour).toBeEnabled({ timeout: 25_000 })
@@ -32,6 +66,81 @@ test('Artilus homepage and museum are genuinely interactive', async ({ page }) =
   await page.getByRole('button', { name: '回到展厅入口', exact: true }).click()
   await page.getByRole('button', { name: /蒙娜丽莎/ }).click()
   await expect(page.getByRole('heading', { name: '蒙娜丽莎', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: '阅读作品赏析', exact: true }).click()
+  await expect(page.locator('#artwork-appreciation')).toBeVisible()
+  expect(await page.locator('#artwork-appreciation article').count()).toBeGreaterThanOrEqual(3)
+  await page.getByRole('button', { name: '收起作品赏析', exact: true }).click()
+  await expect(page.locator('#artwork-appreciation')).toHaveCount(0)
+  expect(errors).toEqual([])
+})
+
+test('all eighteen artworks have real frames and complete bilingual appreciations', async ({ page }) => {
+  test.setTimeout(180_000)
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/experience/gallery')
+  await expect(page.getByRole('button', { name: '六章艺术导览', exact: true })).toBeEnabled({ timeout: 25_000 })
+  const catalogResponse = await page.request.get('/artilus/curated.json')
+  const catalog = await catalogResponse.json()
+  const modelResponse = await page.request.get('/artilus/assets/gallery.glb')
+  expect(modelResponse.ok()).toBe(true)
+  const glb = await modelResponse.body()
+  expect(glb.subarray(0, 4).toString()).toBe('glTF')
+  const model = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'))
+  const names = model.nodes.map(node => node.name || '')
+  expect(catalog.artworks).toHaveLength(18)
+  expect(model.images).toHaveLength(catalog.artworks.length)
+
+  for (const art of catalog.artworks) {
+    expect(names).toContain(`${art.mesh}_Artwork`)
+    expect(names).toContain(`${art.mesh}_Info_Plaque`)
+    expect(names).toContain(`${art.mesh}_Info_Text`)
+    const artworkNode = model.nodes.find(node => node.name === `${art.mesh}_Artwork`)
+    const plaqueNode = model.nodes.find(node => node.name === `${art.mesh}_Info_Plaque`)
+    if (Math.abs(artworkNode.translation[0]) > 12) {
+      // Left and right walls use opposite rotations; the GLB podium must sit
+      // in the room, not beyond the wall containing the original art.
+      const expectedSign = artworkNode.translation[0] < 0 ? 1 : -1
+      expect(Math.sign(plaqueNode.rotation[1])).toBe(expectedSign)
+      expect(Math.abs(plaqueNode.translation[0])).toBeLessThan(Math.abs(artworkNode.translation[0]))
+    }
+    expect(names.filter(name => name.startsWith(`${art.mesh}_Frame_`))).toHaveLength(12)
+    expect(art.appreciation.sections.length).toBeGreaterThanOrEqual(3)
+    for (const section of art.appreciation.sections) {
+      expect(section.title_zh && section.title_en && section.text_zh && section.text_en).toBeTruthy()
+    }
+    await page.locator('.work-list button', { hasText: art.title_zh }).click()
+    await expect(page.locator('.panel-eyebrow > span')).toHaveText('18')
+    await page.getByRole('button', { name: '阅读作品赏析', exact: true }).click()
+    await expect(page.locator('#artwork-appreciation article')).toHaveCount(art.appreciation.sections.length)
+    expect((await page.locator('#artwork-appreciation').textContent()).length).toBeGreaterThan(80)
+  }
+  await page.locator('.work-list button', { hasText: '最后的晚餐' }).click()
+  await page.waitForTimeout(1800)
+  await page.getByRole('button', { name: '阅读作品赏析', exact: true }).click()
+  await record(page, 'gallery-last-supper')
+  await page.locator('.work-list button', { hasText: '音乐家肖像' }).click()
+  await page.waitForTimeout(1800)
+  await page.getByRole('button', { name: '阅读作品赏析', exact: true }).click()
+  await record(page, 'gallery-seven-appreciations')
+  expect(errors).toEqual([])
+})
+
+test('editorial homepage supports light theme and bilingual artwork metadata', async ({ page }) => {
+  const errors = []
+  page.on('pageerror', error => errors.push(error.message))
+  await page.goto('/?theme=light&lang=en')
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Artilus')
+  await expect.poll(() => page.locator('#home-title img').evaluate(image => image.naturalWidth)).toBe(953)
+  expect(await page.locator('#home-title img').evaluate(image => image.getBoundingClientRect().width)).toBeLessThanOrEqual(390)
+  await expect(page.locator('.hero-tagline')).toContainText('Discover a new way to learn.')
+  await expect.poll(() => page.locator('.hero-visual img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
+  await record(page, 'home-light-en')
+  await expect(page.locator('.art-card.featured h3')).toHaveText('The Starry Night')
+  await expect(page.locator('.art-card.featured .art-artist')).toContainText('Vincent van Gogh')
+  await page.locator('.art-card.featured img').scrollIntoViewIfNeeded()
+  await expect.poll(() => page.locator('.art-card.featured img').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
+  await record(page, 'collection-light-en')
   expect(errors).toEqual([])
 })
 
@@ -75,16 +184,21 @@ test('animation renders, plays and shares the interactive scene', async ({ page 
   expect(errors).toEqual([])
 })
 
-test('mobile layout has no horizontal overflow', async ({ browser }) => {
+test('mobile layout has no horizontal overflow and respects reduced motion', async ({ browser }) => {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
   try {
-    await page.goto(process.env.ARTILUS_URL || 'http://127.0.0.1:8760/')
-    await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    await record(page, 'mobile-home')
-    await page.goto('/experience/gallery')
-    await expect(page.getByRole('button', { name: '六章艺术导览', exact: true })).toBeEnabled({ timeout: 25_000 })
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
-    await record(page, 'mobile-gallery')
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    for (const width of [390, 320]) {
+      await page.setViewportSize({ width, height: 844 })
+      await page.goto(process.env.ARTILUS_URL || 'http://127.0.0.1:8760/')
+      await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      expect(await page.locator('.hero-visual img').evaluate(image => parseFloat(getComputedStyle(image).transitionDuration))).toBeLessThanOrEqual(0.001)
+      await record(page, `mobile-home-${width}`)
+      await page.goto('/experience/gallery')
+      await expect(page.getByRole('button', { name: '六章艺术导览', exact: true })).toBeEnabled({ timeout: 25_000 })
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+      await record(page, `mobile-gallery-${width}`)
+    }
   } finally { await page.close() }
 })

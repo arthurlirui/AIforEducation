@@ -4,7 +4,12 @@ import { useI18n } from 'vue-i18n'
 import { artilusText } from '../../artilus/text.js'
 import ModeSwitch from './ModeSwitch.vue'
 
-defineProps({ step: { type: String, required: true }, title: { type: String, required: true }, subtitle: { type: String, required: true } })
+defineProps({
+  step: { type: String, required: true },
+  title: { type: String, required: true },
+  subtitle: { type: String, required: true },
+  hideModeSwitch: { type: Boolean, default: false },
+})
 const { locale } = useI18n()
 const text = computed(() => artilusText[locale.value] || artilusText.en)
 </script>
@@ -20,7 +25,7 @@ const text = computed(() => artilusText[locale.value] || artilusText.en)
         <span class="guide-icon" aria-hidden="true">↗</span>{{ text.guided }}
       </a>
     </header>
-    <ModeSwitch />
+    <ModeSwitch v-if="!hideModeSwitch" />
     <slot name="stage" />
     <slot />
   </main>

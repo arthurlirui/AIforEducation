@@ -2,7 +2,8 @@ import { createApp } from 'vue'
 import { createPinia } from 'pinia'
 import App from './App.vue'
 import { router } from './router/index.js'
-import { i18nInstance } from './i18n.js'
+import { i18nInstance, setLocale } from './i18n.js'
+import { normalizeLocale } from './locale.js'
 import { useUiStore } from './stores/ui.js'
 import './styles/tokens.css'
 import './styles/base.css'
@@ -17,7 +18,7 @@ app.use(i18nInstance)
 const ui = useUiStore()
 ui.init()
 
-// URL 参数覆盖 (方便分享指定主题/语言的链接): ?theme=light|dark & ?lang=zh|en
+// URL 参数覆盖 (方便分享指定主题/语言的链接): ?theme=light|dark & ?lang=zh|en|de|ar
 {
   const q = new URLSearchParams(location.search)
   const theme = q.get('theme')
@@ -26,12 +27,7 @@ ui.init()
     localStorage.setItem('portal-theme', theme)
     document.documentElement.dataset.theme = theme
   }
-  const lang = q.get('lang')
-  if (lang === 'zh' || lang === 'en') {
-    i18nInstance.global.locale.value = lang
-    localStorage.setItem('portal-lang', lang)
-    document.documentElement.lang = lang
-  }
+  if (q.has('lang')) setLocale(normalizeLocale(q.get('lang')))
 }
 
 /**

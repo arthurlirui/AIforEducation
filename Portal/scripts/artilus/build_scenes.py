@@ -204,7 +204,39 @@ def camera(name, loc, target, lens=32):
     return ob
 
 
-def artwork(name, filename, loc, width, height, mats, rotation=(0, 0, 0)):
+def artwork_nameplate(name, title, artist, year, loc, width, mats):
+    """Low reading podium, aligned with its frame and reachable by raycast."""
+    bronze, dark, gold = mats
+    ivory = material(f"{name} porcelain museum label", "E5DCC5", .55, emission=.12)
+    ink = material(f"{name} museum label lettering", "17303A", .8, emission=.2)
+    info = bpy.data.objects.new(f"{name}_Info", None)
+    scene.collection.objects.link(info)
+    info.location = (0, 0, -loc[2])
+    for suffix, pos, size, mat in (
+        ("Foot", (0, -.88, .06), (min(width * .56 + .25, 1.95), .8, .12), dark),
+        ("Stem", (0, -.88, .39), (min(width * .34 + .2, 1.15), .52, .64), dark),
+        ("Plaque", (0, -.9, .99), (min(width * .66 + .35, 2.2), .12, .58), ivory),
+        ("Plaque_lower_brass", (0, -.968, .715), (min(width * .66 + .35, 2.2), .035, .035), gold),
+    ):
+        part = box(f"{name}_Info_{suffix}", pos, size, mat, .025)
+        part.parent = info
+    label = bpy.data.curves.new(f"{name}_Info_Text_curve", "FONT")
+    label.body = f"{title.upper()}\n{artist.upper()} · {year}"
+    label.align_x = "CENTER"
+    label.align_y = "CENTER"
+    label.size = .125 if len(title) > 24 else .145
+    label.space_line = 1.12
+    label.extrude = 0
+    label.materials.append(ink)
+    text = bpy.data.objects.new(f"{name}_Info_Text", label)
+    scene.collection.objects.link(text)
+    text.parent = info
+    text.location = (0, -.966, .99)
+    text.rotation_euler = (math.pi / 2, 0, 0)
+    return info
+
+
+def artwork(name, filename, loc, width, height, mats, rotation=(0, 0, 0), caption=None):
     image = args.repo / "images" / filename
     art = material(f"{name} — original painting texture", "FFFFFF", .72, texture=image)
     # A front-facing X/Z rectangle, with a full image UV; frame is real geometry.
@@ -232,6 +264,8 @@ def artwork(name, filename, loc, width, height, mats, rotation=(0, 0, 0)):
          height/2+.22+.49*math.sin(i*math.pi/32)) for i in range(33)
     ], .035, gold)
     arch.parent = frame
+    plaque = artwork_nameplate(name, *(caption or (name, "", "")), loc=loc, width=width, mats=mats)
+    plaque.parent = frame
     return frame
 
 
@@ -265,6 +299,13 @@ def arch_points(x, y, z, radius, rise, plane="XZ", steps=36):
 
 
 def build_gallery():
+    # Blender coordinates: +Y is the far end wall, -Y the entrance wall.
+    # The hall is 28 m x 40 m (twice the 20 m x 28 m floor of the first build).
+    W, D = 14.0, 20.0
+    wall_x = W - .3          # side-wall centres
+    art_x = wall_x - .32     # side-wall picture plane
+    end_y = D - .34          # far end-wall picture plane
+    entrance_y = -D + .34    # entrance-wall picture plane
     teal = material("Petrol-blue wall silk", "183D43", .74)
     ivory = material("Warm limestone", "D3C7A9", .5)
     pale = material("Carved ivory capitals", "F0DEB5", .42)
@@ -277,85 +318,135 @@ def build_gallery():
     tile_light = material("Parquet light walnut", "907A58", .35)
     roof = material("Barrel vault blue", "24444C", .75)
     window = material("Oculus light", "92C7D1", .45, emission=.6)
-    box("Marble foundation", (0,0,-.22), (20.6,28.6,.4), marble_a)
+    box("Marble foundation", (0,0,-.22), (2*W+.6,2*D+.6,.4), marble_a)
     # A patterned, richly bordered floor with shallow real geometry.
     box_batch("Marble inlay", [
         ((x,y,.008),(.965,.965,.024), int((x+y)%2 == 0))
-        for x in range(-9, 10) for y in range(-13, 14)
+        for x in range(int(-W+1), int(W)) for y in range(int(-D+1), int(D))
     ], [marble_a, marble_b])
+    border_x, border_y = W - .64, D - 1.2
+    def border_seq(start, stop):
+        count = int(round((stop - start) / .48)) + 1
+        return [start + i*.48 for i in range(count)]
     box_batch("Walnut gallery border", [
-        ((x,y,.028),(.94,.44,.032), (x+y)%2)
-        for x in [i*.48-9.36 for i in range(40)] for y in (-12.8,12.8)
+        ((x,y,.028),(.94,.44,.032), int(round((x+y)/.48))%2)
+        for x in border_seq(-border_x, border_x) for y in (-border_y,border_y)
     ] + [
-        ((x,y,.028),(.44,.94,.032), (x+y)%2)
-        for x in (-9.48,9.48) for y in [i*.48-12 for i in range(51)]
+        ((x,y,.028),(.44,.94,.032), int(round((x+y)/.48))%2)
+        for x in (-border_x,border_x) for y in border_seq(-(border_y-.8), border_y-.8)
     ], [tile_dark,tile_light])
-    for x in (-9.7,9.7):
-        box("Wall dado", (x,0,.65), (.56,28,1.3), ivory)
-        box("High gallery wall", (x,0,2.9), (.4,28,3.5), teal)
+    for x in (-wall_x,wall_x):
+        box("Wall dado", (x,0,.65), (.56,2*D,1.3), ivory)
+        box("High gallery wall", (x,0,2.9), (.4,2*D,3.5), teal)
         for z,w in ((1.38,.18),(1.52,.07),(4.72,.2),(4.9,.11)):
-            box("Continuous carved cornice", (x,0,z), (.25,28,w), pale)
-    box("Museum end wall", (0,14,2.7), (20,.45,5.4), teal)
-    box("Entrance shadow wall", (0,-14,2.7), (20,.45,5.4), teal)
-    box("End wall dado", (0,13.7,.65), (20,.36,1.3), ivory)
+            box("Continuous carved cornice", (x,0,z), (.25,2*D,w), pale)
+    box("Museum end wall", (0,D,2.7), (2*W,.45,5.4), teal)
+    box("Entrance shadow wall", (0,-D,2.7), (2*W,.45,5.4), teal)
+    box("End wall dado", (0,D-.3,.65), (2*W,.36,1.3), ivory)
+    box("Entrance wall dado", (0,-D+.3,.65), (2*W,.36,1.3), ivory)
     # Barrel vault, overlaid with measured ribs and gilded inner arch bands.
     verts, faces, uvs = [], [], []
-    for y in (-14,14):
+    for y in (-D,D):
         for i in range(41):
             theta = math.pi*i/40
-            verts.append((10*math.cos(theta), y, 4.8+4.6*math.sin(theta)))
-            uvs.append((i/40, (y+14)/28))
+            verts.append((W*math.cos(theta), y, 4.8+4.6*math.sin(theta)))
+            uvs.append((i/40, (y+D)/(2*D)))
     faces.extend((i, i+1, i+42, i+41) for i in range(40))
     mesh_obj("Elliptical gallery vault", verts, faces, roof, uvs)
-    for y in (-12,-6,0,6,12):
-        tube("Vault limestone rib", arch_points(0,y,4.8,10,4.6), .12, ivory)
-        tube("Vault gilded inner edge", arch_points(0,y-.035,4.76,9.82,4.51), .032, gold)
+    for y in (-15,-9,-3,3,9,15):
+        tube("Vault limestone rib", arch_points(0,y,4.8,W,4.6), .12, ivory)
+        tube("Vault gilded inner edge", arch_points(0,y-.035,4.76,W-.18,4.51), .032, gold)
     # Longitudinal coffers and gold fillets.
-    for x in (-7.5,-5,-2.5,0,2.5,5,7.5):
-        z = 4.8 + 4.6*math.sqrt(1-(x/10)**2)
-        box("Longitudinal vault seam", (x,0,z), (.09,28,.09), gold)
+    for fraction in (-.75,-.5,-.25,0,.25,.5,.75):
+        x = W*fraction
+        z = 4.8 + 4.6*math.sqrt(1-fraction**2)
+        box("Longitudinal vault seam", (x,0,z), (.09,2*D,.09), gold)
     # Pilasters and architraves create the neoclassical visual rhythm.
     for side in (-1,1):
-        for y in (-11.8,-5.8,.2,6.2,12.2):
-            x = 9.48*side
+        for y in (-12,0,12):
+            x = (wall_x-.22)*side
             box("Fluted pilaster shaft", (x,y,2.75), (.5,.54,3.25), ivory, .035)
             for offset in (-.18,0,.18):
                 box("Inset shaft flute", (x-side*.266,y+offset,2.8), (.012,.035,2.65), bronze)
             box("Pilaster base", (x-side*.02,y,1.2), (.64,.75,.24), pale, .035)
             box("Corinthian capital", (x-side*.03,y,4.46), (.77,.87,.24), pale, .025)
             box("Capital gilded detail", (x-side*.05,y,4.61), (.82,.92,.055), gold)
-    # Three monumental end-wall frames, plus four side works.
+    # 18 framed works: five on the far wall, five on each side wall and one
+    # monumental altarpiece on the entrance wall, spaced around the rentable
+    # booth positions defined in backend/app/data/market.json.
     exhibits = [
-        ("StarryNight", "Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", (0,13.66,3.05), 4.5,3.56,(0,0,0)),
-        ("MonaLisa", "TheMonaLisa.jpg", (-5.65,13.66,3.05), 2.65,3.93,(0,0,0)),
-        ("PissarroGarden", "GardenOfLesMathurinsAtPontoise.jpg", (5.65,13.66,3.05), 4.1,3.15,(0,0,0)),
-        ("LastSupper", "LastSupper.jpg", (-9.62,4.8,3.0), 5.5,2.75,(0,0,-math.pi/2)),
-        ("Annunciation", "Annunciation.jpg", (-9.62,-5.6,3.0), 3.6,4.05,(0,0,-math.pi/2)),
-        ("LadyErmine", "Lady with an Ermine.jpg", (9.62,4.8,3.0), 2.65,3.8,(0,0,math.pi/2)),
-        ("PortraitMusician", "Portrait of a Musician.jpg", (9.62,-5.6,3.0), 2.85,3.65,(0,0,math.pi/2)),
+        # Far end wall (y = +19.66)
+        ("StarryNight", "Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", (0,end_y,3.05), 4.5,3.56,(0,0,0),
+         ("The Starry Night", "Vincent van Gogh", "1889")),
+        ("MonaLisa", "TheMonaLisa.jpg", (-5.65,end_y,3.05), 2.65,3.93,(0,0,0),
+         ("Mona Lisa", "Leonardo da Vinci", "1503–1519")),
+        ("PissarroGarden", "GardenOfLesMathurinsAtPontoise.jpg", (5.65,end_y,3.05), 4.1,3.15,(0,0,0),
+         ("The Garden at Pontoise", "Camille Pissarro", "1877")),
+        ("GinevraDeBenci", "Ginevra de ’ Benci.jpg", (-10.45,end_y,3.0), 2.2,2.34,(0,0,0),
+         ("Ginevra de' Benci", "Leonardo da Vinci", "c. 1474–1478")),
+        ("MadonnaCarnation", "Madonna mit der Nelke.jpg", (10.55,end_y,3.05), 2.4,3.13,(0,0,0),
+         ("Madonna of the Carnation", "Leonardo da Vinci", "c. 1478–1480")),
+        # Left wall (x = -13.38)
+        ("BridgeAtMoret", "TheBridgeAtMoret.jpg", (-art_x,-17.45,3.0), 3.4,2.68,(0,0,math.pi/2),
+         ("The Bridge at Moret", "Alfred Sisley", "1893")),
+        ("LeonardoSelfPortrait", "Self Portrait.jpg", (-art_x,-13.85,3.0), 1.9,2.57,(0,0,math.pi/2),
+         ("Self Portrait", "Attributed to Leonardo da Vinci", "c. 1505–1510")),
+        ("Annunciation", "Annunciation.jpg", (-art_x,-5.6,3.0), 3.6,4.05,(0,0,math.pi/2),
+         ("Annunciation", "Leonardo da Vinci", "1472–1476")),
+        ("LastSupper", "LastSupper.jpg", (-art_x,4.8,3.0), 5.5,2.75,(0,0,math.pi/2),
+         ("The Last Supper", "Leonardo da Vinci", "1495–1498")),
+        ("ProphetJoel", "Joel.jpg", (-art_x,14.5,3.0), 2.4,2.82,(0,0,math.pi/2),
+         ("The Prophet Joel", "Michelangelo", "c. 1508–1512")),
+        ("ProphetJeremiah", "Jeremiah.jpg", (-art_x,18.05,3.05), 2.3,3.2,(0,0,math.pi/2),
+         ("The Prophet Jeremiah", "Michelangelo", "c. 1511–1512")),
+        # Right wall (x = +13.38)
+        ("TitianPortrait", "Portrait of a Man.jpg", (art_x,-14.05,3.05), 2.3,2.56,(0,0,-math.pi/2),
+         ("Portrait of a Man", "Titian", "c. 1512")),
+        ("BouguereauRest", "Rest.jpg", (art_x,-17.5,2.95), 2.55,3.6,(0,0,-math.pi/2),
+         ("Rest", "William-Adolphe Bouguereau", "1879")),
+        ("LadyErmine", "Lady with an Ermine.jpg", (art_x,4.8,3.0), 2.65,3.8,(0,0,-math.pi/2),
+         ("Lady with an Ermine", "Leonardo da Vinci", "1489–1491")),
+        ("PortraitMusician", "Portrait of a Musician.jpg", (art_x,-5.6,3.0), 2.85,3.65,(0,0,-math.pi/2),
+         ("Portrait of a Musician", "Leonardo da Vinci", "1483–1487")),
+        ("BelliniYoungMan", "Portrait of a Young Man.jpg", (art_x,14.0,3.05), 2.2,2.8,(0,0,-math.pi/2),
+         ("Portrait of a Young Man", "Giovanni Bellini", "c. 1480")),
+        ("TormentOfSaintAnthony", "TheTormentOfSaintAnthony.jpg", (art_x,17.55,3.05), 2.4,3.3,(0,0,-math.pi/2),
+         ("The Torment of Saint Anthony", "Michelangelo", "c. 1487–1488")),
+        # Entrance wall (y = -19.66)
+        ("CastelfrancoMadonna", "Madonna Enthroned with the Child between St. Francis and St. Libera.jpg", (0,entrance_y,3.05), 2.5,3.45,(0,0,math.pi),
+         ("Castelfranco Madonna", "Giorgione", "c. 1503–1504")),
     ]
-    for name, filename, loc, width, height, rot in exhibits:
-        artwork(name, filename, loc, width, height, (bronze,dark,gold), rot)
-        light(f"{name} warm museum spot", (loc[0]*.86,loc[1]-3,5.5), 160,"FFE3B0",2,loc)
+    for name, filename, loc, width, height, rot, caption in exhibits:
+        # The painting mesh faces local -Y; both texture and its reading podium
+        # must rotate out of the wall toward the visitor, not into the masonry.
+        front_normal = Vector((math.sin(rot[2]), -math.cos(rot[2]), 0))
+        toward_room = Vector((-loc[0], -loc[1], 0))
+        if front_normal.dot(toward_room) <= 0:
+            raise ValueError(f"{name} artwork/podium faces into the gallery wall")
+        artwork(name, filename, loc, width, height, (bronze,dark,gold), rot, caption=caption)
+        spot = Vector(loc) + front_normal*3 + Vector((0,0,2.3))
+        light(f"{name} warm museum spot", tuple(spot), 160,"FFE3B0",2,loc)
     # Center exhibit focus ring, seating and barrier-free paths.
-    for radius in (2.0,2.08,2.14):
-        tube("Artilus floor medallion", [(radius*math.cos(i*math.tau/80),-3+radius*math.sin(i*math.tau/80),.045) for i in range(81)], .024, gold)
+    for radius in (2.5,2.58,2.64):
+        tube("Artilus floor medallion", [(radius*math.cos(i*math.tau/80),radius*math.sin(i*math.tau/80),.045) for i in range(81)], .024, gold)
     for x in (-4,4):
-        box("Walnut gallery bench", (x,1,.59), (1.05,3.4,.18), dark, .08)
-        for y in (-.2,2.2):
-            box("Bench limestone foot", (x,y,.29), (.7,.32,.58), ivory, .025)
+        for y in (1,-9.5):
+            box("Walnut gallery bench", (x,y,.59), (1.05,3.4,.18), dark, .08)
+            for foot_y in (y-1.2,y+1.2):
+                box("Bench limestone foot", (x,foot_y,.29), (.7,.32,.58), ivory, .025)
     # Oculus and a sunburst at the vault apex.
     for r in (1.55,1.66,1.75):
-        tube("Oculus gilt rings", [(r*math.cos(i*math.tau/80),6+r*math.sin(i*math.tau/80),9.28) for i in range(81)], .035, gold)
-    cylinder("Luminous oculus", (0,6,9.26), 1.51,.035,window,64)
+        tube("Oculus gilt rings", [(r*math.cos(i*math.tau/80),r*math.sin(i*math.tau/80),9.28) for i in range(81)], .035, gold)
+    cylinder("Luminous oculus", (0,0,9.26), 1.51,.035,window,64)
     for i in range(24):
         a = math.tau*i/24
-        tube("Oculus sunburst", [(1.83*math.cos(a),6+1.83*math.sin(a),9.18),(2.38*math.cos(a),6+2.38*math.sin(a),9.13)], .04, gold)
+        tube("Oculus sunburst", [(1.83*math.cos(a),1.83*math.sin(a),9.18),(2.38*math.cos(a),2.38*math.sin(a),9.13)], .04, gold)
     # Keep the end-wall arch clear of the artwork focal area.
-    light("Soft ambient gallery", (0,-1,8.6), 2200, "E2F1F1",10, (0,0,0))
-    light("Entrance warm bounce", (0,-9,5), 1300, "FFDCAA",7, (0,6,3))
-    light("Rear art focus", (0,9,7), 1550, "E2EEF4",6, (0,13.5,3))
-    camera("MuseumHero", (0,-11.6,3.15), (0,8,3.5), 27)
+    light("Soft ambient gallery", (0,0,8.9), 3600, "E2F1F1",16, (0,0,0))
+    light("Entrance warm bounce", (0,-14.5,5.6), 2100, "FFDCAA",9, (0,-6,3))
+    light("Rear art focus", (0,14,7.5), 2200, "E2EEF4",8, (0,19,3))
+    light("Central gallery fill", (0,-2,8), 1400, "E2EEF4",12, (0,0,2))
+    camera("MuseumHero", (0,-16.8,3.4), (0,8,3.4), 26)
     return OUT/"museum.blend"
 
 
@@ -509,7 +600,14 @@ def build_world():
 
 
 blend_path = build_gallery() if args.mode == "gallery" else build_world()
-# Convert any remaining curves and save a portable editable source before stripping render helpers for GLB.
+# Text and curves must become meshes before saving/exporting the portable GLB.
+for ob in list(scene.objects):
+    if ob.type not in {"FONT", "CURVE"}:
+        continue
+    bpy.ops.object.select_all(action="DESELECT")
+    ob.select_set(True)
+    bpy.context.view_layer.objects.active = ob
+    bpy.ops.object.convert(target="MESH")
 bpy.ops.object.select_all(action="DESELECT")
 for ob in list(scene.objects):
     if ob.type == "MESH":

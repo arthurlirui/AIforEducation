@@ -13,8 +13,11 @@ export const router = createRouter({
   routes: [
     { path: '/', name: 'home', component: HomeView },
     { path: '/experience/gallery', name: 'artilus-gallery', component: () => import('../views/experience/GalleryView.vue') },
+    { path: '/experience/scan', name: 'artilus-scan', component: () => import('../views/experience/ScanView.vue') },
     { path: '/experience/reimagine', name: 'artilus-reimagine', component: () => import('../views/experience/ReimagineView.vue') },
     { path: '/experience/animation', name: 'artilus-animation', component: () => import('../views/experience/AnimationView.vue') },
+    { path: '/experience/studio', name: 'artilus-studio', component: () => import('../views/experience/StudioView.vue') },
+    { path: '/experience/market', name: 'artilus-market', component: () => import('../views/experience/MarketView.vue') },
     { path: '/projects', name: 'projects', component: ProjectsView },
     { path: '/project/:id', name: 'project', component: ProjectDetailView },
     { path: '/demo/:id', name: 'demo', component: DemoView },

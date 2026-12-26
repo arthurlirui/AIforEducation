@@ -413,6 +413,171 @@ MASTERPIECES: list[dict[str, Any]] = [
     },
 ]
 
+# Hand-authored English, German and Arabic translations for the six
+# Artilus tour chapters and the three associated quiz questions. The original
+# Chinese narration remains unchanged and is mirrored under *_zh.
+_STARRY_NIGHT_CHAPTER_TRANSLATIONS = {'intro': {'title': {'en': 'Enter the Painting', 'de': 'Betrete das Bild', 'ar': 'الدخول إلى اللوحة'},
+           'subtitle': {'en': 'A Night Painted with Emotion',
+                        'de': 'Eine Nacht, gemalt mit Gefühl',
+                        'ar': 'ليل رُسم بالمشاعر'},
+           'text': {'en': 'Welcome to a night in southern France in 1889. This is not the sky as the eye '
+                          "sees it, but as the mind feels it. Shift your viewpoint and step into van Gogh's "
+                          'inner universe.',
+                    'de': 'Willkommen in einer Nacht des Jahres 1889 in Südfrankreich. Dies ist nicht der '
+                          'Sternenhimmel, den das Auge sieht, sondern der, den das Gemüt empfindet. '
+                          'Verändere deinen Blickwinkel und tritt in van Goghs innere Welt.',
+                    'ar': 'مرحبًا بك في ليلة من عام 1889 في جنوب فرنسا. هذه ليست السماء كما تراها العين، بل '
+                          'كما تشعر بها النفس. حرّك زاوية النظر، وادخل إلى عالم فان جوخ الروحي.'}},
+ 'sky': {'title': {'en': 'The Turbulent Sky', 'de': 'Der aufgewühlte Himmel', 'ar': 'السماء المضطربة'},
+         'subtitle': {'en': 'Eleven Stars and Two Vortices',
+                      'de': 'Elf Sterne und zwei Wirbel',
+                      'ar': 'أحد عشر نجمًا ودوامتان'},
+         'text': {'en': 'Look at the vast swirl stretching across the sky—scholars have linked it to the '
+                        'mathematical structure of turbulence. Amid this agitation, van Gogh rendered a '
+                        'precise flow: the stars are not quiet points of light, but living presences that '
+                        'breathe and turn.',
+                  'de': 'Betrachte den gewaltigen Wirbel, der sich über den Himmel zieht: Forschende haben '
+                        'ihn mit der mathematischen Struktur von Turbulenzen in Verbindung gebracht. '
+                        'Inmitten dieser Unruhe malte van Gogh eine präzise Strömung: Die Sterne sind keine '
+                        'stillen Lichtpunkte, sondern atmendes, kreisendes Leben.',
+                  'ar': 'انظر إلى الدوامة الهائلة الممتدة عبر السماء؛ يرى الباحثون أنها توافق البنية '
+                        'الرياضية للاضطراب. رسم فان جوخ، وسط هذا التقلّب، تيارًا دقيقًا: فالنجوم ليست نقاط '
+                        'ضوء ساكنة، بل كائنات حية تتنفس وتدور.'}},
+ 'cypress': {'title': {'en': 'Earth and Flame', 'de': 'Erde und Flamme', 'ar': 'الأرض واللهب'},
+             'subtitle': {'en': 'The Cypress Linking Earth and Heaven',
+                          'de': 'Die Zypresse verbindet Erde und Himmel',
+                          'ar': 'شجرة السرو الواصلة بين الأرض والسماء'},
+             'text': {'en': 'In the foreground, a cypress twists skyward like a black flame. In '
+                            'Mediterranean cultures, the cypress is a tree of cemeteries—a passage between '
+                            "death and eternity. Van Gogh wrote: 'Cypresses are always on my mind; they are "
+                            "as beautiful as Egyptian obelisks.'",
+                      'de': 'Im Vordergrund windet sich eine Zypresse wie eine schwarze Flamme himmelwärts. '
+                            'In den Kulturen des Mittelmeerraums ist die Zypresse ein Baum der Friedhöfe und '
+                            'eine Verbindung zwischen Tod und Ewigkeit. Van Gogh schrieb: ‚Die Zypressen '
+                            'gehen mir nicht aus dem Sinn; sie sind so schön wie ägyptische Obelisken.‘',
+                      'ar': 'تتلوى شجرة سرو في المقدمة صاعدة نحو السماء كلهاب أسود. في ثقافات البحر المتوسط، '
+                            'تُعد السرو شجرة المقابر، وممرًا بين الموت والخلود. كتب فان جوخ: «إن أشجار السرو '
+                            'لا تفارق خيالي؛ إنها جميلة كالمسلات المصرية».'}},
+ 'village': {'title': {'en': 'The Sleeping Village', 'de': 'Das schlafende Dorf', 'ar': 'القرية النائمة'},
+             'subtitle': {'en': 'Order and Human Tranquillity',
+                          'de': 'Ordnung und Frieden im menschlichen Maß',
+                          'ar': 'النظام وطمأنينة العمران'},
+             'text': {'en': 'In contrast to the turbulent sky, the village is straight, quiet and geometric. '
+                            'The church spire reaches toward the starry night—human order faces the '
+                            'immensity of the cosmos. This is the world van Gogh looked back on from the '
+                            'asylum: warm, restrained and distant.',
+                      'de': 'Im Gegensatz zum aufgewühlten Himmel ist das Dorf geradlinig, still und '
+                            'geometrisch. Der Kirchturm strebt in die Sternennacht: Die menschliche Ordnung '
+                            'steht der Unermesslichkeit des Kosmos gegenüber. So blickte van Gogh aus der '
+                            'Anstalt auf die Welt zurück: warm, beherrscht und fern.',
+                      'ar': 'خلافًا للسماء المضطربة، تبدو القرية مستقيمة الخطوط، هادئة، هندسية التكوين. '
+                            'يرتفع برج الكنيسة نحو الليلة النجمية، حيث يقابل النظام الإنساني اتساع الكون. '
+                            'هذا هو العالم الذي نظر إليه فان جوخ من المصح: دافئ، متحفظ، وبعيد.'}},
+ 'spirit': {'title': {'en': 'The Inner Spirit', 'de': 'Der geistige Kern', 'ar': 'الجوهر الروحي'},
+            'subtitle': {'en': 'Finding Peace within the Vortex',
+                         'de': 'Frieden im Wirbel finden',
+                         'ar': 'البحث عن السكينة داخل الدوامة'},
+            'text': {'en': 'The essential tension of The Starry Night lies here: the cosmos blazes while the '
+                           'village sleeps. Van Gogh painted both his inner storm and his longing for peace '
+                           "into the same night sky. In a letter to his brother Theo, he wrote: 'I often "
+                           "think that the night is more alive and more richly colored than the day.'",
+                     'de': 'Die wesentliche Spannung der Sternennacht liegt hierin: Der Kosmos brennt, '
+                           'während das Dorf schläft. Van Gogh malte seinen inneren Sturm und seine '
+                           'Sehnsucht nach Frieden in denselben Nachthimmel. In einem Brief an seinen Bruder '
+                           'Theo schrieb er: ‚Ich denke oft, dass die Nacht lebendiger und farbenreicher ist '
+                           'als der Tag.‘',
+                     'ar': 'يكمن التوتر الجوهري في لوحة «ليلة النجوم» في أن الكون يتوهج بينما تنام القرية. '
+                           'جمع فان جوخ في السماء ذاتها عاصفته الداخلية وحنينه إلى السكينة. كتب في رسالة إلى '
+                           'أخيه ثيو: «كثيرًا ما أشعر أن الليل أكثر حياة وأغنى بالألوان من النهار».'}},
+ 'epilogue': {'title': {'en': 'Epilogue', 'de': 'Nachwort', 'ar': 'الخاتمة'},
+              'subtitle': {'en': 'From Saint-Rémy to Eternity',
+                           'de': 'Von Saint-Rémy in die Ewigkeit',
+                           'ar': 'من سان ريمي إلى الخلود'},
+              'text': {'en': 'Van Gogh died in July 1890, and this painting found no understanding during '
+                             'his lifetime. Today it stands as a luminous testament to human solitude and '
+                             'longing. May you remember this: even in the darkest night, we can paint stars '
+                             'that shine.',
+                       'de': 'Van Gogh starb im Juli 1890; zu seinen Lebzeiten wurde dieses Bild nicht '
+                             'verstanden. Heute ist es ein leuchtendes Zeugnis menschlicher Einsamkeit und '
+                             'Sehnsucht. Vergiss niemals: Selbst in der tiefsten Nacht können wir leuchtende '
+                             'Sterne malen.',
+                       'ar': 'توفي فان جوخ في يوليو 1890، ولم تجد هذه اللوحة من يفهمها في حياته. أما اليوم '
+                             'فهي شهادة مضيئة على وحدة الإنسان وتوقه. تذكّر دائمًا أنه حتى في أعمق ليل، '
+                             'يمكننا أن نرسم نجومًا مضيئة.'}}}
+
+_STARRY_NIGHT_QUIZ_TRANSLATIONS = [{'q': {'en': 'Where did van Gogh paint The Starry Night?',
+        'de': 'Wo malte van Gogh die Sternennacht?',
+        'ar': 'أين رسم فان جوخ لوحة «ليلة النجوم»؟'},
+  'options': {'en': ['The Yellow House in Arles, France',
+                     'His hospital room at the Saint-Rémy asylum',
+                     'A studio in Paris',
+                     'His family home in the Netherlands'],
+              'de': ['Im Gelben Haus in Arles, Frankreich',
+                     'In seinem Krankenzimmer in der Anstalt von Saint-Rémy',
+                     'In einem Atelier in Paris',
+                     'In seinem Elternhaus in den Niederlanden'],
+              'ar': ['في البيت الأصفر بمدينة آرل، فرنسا',
+                     'في غرفته بمصح سان ريمي',
+                     'في مرسم بباريس',
+                     'في منزل عائلته بهولندا']},
+  'explain': {'en': 'Van Gogh voluntarily entered the asylum at Saint-Rémy in May 1889 and completed the '
+                    'painting in June, drawing on memory and imagination.',
+              'de': 'Van Gogh ließ sich im Mai 1889 freiwillig in der Anstalt von Saint-Rémy aufnehmen und '
+                    'vollendete das Bild im Juni aus Erinnerung und Vorstellungskraft.',
+              'ar': 'دخل فان جوخ طوعًا مصح سان ريمي في مايو 1889، وأنجز اللوحة في يونيو اعتمادًا على الذاكرة '
+                    'والخيال.'}},
+ {'q': {'en': 'Which tree rises like a black flame in the foreground?',
+        'de': 'Welcher Baum reckt sich im Vordergrund wie eine schwarze Flamme empor?',
+        'ar': 'ما الشجرة التي ترتفع في المقدمة كلهاب أسود؟'},
+  'options': {'en': ['A pine', 'An oak', 'A cypress', 'A poplar'],
+              'de': ['Eine Kiefer', 'Eine Eiche', 'Eine Zypresse', 'Eine Pappel'],
+              'ar': ['الصنوبر', 'السنديان', 'السرو', 'الحور']},
+  'explain': {'en': 'In Mediterranean cultures, the cypress is a tree of cemeteries, symbolizing death and '
+                    "eternity. Van Gogh praised it as 'as beautiful as Egyptian obelisks.'",
+              'de': 'In den Kulturen des Mittelmeerraums ist die Zypresse ein Baum der Friedhöfe und '
+                    'symbolisiert Tod und Ewigkeit. Van Gogh pries sie als ‚so schön wie ägyptische '
+                    'Obelisken‘.',
+              'ar': 'تُعد السرو في ثقافات البحر المتوسط شجرة المقابر، وترمز إلى الموت والخلود. وقد أثنى '
+                    'عليها فان جوخ بقوله إنها «جميلة كالمسلات المصرية».'}},
+ {'q': {'en': 'What does the relationship between the sky and the village convey?',
+        'de': 'Was drückt die Beziehung zwischen Himmel und Dorf aus?',
+        'ar': 'ماذا تعبّر العلاقة بين السماء والقرية؟'},
+  'options': {'en': ["The tension between nature's turbulence and human tranquillity",
+                     'The village is about to be destroyed by a storm',
+                     'The sky is a reflection of the village',
+                     'The two have no connection'],
+              'de': ['Die Spannung zwischen der Wildheit der Natur und dem Frieden des menschlichen Lebens',
+                     'Das Dorf wird gleich von einem Sturm zerstört',
+                     'Der Himmel spiegelt das Dorf wider',
+                     'Die beiden stehen in keiner Verbindung'],
+              'ar': ['التوتر بين اضطراب الطبيعة وطمأنينة العمران',
+                     'القرية على وشك أن تدمرها العاصفة',
+                     'السماء انعكاس للقرية',
+                     'لا صلة بينهما']},
+  'explain': {'en': 'The central tension comes from the contrast between the turbulent cosmos and the '
+                    'sleeping village: an inner storm and the longing for peace coexist.',
+              'de': 'Der Kontrast zwischen dem aufgewühlten Kosmos und dem schlafenden Dorf bildet die '
+                    'zentrale Spannung: Innerer Sturm und Sehnsucht nach Frieden bestehen nebeneinander.',
+              'ar': 'يتكوّن التوتر الأساسي من تعارض الكون المضطرب مع القرية النائمة: فالعاصفة الداخلية '
+                    'والتوق إلى السكينة يجتمعان معًا.'}}]
+
+for _chapter in next(_m for _m in MASTERPIECES if _m["id"] == "starry-night")["chapters"]:
+    for _field in ("title", "subtitle", "text"):
+        _chapter[f"{_field}_zh"] = _chapter[_field]
+        for _lang, _value in _STARRY_NIGHT_CHAPTER_TRANSLATIONS[_chapter["id"]][_field].items():
+            _chapter[f"{_field}_{_lang}"] = _value
+
+for _question, _translations in zip(
+    next(_m for _m in MASTERPIECES if _m["id"] == "starry-night")["quiz"],
+    _STARRY_NIGHT_QUIZ_TRANSLATIONS,
+    strict=True,
+):
+    for _field in ("q", "options", "explain"):
+        _question[f"{_field}_zh"] = _question[_field]
+        for _lang, _value in _translations[_field].items():
+            _question[f"{_field}_{_lang}"] = _value
+
+
 MASTERPIECES_BY_ID = {m["id"]: m for m in MASTERPIECES}
 
 

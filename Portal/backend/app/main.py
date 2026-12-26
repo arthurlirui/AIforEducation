@@ -1,4 +1,4 @@
-"""Portal — AIforEducation 数字艺术长廊: FastAPI app 组装 + 入口。
+"""Artilus — AI for Art and Education: FastAPI app 组装 + 入口。
 
 启动:  cd Portal/backend && uvicorn app.main:app --port 8760
 访问:  http://127.0.0.1:8760      (开发期前端走 Vite 5175 + proxy)
@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .routers import artilus, content, health, media
+from .routers import artilus, content, health, market, media
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logger = logging.getLogger("portal")
@@ -29,9 +29,9 @@ _RESERVED = ("api/", "media/", "pdf/", "assets/", "artilus/", "docs")
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="Portal — AIforEducation",
+        title="Artilus — AI for Art and Education",
         version="2.0.0",
-        description="全仓介绍主页: 项目/论文元数据 + 本地媒体直供 (缺失优雅降级)",
+        description="Artilus 全仓介绍主页: AI for Art and Education 项目/论文元数据 + 本地媒体直供 (缺失优雅降级)",
     )
     app.add_middleware(
         CORSMiddleware,
@@ -41,6 +41,7 @@ def create_app() -> FastAPI:
     )
     app.include_router(health.router)
     app.include_router(artilus.router)
+    app.include_router(market.router)
     app.include_router(content.router)
     app.include_router(media.router)
 

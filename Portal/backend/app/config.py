@@ -45,3 +45,22 @@ PDF_DIRS = [
 def repo_root() -> Path:
     """仓库根目录 (env PORTAL_REPO_ROOT 可覆盖, 测试用)。"""
     return Path(os.environ.get("PORTAL_REPO_ROOT", str(_PORTAL_DIR.parent))).resolve()
+
+
+# ---------- 展位交易 / 创变工坊 持久化 (SQLite + 本地上传) ----------
+
+def data_dir() -> Path:
+    """运行时数据目录 (默认 backend/app/data；env PORTAL_DATA_DIR 可覆盖)。"""
+    return Path(os.environ.get("PORTAL_DATA_DIR", str(_APP_DIR / "data"))).resolve()
+
+
+def db_path() -> Path:
+    """SQLite 数据库路径 (env PORTAL_DB_PATH 可覆盖, 测试隔离)。"""
+    explicit = os.environ.get("PORTAL_DB_PATH")
+    return Path(explicit).resolve() if explicit else data_dir() / "platform.db"
+
+
+def upload_dir() -> Path:
+    """用户上传作品 / 再创作资产目录 (env PORTAL_UPLOAD_DIR 可覆盖)。"""
+    explicit = os.environ.get("PORTAL_UPLOAD_DIR")
+    return Path(explicit).resolve() if explicit else data_dir() / "uploads"

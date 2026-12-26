@@ -1,6 +1,49 @@
 import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
-import { ThreeDemo, REDUCED_MOTION } from './engine.js'
+import { ThreeDemo, REDUCED_MOTION, disposeObject } from './engine.js'
+
+function slotNormal(slot) {
+  const ry = slot?.rotation_y || 0
+  return new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry))
+}
+
+export function fitWithin(aspect, maxWidth, maxHeight) {
+  if (!Number.isFinite(aspect) || aspect <= 0) return { width: maxWidth, height: maxHeight }
+  if (aspect >= maxWidth / maxHeight) return { width: maxWidth, height: maxWidth / aspect }
+  return { width: maxHeight * aspect, height: maxHeight }
+}
+
+function formatCents(cents) {
+  const value = Number(cents) || 0
+  return `¥${(value / 100).toLocaleString('zh-CN', { maximumFractionDigits: value % 100 ? 2 : 0 })}`
+}
+
+function labelTexture(lines, { width = 640, height = 220, accent = '#d9c48a', background = 'rgba(18, 34, 36, .92)' } = {}) {
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  ctx.fillStyle = background
+  ctx.fillRect(0, 0, width, height)
+  ctx.strokeStyle = accent
+  ctx.lineWidth = 4
+  ctx.strokeRect(8, 8, width - 16, height - 16)
+  const count = lines.length
+  lines.forEach((line, index) => {
+    const size = index === 0 ? 46 : 34
+    ctx.font = `${index === 0 ? '600 ' : ''}${size}px "Segoe UI", "Microsoft YaHei", sans-serif`
+    ctx.fillStyle = index === 0 ? '#f7f3ea' : index === 2 ? accent : '#c7d8d2'
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    const y = (height / (count + 1)) * (index + 1)
+    let text = String(line)
+    while (ctx.measureText(text).width > width - 56 && text.length > 4) text = text.slice(0, -2)
+    ctx.fillText(text, width / 2, y)
+  })
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
 
 /** Coordinate-safe visitor controller and accessible gallery raycasting. */
 export class MuseumScene extends ThreeDemo {
@@ -12,8 +55,14 @@ export class MuseumScene extends ThreeDemo {
     const o = this.options
     this.onStatus = o.onStatus || (() => {})
     this.onSelect = o.onSelect || (() => {})
+    this.onSelectInstallation = o.onSelectInstallation || (() => {})
+    this.onSelectSlot = o.onSelectSlot || (() => {})
     this.bounds = o.bounds || { x: 8.65, z: 12.45 }
     this.benches = o.benches || []
+    this.slots = o.slots || []
+    this.installations = o.installations || []
+    this.showSlots = Boolean(o.showSlots)
+    this.marketGeneration = 0
     this.keys = new Set()
     this.yaw = 0
     this.pitch = .03
@@ -26,24 +75,174 @@ export class MuseumScene extends ThreeDemo {
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping
     this.renderer.toneMappingExposure = 1.22
     this.camera.fov = 58
-    this.camera.position.set(0, 2.15, 10.6)
+    this.camera.position.set(0, 2.15, 16.6)
     this.camera.updateProjectionMatrix()
     this.scene.background = new THREE.Color('#102d37')
-    this.scene.add(new THREE.HemisphereLight(0xe3f1ed, 0x334147, 2.0))
+    this.scene.add(new THREE.HemisphereLight(0xe3f1ed, 0x334147, 2.2))
     const key = new THREE.DirectionalLight(0xffe6c4, 2.5)
-    key.position.set(-3, 7, 9)
+    key.position.set(-3, 7, 13)
     this.scene.add(key)
-    const back = new THREE.PointLight(0x9fcdda, 46, 24, 1.2)
-    back.position.set(0, 6.5, -7)
+    const back = new THREE.PointLight(0x9fcdda, 60, 38, 1.2)
+    back.position.set(0, 7, -10)
     this.scene.add(back)
+    this.slotGroup = new THREE.Group()
+    this.slotGroup.name = 'ArtilusRentableSlots'
+    this.installationGroup = new THREE.Group()
+    this.installationGroup.name = 'ArtilusGuestInstallations'
+    this.scene.add(this.slotGroup, this.installationGroup)
+    this.slotPickables = []
+    this.installationPickables = []
+    this.buildSlotMarkers()
     this.bindControls()
     this.load()
+  }
+
+  /* ---------- rentable booths & guest installations ---------- */
+
+  setSlots(slots = [], options = {}) {
+    this.slots = slots || []
+    if ('show' in options) this.showSlots = Boolean(options.show)
+    this.buildSlotMarkers()
+  }
+
+  setSlotMarkers(show) {
+    this.showSlots = Boolean(show)
+    if (this.slotGroup) this.slotGroup.visible = this.showSlots
+  }
+
+  setInstallations(installations = []) {
+    this.installations = installations || []
+    this.buildInstallations()
+  }
+
+  clearGroup(group) {
+    while (group.children.length) {
+      const child = group.children[0]
+      group.remove(child)
+      disposeObject(child)
+    }
+  }
+
+  buildSlotMarkers() {
+    if (!this.slotGroup) return
+    this.clearGroup(this.slotGroup)
+    this.slotPickables = []
+    const occupied = new Set((this.installations || []).map(item => item.slot_id))
+    for (const slot of this.slots || []) {
+      if (occupied.has(slot.id)) continue
+      const group = new THREE.Group()
+      group.position.fromArray(slot.position)
+      group.position.addScaledVector(slotNormal(slot), 0.12)
+      group.rotation.y = slot.rotation_y || 0
+      const geometry = new THREE.PlaneGeometry(slot.width, slot.height)
+      const material = new THREE.MeshBasicMaterial({ color: 0x94c9bd, transparent: true, opacity: 0.1, side: THREE.DoubleSide, depthWrite: false })
+      const panel = new THREE.Mesh(geometry, material)
+      panel.userData.slot = slot
+      panel.name = `Slot_${slot.id}`
+      const edges = new THREE.LineSegments(
+        new THREE.EdgesGeometry(geometry),
+        new THREE.LineBasicMaterial({ color: 0xd9c48a, transparent: true, opacity: 0.85 }),
+      )
+      group.add(panel, edges)
+      const price = formatCents(slot.rent_cents_per_day)
+      const texture = labelTexture([`可租展位 · ${slot.id.slice(-2)}`, slot.label_zh || slot.label_en, `${price} / 天`], { background: 'rgba(16, 44, 48, .88)' })
+      const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true }))
+      label.position.set(0, slot.height / 2 + 0.55, 0.04)
+      label.scale.set(2.1, 0.72, 1)
+      group.add(label)
+      this.slotGroup.add(group)
+      this.slotPickables.push(panel)
+    }
+    this.slotGroup.visible = this.showSlots
+  }
+
+  async buildInstallations() {
+    if (!this.installationGroup) return
+    const generation = ++this.marketGeneration
+    this.clearGroup(this.installationGroup)
+    this.installationPickables = []
+    this.buildSlotMarkers()
+    const loader = new THREE.TextureLoader()
+    for (const installation of this.installations || []) {
+      const slot = (this.slots || []).find(item => item.id === installation.slot_id) || installation.slot
+      if (!slot) continue
+      let texture = null
+      try {
+        texture = await loader.loadAsync(installation.image_url)
+      } catch {
+        texture = null
+      }
+      if (this.disposed || generation !== this.marketGeneration) {
+        texture?.dispose()
+        return
+      }
+      if (texture) {
+        texture.colorSpace = THREE.SRGBColorSpace
+        texture.anisotropy = Math.min(8, this.renderer.capabilities?.getMaxAnisotropy?.() || 1)
+      }
+      const aspect = texture?.image ? texture.image.width / texture.image.height : slot.width / slot.height
+      const size = fitWithin(aspect, slot.width, slot.height)
+      const group = new THREE.Group()
+      group.position.fromArray(slot.position)
+      group.position.addScaledVector(slotNormal(slot), 0.28)
+      group.rotation.y = slot.rotation_y || 0
+      group.name = `Install_${installation.id}`
+      group.userData.installation = installation
+      group.userData.slot = slot
+      const plane = new THREE.Mesh(
+        new THREE.PlaneGeometry(size.width, size.height),
+        new THREE.MeshStandardMaterial({
+          map: texture || null,
+          color: texture ? 0xffffff : (installation.fallback_color || 0x2d6d93),
+          roughness: 0.72,
+          metalness: 0.02,
+          emissive: texture ? 0xffffff : 0x000000,
+          emissiveMap: texture || null,
+          emissiveIntensity: texture ? 0.12 : 0,
+        }),
+      )
+      plane.userData.installation = installation
+      const frameMat = new THREE.MeshStandardMaterial({ color: 0x60503b, roughness: 0.36, metalness: 0.45 })
+      const goldMat = new THREE.MeshStandardMaterial({ color: 0xb29b62, roughness: 0.3, metalness: 0.65 })
+      const pad = 0.16
+      const bar = 0.1
+      const depth = 0.14
+      const bars = [
+        { pos: [0, size.height / 2 + pad, 0], scale: [size.width + pad * 2 + bar, bar * 0.9, depth], mat: goldMat },
+        { pos: [0, -size.height / 2 - pad, 0], scale: [size.width + pad * 2 + bar, bar * 0.9, depth], mat: goldMat },
+        { pos: [-size.width / 2 - pad, 0, 0], scale: [bar * 0.9, size.height + pad * 2, depth], mat: frameMat },
+        { pos: [size.width / 2 + pad, 0, 0], scale: [bar * 0.9, size.height + pad * 2, depth], mat: frameMat },
+      ]
+      for (const spec of bars) {
+        const mesh = new THREE.Mesh(new THREE.BoxGeometry(...spec.scale), spec.mat)
+        mesh.position.fromArray(spec.pos)
+        mesh.userData.installation = installation
+        group.add(mesh)
+      }
+      const sold = installation.status === 'sold'
+      const plate = labelTexture([
+        installation.title,
+        installation.artist_name || 'Artilus Artist',
+        `${formatCents(installation.price_cents)} · ${sold ? '已售 SOLD' : '在售 FOR SALE'}`,
+      ], { width: 640, height: 220 })
+      const plateMesh = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.7, 0.585),
+        new THREE.MeshBasicMaterial({ map: plate, transparent: true }),
+      )
+      plateMesh.position.set(0, -size.height / 2 - 0.82, 0.02)
+      plateMesh.userData.installation = installation
+      group.add(plane, plateMesh)
+      this.installationGroup.add(group)
+      this.installationPickables.push(plane, plateMesh, ...group.children.filter(child => child.isMesh && child !== plane && child !== plateMesh))
+    }
   }
 
   async load() {
     this.onStatus('loading')
     try {
-      const gltf = await new GLTFLoader().loadAsync(this.options.model)
+      const gltf = await new GLTFLoader()
+        .setRequestHeader({ 'Cache-Control': 'no-cache' })
+        .loadAsync(this.options.model)
       if (this.disposed) {
         gltf.scene.traverse(obj => {
           obj.geometry?.dispose()
@@ -65,6 +264,8 @@ export class MuseumScene extends ThreeDemo {
         }
       })
       this.scene.add(this.model)
+      this.buildSlotMarkers()
+      if ((this.installations || []).length) this.buildInstallations()
       this.updateLook()
       this.update(0)
       this.renderer.render(this.scene, this.camera)
@@ -77,7 +278,7 @@ export class MuseumScene extends ThreeDemo {
   bindControls() {
     const canvas = this.renderer.domElement
     canvas.tabIndex = 0
-    canvas.setAttribute('aria-label', 'Interactive museum: WASD to walk, drag to look, click a painting to visit')
+    canvas.setAttribute('aria-label', 'Interactive museum: WASD to walk, drag to look, click a painting or its information podium')
     this.listeners = []
     const listen = (element, name, fn, options) => {
       element.addEventListener(name, fn, options)
@@ -153,6 +354,16 @@ export class MuseumScene extends ThreeDemo {
     else this.keys.delete(key)
   }
 
+  artworkForObject(object) {
+    for (let node = object; node; node = node.parent) {
+      for (const art of this.options.artworks || []) {
+        if (node.name === `${art.mesh}_Artwork`) return { art, source: 'artwork' }
+        if (node.name === `${art.mesh}_Info` || node.name.startsWith(`${art.mesh}_Info_`)) return { art, source: 'appreciation' }
+      }
+    }
+    return null
+  }
+
   pickArtwork(event) {
     const rect = this.renderer.domElement.getBoundingClientRect()
     const point = new THREE.Vector2(
@@ -160,15 +371,52 @@ export class MuseumScene extends ThreeDemo {
       -(event.clientY - rect.top) / rect.height * 2 + 1,
     )
     this.raycaster.setFromCamera(point, this.camera)
-    for (const hit of this.raycaster.intersectObjects(this.options.artworks.map(art => this.model?.getObjectByName(`${art.mesh}_Artwork`)).filter(Boolean), true)) {
-      const art = this.options.artworks.find(a => a.mesh === hit.object.name || a.mesh === hit.object.parent?.name)
-      if (art) { this.focusArtwork(art); this.onSelect(art); return }
+    const selectable = [
+      ...(this.options.artworks || []).flatMap(art => [
+        this.model?.getObjectByName(`${art.mesh}_Artwork`),
+        this.model?.getObjectByName(`${art.mesh}_Info_Plaque`),
+      ]).filter(Boolean),
+      ...(this.installationPickables || []),
+      ...(this.showSlots ? (this.slotPickables || []) : []),
+    ]
+    for (const hit of this.raycaster.intersectObjects(selectable, true)) {
+      const match = this.artworkForObject(hit.object)
+      if (match) { this.focusArtwork(match.art); this.onSelect(match.art, { source: match.source }); return }
+      const installation = this.dataForObject(hit.object, 'installation')
+      if (installation) {
+        const slot = this.dataForObject(hit.object, 'slot') || (this.slots || []).find(item => item.id === installation.slot_id) || installation.slot
+        if (slot) this.focusSlot(slot)
+        this.onSelectInstallation(installation, slot)
+        return
+      }
+      const slot = this.dataForObject(hit.object, 'slot')
+      if (slot) { this.focusSlot(slot); this.onSelectSlot(slot); return }
     }
+  }
+
+  dataForObject(object, key) {
+    for (let node = object; node; node = node.parent) {
+      if (node.userData?.[key]) return node.userData[key]
+    }
+    return null
   }
 
   focusArtwork(art) {
     const position = new THREE.Vector3(...art.camera)
     const target = new THREE.Vector3(...art.target)
+    this.flyTo(position, target)
+  }
+
+  focusSlot(slot) {
+    if (!slot) return
+    if (slot.camera && slot.target) {
+      this.flyTo(new THREE.Vector3(...slot.camera), new THREE.Vector3(...slot.target))
+      return
+    }
+    const normal = slotNormal(slot)
+    const target = new THREE.Vector3(...slot.position)
+    const position = target.clone().addScaledVector(normal, 4.2)
+    position.y = 2.7
     this.flyTo(position, target)
   }
 
@@ -182,7 +430,7 @@ export class MuseumScene extends ThreeDemo {
   }
 
   returnToEntrance() {
-    this.flyTo(new THREE.Vector3(0, 2.15, 10.6), new THREE.Vector3(0, 2.8, -8))
+    this.flyTo(new THREE.Vector3(0, 2.15, 16.6), new THREE.Vector3(0, 2.8, -10))
   }
 
   allowed(x, z) {
@@ -217,6 +465,7 @@ export class MuseumScene extends ThreeDemo {
   }
 
   dispose() {
+    this.marketGeneration++
     this.listeners?.forEach(remove => remove())
     this.keys.clear()
     super.dispose()

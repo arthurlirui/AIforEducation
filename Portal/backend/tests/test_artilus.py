@@ -29,10 +29,13 @@ def _tmp_asset(root, relative):
 
 def test_catalog_has_real_exhibits_and_explicit_rights():
     data = artilus.catalog()
-    assert len(data["artworks"]) == 7
+    assert len(data["artworks"]) == 18
     assert len(data["chapters"]) == 6
     assert tuple(data["scenes"]) == ("gallery", "world")
-    assert {a["mesh"] for a in data["artworks"]} >= {"StarryNight", "MonaLisa", "LadyErmine"}
+    assert {a["mesh"] for a in data["artworks"]} >= {
+        "StarryNight", "MonaLisa", "LadyErmine", "GinevraDeBenci", "ProphetJeremiah", "CastelfrancoMadonna",
+    }
+    assert data["bounds"] == {"x": 12.65, "z": 18.45}
     assert all(a["rights_status"] == "original_public_domain_digital_source_pending" for a in data["artworks"])
 
 

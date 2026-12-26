@@ -33,12 +33,12 @@ onBeforeUnmount(() => { document.body.style.overflow = '' })
   <div v-if="images.length" class="gallery demo-stage">
     <div class="grid" :class="{ few: images.length <= 3 }">
       <button v-for="img in images" :key="img.id" type="button" class="cell" @click="open(img)" :aria-label="`${t('gallery.enlarge')}: ${img.id}`">
-        <img :src="img.url" loading="lazy" :alt="img.id" />
+        <img :src="img.url" loading="lazy" :alt="t('gallery.imageAlt', { id: img.id })" />
       </button>
     </div>
     <Teleport to="body">
       <div v-if="lightbox" ref="lightboxEl" class="lightbox" role="dialog" aria-modal="true" :aria-label="t('gallery.enlarge')" tabindex="-1" @click="close" @keydown.esc="close">
-        <img :src="lightbox.url" :alt="lightbox.id" />
+        <img :src="lightbox.url" :alt="t('gallery.imageAlt', { id: lightbox.id })" />
         <button type="button" class="lightbox-close" @click.stop="close">{{ t('gallery.close') }}<span aria-hidden="true"> ✕</span></button>
       </div>
     </Teleport>
@@ -55,6 +55,6 @@ onBeforeUnmount(() => { document.body.style.overflow = '' })
 .cell:hover img { transform: scale(1.025); }
 .lightbox { position: fixed; inset: 0; z-index: 200; display: flex; align-items: center; justify-content: center; padding: 56px 5vw; background: rgba(12, 14, 19, 0.94); cursor: zoom-out; }
 .lightbox img { max-width: 100%; max-height: 100%; border-radius: 18px; }
-.lightbox-close { position: absolute; top: 20px; right: 20px; min-height: 44px; padding: 9px 17px; border: 0; border-radius: 999px; background: #282a2f; color: #e2e2e9; font-size: 12px; cursor: pointer; }
+.lightbox-close { position: absolute; top: 20px; inset-inline-end: 20px; min-height: 44px; padding: 9px 17px; border: 0; border-radius: 999px; background: #282a2f; color: #e2e2e9; font-size: 12px; cursor: pointer; }
 @media (max-width: 480px) { .grid { grid-template-columns: 1fr; } .lightbox { padding: 72px 20px 30px; } }
 </style>

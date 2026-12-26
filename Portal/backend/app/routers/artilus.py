@@ -20,6 +20,11 @@ def live_capabilities():
     return artilus.capabilities()
 
 
+@router.get("/scan-exhibits")
+def scan_exhibition():
+    return artilus.scan_exhibits()
+
+
 @router.post("/scene-plans", response_model=ScenePlanResponse)
 async def create_scene_plan(req: ScenePlanRequest):
     try:

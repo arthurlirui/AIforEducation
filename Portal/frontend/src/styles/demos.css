@@ -11,7 +11,7 @@
   position: absolute;
   z-index: 2;
   top: 16px;
-  left: 16px;
+  inset-inline-start: 16px;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -36,9 +36,8 @@
 .toolbar {
   position: absolute;
   z-index: 3;
-  right: 16px;
+  inset-inline: 16px;
   bottom: 16px;
-  left: 16px;
   display: flex;
   flex-wrap: wrap;
   align-items: flex-end;
@@ -76,9 +75,13 @@
   font-size: 13px;
   text-align: center;
 }
+.toolbar select, .toolbar .btn { max-width: 100%; white-space: normal; }
+:dir(rtl) .toolbar { text-align: start; }
+:dir(rtl) .demo-badge { letter-spacing: 0; }
+
 @media (max-width: 640px) {
   .demo-stage { border-radius: 22px; }
-  .demo-badge { top: 12px; left: 12px; }
-  .toolbar { right: 12px; bottom: 12px; left: 12px; gap: 9px; padding: 10px; border-radius: 16px; }
+  .demo-badge { top: 12px; inset-inline-start: 12px; }
+  .toolbar { inset-inline: 12px; bottom: 12px; gap: 9px; padding: 10px; border-radius: 16px; }
   .toolbar .btn { flex: 1 1 100%; }
 }

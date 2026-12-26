@@ -43,10 +43,10 @@ function themeName(id) {
 </template>
 
 <style scoped>
-.theme-picker { flex: 1; min-width: 280px; max-width: 580px; }
+.theme-picker { width: 100%; max-width: 580px; margin: auto; }
 .theme-heading { display: flex; align-items: baseline; gap: 10px; margin-bottom: 8px; }
-.theme-heading h3 { font-size: 12px; font-weight: 600; white-space: nowrap; }
-.theme-heading p { color: var(--dim); font-size: 11px; }
+.theme-heading h3 { color: var(--artilus-ink); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.theme-heading p { color: var(--artilus-muted); font-size: 11px; }
 .theme-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .theme-option {
   position: relative; min-width: 0; min-height: 58px; padding: 10px 24px 10px 10px;
@@ -55,7 +55,7 @@ function themeName(id) {
 }
 .theme-option:hover { transform: translateY(-1px); }
 .theme-option.selected { box-shadow: 0 0 0 1px var(--template-accent); }
-.theme-option:focus-visible { outline: 2px solid var(--tx); outline-offset: 2px; }
+.theme-option:focus-visible { outline: 2px solid var(--artilus-ink); outline-offset: 2px; }
 .theme-swatches { display: flex; gap: 4px; margin-bottom: 7px; }
 .theme-swatches i { width: 14px; height: 6px; border-radius: 3px; }
 .theme-name { display: block; overflow: hidden; font-size: 11px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }

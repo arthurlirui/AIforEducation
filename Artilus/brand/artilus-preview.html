@@ -3,59 +3,151 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Artilus · 品牌标志</title>
+  <title>Artilus · 自然之形</title>
   <style>
     * { box-sizing: border-box; }
-    body { margin: 0; background: #F7F3EA; color: #163B46; font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
-    main { width: 1200px; margin: 0 auto; padding: 54px 48px 44px; }
-    header { display: flex; align-items: flex-end; justify-content: space-between; margin-bottom: 30px; }
-    .eyebrow { color: #1D8F87; font-size: 12px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; }
-    h1 { margin: 10px 0 0; font-size: 32px; font-weight: 600; letter-spacing: -.5px; }
-    .formula { color: #4C6A70; font-size: 16px; }
-    .hero { overflow: hidden; border: 1px solid #DFE2D9; border-radius: 22px; box-shadow: 0 10px 30px rgba(22,59,70,.05); }
+    :root { color: #173E46; background: #F7F3EA; font-family: "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
+    body { margin: 0; }
+    main { max-width: 1080px; margin: auto; padding: 60px 52px 56px; }
+    header { display: flex; justify-content: space-between; align-items: end; gap: 32px; }
+    .eyebrow { color: #B66D56; font-size: 11px; font-weight: 600; letter-spacing: 3px; }
+    h1 { margin: 14px 0 0; font-family: Georgia, "Songti SC", "Microsoft YaHei", serif; font-size: 36px; font-weight: 400; letter-spacing: 1px; }
+    .formula { color: #718583; font-size: 13px; letter-spacing: .5px; padding-bottom: 5px; }
+    .hero { margin-top: 36px; border: 1px solid #E3DED0; background: #F7F3EA; }
     .hero img { display: block; width: 100%; height: auto; }
-    .dark { margin-top: 18px; }
-    .grid { display: grid; grid-template-columns: 1.75fr 1fr; gap: 26px; margin-top: 38px; }
-    h2 { margin: 0 0 16px; font-size: 18px; font-weight: 600; }
-    p { margin: 0; color: #4C6A70; font-size: 15px; line-height: 1.9; }
-    .sizes { display: flex; align-items: flex-end; justify-content: space-between; padding: 18px 10px 0; }
-    .size { text-align: center; color: #4C6A70; font-size: 11px; }
-    .size img { display: block; margin: 0 auto 10px; }
-    .palette { display: flex; gap: 14px; margin-top: 34px; padding-top: 30px; border-top: 1px solid #DADFD7; }
-    .swatch { display: flex; align-items: center; gap: 10px; font-size: 12px; color: #4C6A70; }
-    .chip { width: 28px; height: 28px; border-radius: 50%; }
-    .usage { margin-left: auto; align-self: center; color: #4C6A70; font-size: 13px; }
+    .hero.dark { border: none; margin-top: 16px; }
+    .oil-archive { margin-top: 42px; padding: 30px 0 0; border-top: 1px solid #DFDDCE; }
+    .oil-archive h2, .vector-heading h2 { margin-bottom: 12px; }
+    .oil-archive h3 { margin: 18px 0 8px; font-family: Georgia, "Songti SC", "Microsoft YaHei", serif; font-size: 18px; font-weight: 400; }
+    .oil-archive a { color: #9E624E; text-underline-offset: 3px; }
+    .oil-lockup { margin: 26px 0 0; border: 1px solid #E3DED0; background: #F8F8F6; }
+    .oil-lockup img { display: block; width: 100%; height: auto; }
+    .oil-lockup figcaption { padding: 12px 16px; color: #627877; font-size: 12px; line-height: 1.75; }
+    .oil-forms { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 22px; }
+    .oil-card { padding: 22px; border: 1px solid #E3DED0; background: rgba(255,255,255,.32); }
+    .oil-image { display: flex; align-items: center; justify-content: center; min-height: 270px; background: #F8F6EF; }
+    .oil-image img { display: block; max-width: 100%; height: auto; }
+    .oil-mark-image { width: 260px; }
+    .oil-wordmark-image { width: 100%; }
+    .file-meta { margin-top: 10px; color: #718583; font-size: 11px; line-height: 1.8; }
+    .format-note { margin-top: 22px; padding: 16px 18px; border-left: 3px solid #D47B5E; background: rgba(255,255,255,.36); }
+    .format-note p + p { margin-top: 8px; }
+    .source-paths { margin-top: 20px; color: #718583; font-size: 11px; line-height: 1.9; overflow-wrap: anywhere; }
+    .source-paths code { color: #627877; }
+    .vector-heading { margin-top: 54px; padding-top: 30px; border-top: 1px solid #DFDDCE; }
+    .intro { display: grid; grid-template-columns: 1.2fr .9fr; gap: 66px; margin-top: 48px; }
+    .eyebrow-small { color: #A96D57; font-size: 11px; letter-spacing: 2px; font-weight: 600; }
+    h2 { margin: 12px 0 16px; font-family: Georgia, "Songti SC", "Microsoft YaHei", serif; font-size: 24px; font-weight: 400; }
+    p { margin: 0; color: #627877; font-size: 14px; line-height: 1.95; }
+    .icon-study { display: flex; align-items: center; gap: 16px; margin-top: 18px; }
+    .icon-study img { display: block; }
+    .icon-study .major { width: 144px; }
+    .minor { margin-top: 48px; text-align: center; font-size: 11px; color: #718583; }
+    .minor img { display: block; width: 100%; height: auto; margin-bottom: 7px; }
+    .minor:first-of-type { margin-top: 12px; }
+    .sizes { display: flex; align-items: flex-end; gap: 16px; }
+    .sizes span:nth-child(1) { width: 80px; }
+    .sizes span:nth-child(2) { width: 56px; }
+    .palette { display: flex; gap: 28px; margin-top: 30px; padding-top: 24px; border-top: 1px solid #DFDDCE; }
+    .swatch { display: flex; align-items: center; gap: 10px; font-size: 11px; color: #627877; }
+    .chip { width: 22px; height: 22px; border-radius: 50%; }
+    .source { margin-top: 48px; padding-top: 30px; border-top: 1px solid #DFDDCE; }
+    .source-grid { display: grid; grid-template-columns: 180px 180px 1fr; gap: 24px; align-items: center; }
+    .source img { width: 180px; height: 114px; object-fit: cover; filter: saturate(.7); }
+    .source h2 { font-size: 19px; margin-top: 0; }
+    .source p { font-size: 12px; }
+    .source a { color: #9E624E; text-underline-offset: 4px; }
+    footer { margin-top: 36px; color: #83938C; font-size: 11px; letter-spacing: 1.2px; }
+    @media (max-width: 760px) {
+      main { padding: 32px 24px; }
+      header, .intro { display: block; }
+      .formula { margin-top: 16px; }
+      .intro > aside { margin-top: 32px; }
+      .source-grid { grid-template-columns: 1fr 1fr; }
+      .source-grid > div { grid-column: 1 / -1; }
+      .source img { width: 100%; height: auto; }
+      .oil-forms { grid-template-columns: 1fr; }
+      .oil-image { min-height: 220px; }
+    }
   </style>
 </head>
 <body>
   <main>
     <header>
-      <div><div class="eyebrow">Brand Concept · 01</div><h1>艺术启迪，螺旋生长</h1></div>
+      <div><div class="eyebrow">ARTILUS · PHOTO-INFORMED REDESIGN</div><h1>取形于自然，向美而学。</h1></div>
       <div class="formula">Art + Nautilus = Artilus</div>
     </header>
-    <section class="hero"><img src="artilus-logo.svg" alt="Artilus 横版主标志" /></section>
-    <section class="hero dark"><img src="artilus-logo-reversed.svg" alt="Artilus 深色底标志" /></section>
-    <div class="grid">
+    <section class="oil-archive" aria-labelledby="oil-title">
+      <div class="eyebrow-small">CURRENT UI · OIL-PAINTED ARCHIVE</div>
+      <h2 id="oil-title">当前界面油画版</h2>
+      <p>以下文件以独立的 <code>artilus-oil-*</code> 命名，归档当前界面的油画鹦鹉螺及同源手写字标；下方已有几何矢量研究版与未提交文件原样保留。</p>
+      <figure class="oil-lockup">
+        <a href="artilus-oil-lockup.jpg" title="打开完整油画 JPEG 原图"><img src="artilus-oil-lockup.jpg" alt="当前界面的 Artilus 油画鹦鹉螺与手写字标完整版" /></a>
+        <figcaption><strong>图文完整版 · JPEG 原图</strong> · 1486×1062 · RGB，无透明通道。与界面源文件逐字节一致，未把另制图片伪装成原图。</figcaption>
+      </figure>
+      <div class="oil-forms">
+        <article class="oil-card">
+          <div class="oil-image"><img class="oil-mark-image" src="artilus-oil-mark.png" alt="Artilus 无字透明油画鹦鹉螺图形" /></div>
+          <h3>无字透明图形</h3>
+          <p>用于界面图标、头像和需要透明底的独立图形。保留原始笔触及透明通道，不改写源文件。</p>
+          <p class="file-meta">PNG · 1024×1024 · RGBA · alpha 0–255<br /><a href="artilus-oil-mark.png">artilus-oil-mark.png</a>（与无字源 PNG 逐字节一致）</p>
+        </article>
+        <article class="oil-card">
+          <div class="oil-image"><img class="oil-wordmark-image" src="artilus-oil-wordmark.png" alt="从完整版实际提取的 Artilus 手写纯字标" /></div>
+          <h3>纯文字手写标</h3>
+          <p>实际「Artilus」字形来自左侧完整版，未用 Georgia 或其他字体重排。保留笔触、飞白及长收笔，已排除螺壳并裁切。</p>
+          <p class="file-meta">953×393 · 透明 PNG 与 SVG 容器<br /><a href="artilus-oil-wordmark.png">PNG</a> · <a href="artilus-oil-wordmark.svg">raster-embedded SVG</a></p>
+        </article>
+      </div>
+      <div class="format-note">
+        <p><strong>SVG 格式边界：</strong>此 SVG 内嵌同一张已提取的透明 PNG，便于网页和工具复用；它是明确标记的 raster-embedded SVG，不是矢量追踪路径，不应按无限无损缩放的 true vector 使用。</p>
+        <p><strong>成像限制：</strong>字标直接继承 JPEG 的分辨率、抗锯齿、干笔边缘及压缩细节，并非原始分层设计稿。推荐浅色简洁背景；没有伪造深色反白版，也未声称完成版权或商标清查。</p>
+      </div>
+      <div class="source-paths">
+        <strong>只读来源：</strong>完整版 <code>OilPaintingStudio/gui/public/brand/artilus/artilus-lockup.jpg</code>；无字透明版 <code>OilPaintingStudio/gui/public/brand/artilus/artilus-mark.png</code>；无字原图参考 <code>OilPaintingStudio/assets/brand/artilus-wordless/reference.jpg</code>。纯字标由本地 Python/Pillow 从完整版遮罩提取并转 alpha，无字体重写、无生成式补画。复现与验证脚本：<a href="archive_oil_logo.py">archive_oil_logo.py</a>。
+      </div>
+    </section>
+    <section class="vector-heading">
+      <div class="eyebrow-small">GEOMETRIC VECTOR · RETAINED STUDY</div>
+      <h2>几何矢量研究版（保留）</h2>
+      <p>以下深青 / 陶珊瑚配色、Georgia 等衬线字标和相关说明仅属于保留的矢量研究版，不用于替代上方油画手写标。</p>
+    </section>
+    <section class="hero"><img src="artilus-logo.svg" alt="Artilus 浅色底新版主标志" /></section>
+    <section class="hero dark"><img src="artilus-logo-reversed.svg" alt="Artilus 深色底新版主标志" /></section>
+    <div class="intro">
       <section>
-        <h2>一枚鹦鹉螺，从书页间生长</h2>
-        <p>螺旋代表不断拓展的知识与创造力，腔室代表逐步建构的学习阶段。书页托住螺旋，让艺术始终与教育相连；未封闭的轮廓，则保留探索与生长的空间。</p>
+        <div class="eyebrow-small">FORM & MEANING</div>
+        <h2>从真实鹦鹉螺，提炼自然生长的线条</h2>
+        <p>以完整的侧视轮廓取代常见的圆形旋涡。向右舒展的壳口象征开放的学习空间，向内收束的螺旋中心象征好奇心；陶珊瑚色的生长纹，沿壳体自然延展。</p>
         <div class="palette">
-          <div class="swatch"><span class="chip" style="background:#163B46"></span>深海蓝<br>#163B46</div>
-          <div class="swatch"><span class="chip" style="background:#1D8F87"></span>海青<br>#1D8F87</div>
-          <div class="swatch"><span class="chip" style="background:#F07152"></span>珊瑚橙<br>#F07152</div>
-          <div class="swatch"><span class="chip" style="background:#F7F3EA;border:1px solid #DADFD7"></span>贝壳白<br>#F7F3EA</div>
+          <div class="swatch"><span class="chip" style="background:#173E46"></span>深海蓝<br>#173E46</div>
+          <div class="swatch"><span class="chip" style="background:#D47B5E"></span>陶珊瑚<br>#D47B5E</div>
+          <div class="swatch"><span class="chip" style="background:#F8F1E4;border:1px solid #DADFD7"></span>珍珠白<br>#F8F1E4</div>
         </div>
       </section>
-      <section>
-        <h2>图标缩放</h2>
-        <div class="sizes">
-          <div class="size"><img src="artilus-mark.svg" width="112" height="112" alt="112px 图标" />112 px</div>
-          <div class="size"><img src="artilus-mark.svg" width="72" height="72" alt="72px 图标" />72 px</div>
-          <div class="size"><img src="artilus-mark.svg" width="48" height="48" alt="48px 图标" />48 px</div>
-          <div class="size"><img src="artilus-mark.svg" width="32" height="32" alt="32px 图标" />32 px</div>
+      <aside>
+        <div class="eyebrow-small">MARK & PROPORTION</div>
+        <div class="icon-study">
+          <img class="major" src="artilus-mark.svg" alt="独立侧视图标 144px" />
+          <div class="sizes">
+            <span class="minor"><img src="artilus-mark.svg" alt="80px 图标" />80 px</span>
+            <span class="minor"><img src="artilus-mark.svg" alt="56px 图标" />56 px</span>
+          </div>
         </div>
-      </section>
+      </aside>
     </div>
+    <section class="source">
+      <div class="source-grid">
+        <a href="https://m.gaoding.com/material/162671910" title="完整鹦鹉螺外壳侧视照片来源"><img src="references/shell-side/reference.jpg" alt="完整鹦鹉螺外壳侧视参考照片" /></a>
+        <a href="https://stock.tuchong.com/image/detail/1011353850765115397?source=doubao" title="鹦鹉螺腔室剖面照片来源"><img src="references/shell-detail/reference.jpg" alt="鹦鹉螺腔室剖面参考照片" /></a>
+        <div>
+          <div class="eyebrow-small">OBSERVATION BEFORE DRAWING</div>
+          <h2>先观察，再提炼</h2>
+          <p>左侧两张是仅用于形态研究的照片：一张校准侧视轮廓，一张理解腔室生长方向。最终标志为重新绘制的独立矢量图形，未嵌入或拼贴原照片。照片权利属于原权利人，来源链接保留在此研究记录中。</p>
+        </div>
+      </div>
+    </section>
+    <footer>ARTILUS · ART INSPIRES LEARNING</footer>
   </main>
 </body>
 </html>

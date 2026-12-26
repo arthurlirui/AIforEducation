@@ -1,12 +1,15 @@
-/* PaintingStudio 暗色工作台主题 (设计文档 §2.1 自研轻量组件) */
+/* Artilus 暗色工作台主题 (设计文档 §2.1 自研轻量组件) */
 /* 其他配色模板由 theme.js 在 :root 上覆盖这些默认值。 */
 :root {
-  --bg: #101318; --panel: #191e26; --panel2: #222835; --bd: #2d3547;
-  --tx: #e9edf4; --dim: #8b95a8; --inactive: #3a4356;
-  --acc: #5b8cff; --on-acc: #ffffff; --grn: #3fbf7f; --yel: #e6b54c; --red: #e0655a; --pur: #9d7bff; --cy: #45c8d8;
-  --brand-orbit: #61c3c5; --brand-canvas: #182b41; --brand-outline: #e7eef4;
-  --brand-top: #ffffff; --brand-side: #a5bacd; --brand-bottom: #cbd9e5;
-  --brand-stroke: #c4aeda; --brand-node: #182b41;
+  --bg: #0d1a26; --panel: #142b39; --panel2: #1e3a48; --bd: #345362;
+  --tx: #edf1ec; --dim: #9bb1b5; --inactive: #375060;
+  --acc: #7aafb0; --on-acc: #0f272f; --grn: #3fbf7f; --yel: #e6b54c; --red: #e0655a; --pur: #c9a66c; --cy: #72b4bc;
+  --brand-orbit: #73b5b7; --brand-canvas: #173f5c; --brand-outline: #edf0e4;
+  --brand-top: #f5f1e8; --brand-side: #9fb9c5; --brand-bottom: #c3d5dc;
+  --brand-stroke: #c5a46d; --brand-node: #173f5c;
+  --artilus-deep: #173f5c; --artilus-blue: #285e77; --artilus-teal: #87b4b2;
+  --artilus-gold: #c5a46d; --artilus-light: #edf0e4; --artilus-paper: #f5f1e8;
+  --artilus-paper-soft: #e2ece7; --artilus-ink: #183a52; --artilus-muted: #5a6d73;
   color-scheme: dark;
 }
 * { box-sizing: border-box; margin: 0; }
@@ -19,6 +22,7 @@ button { font: inherit; color: inherit; background: none; border: none; cursor: 
 input, select, textarea { font: inherit; color: var(--tx); background: var(--panel2); border: 1px solid var(--bd); border-radius: 6px; padding: 5px 8px; }
 input[type=range] { accent-color: var(--acc); padding: 0; border: none; background: none; }
 img { display: block; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 
 .btn { height: 28px; padding: 0 12px; border-radius: 7px; background: var(--panel2); color: var(--dim); display: inline-flex; align-items: center; gap: 6px; }
 .btn:hover { color: var(--tx); }

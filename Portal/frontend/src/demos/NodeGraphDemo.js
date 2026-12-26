@@ -5,6 +5,8 @@
  * 并向最近的节点连线, 稍后"沉淀"为常驻节点。
  */
 
+import { i18n, t } from '../i18n.js'
+
 const TYPES = {
   agent: { color: '#4fc3d9', r: 15, label: 'Agent' },
   probe: { color: '#7fd8e8', r: 9, label: 'Probe' },
@@ -100,6 +102,7 @@ export class NodeGraphDemo {
     const { ctx, w, h } = this
     ctx.fillStyle = '#0a0e12'
     ctx.fillRect(0, 0, w, h)
+    ctx.direction = i18n.lang === 'ar' ? 'rtl' : 'ltr'
 
     // 节点浮动
     for (const n of this.nodes) {
@@ -125,27 +128,27 @@ export class NodeGraphDemo {
 
     // 节点
     for (const n of this.nodes) {
-      const t = TYPES[n.type]
+      const type = TYPES[n.type]
       const birth = Math.min(1, this._t - n.born + 0.4)
-      const r = t.r * (n.settle ? 1 : 0.7 + 0.3 * Math.abs(Math.sin(this._t * 6)))
+      const r = type.r * (n.settle ? 1 : 0.7 + 0.3 * Math.abs(Math.sin(this._t * 6)))
       ctx.beginPath()
       ctx.arc(n.x, n.y, r, 0, Math.PI * 2)
-      ctx.fillStyle = t.color
+      ctx.fillStyle = type.color
       ctx.globalAlpha = 0.28 * birth
       ctx.fill()
       ctx.globalAlpha = birth
-      ctx.strokeStyle = t.color
+      ctx.strokeStyle = type.color
       ctx.lineWidth = n.type === 'agent' ? 2.4 : 1.6
       ctx.stroke()
       // 中心点
-      ctx.fillStyle = t.color
+      ctx.fillStyle = type.color
       ctx.beginPath(); ctx.arc(n.x, n.y, 2.4, 0, Math.PI * 2); ctx.fill()
       // 标签
       if (n.type === 'agent' || n.type === 'host') {
         ctx.fillStyle = 'rgba(236,233,226,0.75)'
         ctx.font = '11px "Segoe UI", sans-serif'
         ctx.textAlign = 'center'
-        ctx.fillText(t.label, n.x, n.y + t.r + 15)
+        ctx.fillText(t(`demo.nodegraph.${n.type}`), n.x, n.y + type.r + 15)
       }
       ctx.globalAlpha = 1
     }
@@ -153,7 +156,7 @@ export class NodeGraphDemo {
     ctx.fillStyle = 'rgba(160,157,168,0.7)'
     ctx.font = '11px "Cascadia Code", Consolas, monospace'
     ctx.textAlign = 'center'
-    ctx.fillText('click → dynamic takeover → crystallize', w / 2, h - 12)
+    ctx.fillText(t('demo.nodegraph.hint'), w / 2, h - 12)
   }
 
   start() {

@@ -63,3 +63,7 @@ DotArtKit/paper/main_build.pdf
 OilPaintingStudio/tests/.trash/
 OilPaintingStudio/tests/_tmp_projects/
 **/__pycache__/
+
+# Portal runtime commerce data (SQLite + uploaded artworks/assets)
+Portal/backend/.e2e-data/
+Portal/backend/app/data/uploads/

@@ -23,6 +23,24 @@ def catalog() -> dict:
     return data
 
 
+_SCAN_DATA = _DATA.parent / "scan.json"
+
+
+def scan_exhibits() -> dict:
+    data = json.loads(_SCAN_DATA.read_text(encoding="utf-8"))
+    exhibits = data.get("exhibits", [])
+    if not exhibits or len({e.get("id") for e in exhibits}) != len(exhibits):
+        raise RuntimeError("invalid Artilus scan exhibition catalogue")
+    for exhibit in exhibits:
+        spots = exhibit.get("hotspots", [])
+        if len(spots) < 2 or len({s.get("id") for s in spots}) != len(spots):
+            raise RuntimeError(f"invalid scan hotspots for {exhibit.get('id')}")
+        for spot in spots:
+            if not spot.get("detail_image") or not spot.get("rect") or len(spot["rect"]) != 4:
+                raise RuntimeError(f"incomplete scan hotspot for {exhibit.get('id')}/{spot.get('id')}")
+    return data
+
+
 def _loopback_base() -> str | None:
     raw = os.environ.get("ARTILUS_GENERATION_URL", "http://127.0.0.1:8712").rstrip("/")
     parsed = urlparse(raw)

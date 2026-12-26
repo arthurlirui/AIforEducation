@@ -18,7 +18,7 @@ const indexOf = (p) => content.projects.indexOf(p)
 
 <template>
   <div class="page container">
-    <div class="eyebrow"><span class="label">Collection</span></div>
+    <div class="eyebrow"><span class="label">{{ t('projects.kicker') }}</span></div>
     <h1 class="page-title">{{ t('projects.title') }}</h1>
     <p class="page-sub">{{ t('projects.sub') }}</p>
 

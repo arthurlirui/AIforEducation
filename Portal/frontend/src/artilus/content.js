@@ -1,4 +1,5 @@
 import { reactive, readonly } from 'vue'
+import { localized } from '../locale.js'
 
 const state = reactive({ data: null, error: '', loading: false })
 let request
@@ -8,7 +9,7 @@ export async function loadCurated() {
   if (request) return request
   state.loading = true
   state.error = ''
-  request = fetch('/artilus/curated.json')
+  request = fetch('/artilus/curated.json', { cache: 'no-cache' })
     .then(async response => {
       if (!response.ok) throw new Error(`Curated content HTTP ${response.status}`)
       const data = await response.json()
@@ -28,9 +29,30 @@ export function useCurated() {
 }
 
 export function artworkLabel(art, locale) {
-  return locale === 'zh' ? art.title_zh : art.title_en
+  return localized(art, 'title', locale)
 }
 
 export function artistLabel(art, locale) {
-  return `${locale === 'zh' ? art.artist_zh : art.artist_en} · ${art.year}`
+  const artist = localized(art, 'artist', locale)
+  const year = localized(art, 'year', locale)
+  return [artist, year].filter(Boolean).join(' · ')
+}
+
+export function collectionLabel(art, locale) {
+  return localized(art, 'collection', locale)
+}
+
+export function chapterLabel(chapter, field, locale) {
+  return localized(chapter, field, locale)
+}
+
+/** Keep the quiz answer index and geometry data unchanged across locales. */
+export function quizView(quiz, locale) {
+  if (!quiz) return null
+  return {
+    ...quiz,
+    question: localized(quiz, 'q', locale),
+    choices: localized(quiz, 'options', locale),
+    explanation: localized(quiz, 'explain', locale),
+  }
 }
