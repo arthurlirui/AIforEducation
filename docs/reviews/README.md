@@ -58,3 +58,26 @@
 3. **批次三（健壮性/体验）**：各项目 LLM 超时与日志、Three.js dispose、并发锁、前端最小测试基建（vitest 覆盖计时器/竞态/状态机）。
 
 每条修复建议的具体设计与代码示例见各项目子报告。
+
+---
+
+## 补充审阅（2026-12-24）：AlgoHub / Portal
+
+> 上轮未覆盖的两个成员首次审阅；AlgoHub 前序审阅修复项已确认落地、不重复报告。本环境未安装 fastapi/pytest/PIL 且 Portal 无 node_modules，结论为静态逐行读码 + 标准库实证，未运行项目测试套件。
+
+| 项目 | 报告 | 一句话结论 |
+|---|---|---|
+| AlgoHub | [algohub.md](algohub.md) | 工件 id 未校验导致 `RunContext.load_bytes` 任意文件读取（HIGH）；技能 `permission` 自由字符串 + 导入可覆写同 id 内置技能绕过审批（HIGH）；AST 绊线可经 `sys.modules["__main__"].__dict__["__builtins__"]` 绕过（HIGH）；另有 plan 404 变 500、SSE 终态挂起、缩略图尺寸缓存失效等 |
+| Portal | [portal.md](portal.md) | 后端白名单穿越防护可靠、Three.js 生命周期完整；前端残留：FrameSeqPlayer 坏帧导致进度卡死/帧错位、DemoGallery 移动端网格裁剪不可滚动、ProjectDetail 标题不随语言切换/不恢复、演示 props 非响应式 |
+
+### 补充审阅优先项
+
+| 项目 | 最高优先项 | 严重程度 |
+|---|---|---|
+| AlgoHub | 工件 id 正则校验 + `exists` 检查，堵任意文件读取链 | high |
+| AlgoHub | `permission: Literal["auto","confirm"]` + 导入强制 confirm + 技能 id 防覆盖 | high |
+| AlgoHub | AST 移除 `sys` 白名单并拦截 `__dict__`/`sys.modules` | high |
+| Portal | FrameSeqPlayer 失败帧计数与帧索引对齐 | medium |
+| Portal | DemoGallery 移动端取消 `max-height + overflow:hidden` 裁剪 | medium |
+
+建议批次：AlgoHub 安全三项（HIGH-1~4）先行，再修 MED-1~6；Portal 先修 MED-1/2 + 标题/响应式 props，再做双语音可访问性收尾。
