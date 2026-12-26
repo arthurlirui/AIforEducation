@@ -1,0 +1,62 @@
+{
+  "_comment": "Wan2.2-I2V 图生视频工作流 (API 格式, 占位符由 Portal 注入)。需要 ComfyUI 已安装 wanvideo 节点与 wan2.2_i2v_720p_bf16 权重。",
+  "input_image": {
+    "class_type": "LoadImage",
+    "inputs": {
+      "image": "{{IMAGE}}"
+    }
+  },
+  "wan_model": {
+    "class_type": "WanVideoLoader",
+    "inputs": {
+      "model": "wan2.2_i2v_720p_bf16.safetensors"
+    }
+  },
+  "wan_pos": {
+    "class_type": "WanTextEncode",
+    "inputs": {
+      "text": "{{PROMPT}}",
+      "model": ["wan_model", 1]
+    }
+  },
+  "wan_neg": {
+    "class_type": "WanTextEncode",
+    "inputs": {
+      "text": "{{NEGATIVE_PROMPT}}",
+      "model": ["wan_model", 1]
+    }
+  },
+  "wan_sampler": {
+    "class_type": "WanVideoSampler",
+    "inputs": {
+      "model": ["wan_model", 0],
+      "positive": ["wan_pos", 0],
+      "negative": ["wan_neg", 0],
+      "image": ["input_image", 0],
+      "seed": "{{SEED}}",
+      "steps": 30,
+      "cfg": 6.0,
+      "guidance_scale": 5.0,
+      "num_frames": "{{NUM_FRAMES}}",
+      "width": "{{WIDTH}}",
+      "height": "{{HEIGHT}}"
+    }
+  },
+  "wan_decode": {
+    "class_type": "WanVideoDecode",
+    "inputs": {
+      "model": ["wan_model", 0],
+      "latents": ["wan_sampler", 0]
+    }
+  },
+  "wan_save": {
+    "class_type": "VHS_VideoCombine",
+    "inputs": {
+      "images": ["wan_decode", 0],
+      "filename_prefix": "portal_i2v_wan",
+      "frame_rate": "{{FPS}}",
+      "format": "video/h264-mp4",
+      "save_metadata": false
+    }
+  }
+}

@@ -6,6 +6,7 @@ import { useContentStore } from '../stores/content.js'
 import { useVisible } from '../composables/useVisible.js'
 import { HeroScene } from '../three/HeroScene.js'
 import ProjectCard from '../components/ProjectCard.vue'
+import VideoMotionLab from '../components/VideoMotionLab.vue'
 
 const { t, locale } = useI18n()
 const content = useContentStore()
@@ -56,8 +57,10 @@ watch(visible, (v) => {
     </section>
 
     <div class="body container">
+      <VideoMotionLab />
+
       <section class="sec" v-reveal>
-        <div class="eyebrow"><span class="no">01</span><span class="label">{{ t('home.index') }}</span></div>
+        <div class="eyebrow"><span class="no">02</span><span class="label">{{ t('home.index') }}</span></div>
         <p class="index-sub">{{ t('home.indexSub') }}</p>
         <div class="gallery-grid">
           <ProjectCard v-for="(p, i) in content.projects" :key="p.id" :project="p" :index="i" />
@@ -66,7 +69,7 @@ watch(visible, (v) => {
       </section>
 
       <section class="sec" v-reveal>
-        <div class="eyebrow"><span class="no">02</span><span class="label">{{ t('home.papersTeaser') }}</span></div>
+        <div class="eyebrow"><span class="no">03</span><span class="label">{{ t('home.papersTeaser') }}</span></div>
         <div class="paper-list">
           <router-link v-for="p in content.papers.slice(0, 3)" :key="p.id" class="paper" to="/papers">
             <span class="p-title">{{ p.title }}</span>

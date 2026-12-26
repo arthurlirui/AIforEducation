@@ -6,7 +6,7 @@
 
 | 路由 | 内容 |
 |------|------|
-| `/` | 首页：夜空展厅 Hero (粒子流场) + 精选展品 + 展品目录 + 论文速览 |
+| `/` | 首页：夜空展厅 Hero (粒子流场) + **图生视频实验台** + 展品目录 + 论文速览 |
 | `/projects` | 项目目录：九卡网格 + 类别筛选 (艺术创作/教学/平台) |
 | `/project/:id` | **每项目独立详情页**：长文介绍 + 亮点 + 技术栈 + 相关论文 + 演示 + 管线媒体 |
 | `/demo/:id` | 演示独立页：72svh 沉浸大画布 + 语言切换 |
@@ -21,9 +21,12 @@ Portal/
 │   ├── app/data/*.json          项目/论文双语元数据 (数据文件, 改内容不碰代码)
 │   ├── app/schemas.py           pydantic 响应模型 = 数据完整性契约 (加载即校验)
 │   ├── app/services/            content (JSON 加载/查询/统计) + media (探测/白名单)
-│   ├── app/routers/             health / content (项目目录·详情·论文·stats) / media
+│   │   ├── video_providers.py   图生视频引擎适配: Seedance (Ark) + ComfyUI
+│   │   ├── video_jobs.py        任务校验/落盘/提交/轮询与超时
+│   │   └── video_templates/     内置 LTX / Wan 图生视频 API 工作流模板
+│   ├── app/routers/             health / content / media / video (图生视频)
 │   ├── app/main.py              create_app + SPA history fallback
-│   └── tests/                   pytest + TestClient (19 测)
+│   └── tests/                   pytest + TestClient (30 测)
 ├── docs/screenshots/            v1 演示页截图 + v2/ 全路由截图 (双主题)
 └── frontend/                    Vue 3 + Vite (dev 5175)
     └── src/
@@ -32,6 +35,7 @@ Portal/
         ├── i18n.js              vue-i18n (默认英语, localStorage 优先), v1 兼容导出
         ├── styles/              tokens.css Material 3 双主题令牌 + base.css 版式 + demos.css 演示工具条
         ├── three/ demos/        ★ 六个交互演示引擎 (v1 原样保留)
+        ├── components/          VideoMotionLab (首页图生视频实验台) + 导航/卡片/媒体组件
         ├── composables/         useVisible 可见性三通道
         ├── data/showcase.js     灵感展廊数据 (16 条精选外部 demo, 双语, 纯前端静态)
         └── views/               Home / Projects / ProjectDetail / Demo / Papers / Showcase / About
@@ -68,6 +72,40 @@ cd Portal/backend && uvicorn app.main:app --port 8760
 
 URL 参数支持 `?theme=light|dark` 与 `?lang=zh|en`（分享指定外观的链接）。
 
+## 图生视频实验台（首页 Motion Lab）
+
+首页首屏下方提供图片 → 视频生成界面：上传/拖拽图片（或选用仓库共享名画）、填写运动提示词、切换引擎与参数（模型/时长/画幅/分辨率）、等待轮询、播放与下载成品，并展示最近生成记录（刷新后可恢复）。引擎未配置时界面照常显示，并明确标注离线原因，不伪造生成结果。
+
+### 引擎配置（环境变量）
+
+| 变量 | 说明 | 默认 |
+|------|------|------|
+| `PORTAL_SEEDANCE_API_KEY` / `ARK_API_KEY` | 火山方舟 API Key（两者任一即可） | — |
+| `PORTAL_SEEDANCE_BASE_URL` | Ark API 基础地址 | `https://ark.cn-beijing.volces.com/api/v3` |
+| `PORTAL_SEEDANCE_MODEL` | 默认 Seedance 模型 ID | `doubao-seedance-2-6-261215` |
+| `PORTAL_SEEDANCE_MODELS` | 可选模型列表（逗号分隔，覆盖预设列表） | 2.6 / 2.5 / 2.0 预设 |
+| `PORTAL_COMFYUI_URL` | 本地 ComfyUI 地址 | `http://127.0.0.1:8188` |
+| `PORTAL_COMFYUI_MODEL` | 默认工作流模板 | `ltx_i2v`（另有 `wan_i2v` / `custom`） |
+| `PORTAL_COMFYUI_WORKFLOW_FILE` | 自定义 API 格式工作流 JSON 路径 | — |
+| `PORTAL_VIDEO_OUT_DIR` | 输入图、成品视频与任务 JSON 落盘目录（已 gitignore） | `Portal/backend/generated/video` |
+| `PORTAL_VIDEO_TIMEOUT` | 单任务最长等待秒数 | `1800` |
+
+- **Seedance**：调用 Ark 异步任务接口 `POST /contents/generations/tasks`（图片以 data URL 作为 `first_frame` 传入，2.6/2.5 首帧任务画幅自动使用 `adaptive`），轮询 `GET /contents/generations/tasks/{id}`，成功后下载 `content.video_url` 到本地。
+- **ComfyUI**：复用 `OilPaintingStudio` 的 i2v 思路，内置 `ltx_i2v`（LTXVLoader/LTXVSampler）与 `wan_i2v`（WanVideoLoader/WanVideoSampler）两个 API 格式模板（需要对应节点包与模型权重、`VHS_VideoCombine`）。调用 `/upload/image` → `/prompt` → `/history/{id}` → `/view`；本地探测绕过系统代理（`trust_env=False`）。
+- **自定义 ComfyUI 工作流**：在 API 格式 JSON 中可使用占位符 `{{IMAGE}}`、`{{PROMPT}}`、`{{NEGATIVE_PROMPT}}`、`{{SEED}}`、`{{WIDTH}}`、`{{HEIGHT}}`、`{{NUM_FRAMES}}`、`{{FPS}}`；`_comment` 等下划线键会被剥离；完成时自动从 outputs 里选取视频产物。
+- **任务持久化**：每个任务一个 `<id>.json` + 输入图 + 成品视频；前端轮询 `GET /api/video/jobs/{id}` 时后端按需向引擎查询一次并更新状态，进程重启后可继续查询/下载已生成结果。
+
+### API
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/video/providers` | 引擎列表、可用性、离线原因与可选参数 |
+| POST | `/api/video/generate` | JSON：`provider`、`image`(data URL)、`prompt`、`model`、`duration`、`ratio`、`resolution` → 创建任务 |
+| GET | `/api/video/jobs?limit=12` | 最近任务列表 |
+| GET | `/api/video/jobs/{id}` | 查询任务（触发一次引擎轮询；成功时下载成品） |
+| GET | `/api/video/jobs/{id}/video` | 成品视频（支持 Range） |
+| GET | `/api/video/jobs/{id}/input` | 输入图预览（也用作视频 poster） |
+
 ## 实现要点
 
 - **SPA history fallback**（仓库首例）：vue-router history 模式的深链接（`/project/x`）直刷由后端 catch-all 回 `index.html`；`/api|/media|/pdf|/assets` 前缀与静态文件请求保持自身 404 语义，专项测试覆盖。
@@ -78,11 +116,12 @@ URL 参数支持 `?theme=light|dark` 与 `?lang=zh|en`（分享指定外观的�
 - **移动端**：≤800px 汉堡导航、单列网格、演示画布 `svh` 自适应、触控目标 ≥44px。
 - **GPU 资源纪律**：每个引擎 ES class + `dispose()`（geometry/material/texture 逐个释放 + `forceContextLoss`）；滚出视口即暂停。
 - **媒体降级**：`/api/media/manifest` 只返回 `is_file()` 的条目；前端按 id 渲染，缺失即隐藏。油画视频优先使用原管线产物的 WebM 转码副本，缺失时回退原 MP4。gitignore 的本地成果图（DotArtKit outputs、纹样 demos、Revive 视频）只在本机展示，克隆仓库不会出现坏图。
-- **安全**：`/media` `/pdf` 目录白名单 + 扩展名校验 + 越界拒绝。
+- **安全**：`/media` `/pdf` 目录白名单 + 扩展名校验 + 越界拒绝；图生视频仅接受 png/jpeg/webp data URL（≤30 MB），任务 ID 严格校验，产物仅从视频输出目录直供。
 
 ## 测试
 
 ```bash
 cd Portal/backend && py -m pytest  # Windows Python Launcher（其他环境也可直接 pytest）
-# 19 测: 内容结构/项目详情/统计/媒体探测(tmp)/白名单/history fallback
+# 30 测: 内容结构/项目详情/统计/媒体探测(tmp)/白名单/history fallback
+#       + 图生视频 (providers 可用性/Seedance 与 ComfyUI 协议 MockTransport/任务流程与失败/超时/重启恢复/校验)
 ```

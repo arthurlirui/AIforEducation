@@ -56,3 +56,58 @@ class Stats(BaseModel):
     projects: int
     papers: int
     paintings: int
+
+
+# ---------- 图生视频实验台 ----------
+
+VideoProviderId = Literal["seedance", "comfyui"]
+VideoJobStatus = Literal["queued", "running", "succeeded", "failed"]
+
+
+class VideoModelOption(BaseModel):
+    id: str
+    label: str
+
+
+class VideoProviderInfo(BaseModel):
+    id: VideoProviderId
+    kind: Literal["online", "local"]
+    label: str
+    available: bool
+    reason: str = ""
+    models: list[VideoModelOption]
+    default_model: str
+    ratios: list[str]
+    default_ratio: str
+    resolutions: list[str]
+    default_resolution: str
+    durations: list[int]
+    default_duration: int
+
+
+class VideoGenerateRequest(BaseModel):
+    provider: VideoProviderId
+    image: str  # data:image/(png|jpeg|webp);base64,... (前端缩放/压缩后)
+    prompt: str = Field(default="", max_length=1000)
+    model: Optional[str] = None
+    duration: Optional[int] = Field(default=None, ge=1, le=60)
+    ratio: Optional[str] = None
+    resolution: Optional[str] = None
+
+
+class VideoJob(BaseModel):
+    id: str
+    provider: VideoProviderId
+    model: str
+    prompt: str
+    duration: int
+    ratio: str
+    resolution: str
+    status: VideoJobStatus
+    video_url: Optional[str] = None
+    input_url: Optional[str] = None
+    error: Optional[str] = None
+    provider_task_id: Optional[str] = None
+    created_at: str
+    updated_at: str
+    completed_at: Optional[str] = None

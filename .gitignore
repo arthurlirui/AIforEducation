@@ -11,6 +11,7 @@ venv/
 TechLearnStudio/backend/data/
 TechLearnStudio/studio/data/
 GestureCoach/data/
+Portal/backend/generated/
 
 # Node
 node_modules/
