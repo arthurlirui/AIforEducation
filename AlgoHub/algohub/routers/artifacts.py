@@ -5,7 +5,26 @@ from __future__ import annotations
 from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import Response
 
+from algohub.core.media_types import INLINE_SAFE_MEDIA
+
 router = APIRouter(prefix="/api", tags=["artifacts"])
+
+
+def _file_response(sha: str, media_type: str, data: bytes) -> Response:
+    """工件字节回发 (2026-12-26 XSS 修复).
+
+    旧实现按入库时的 media_type 原样回发且无 nosniff — 配合上传侧
+    伪造 text/html 即可在同源下执行脚本. 现在: 一律带
+    X-Content-Type-Options: nosniff; 非回发白名单类型 (含历史入库的
+    任意类型) 强制 application/octet-stream + attachment 下载.
+    """
+    headers = {"X-Content-Type-Options": "nosniff"}
+    media = (media_type or "").split(";", 1)[0].strip().lower()
+    if media not in INLINE_SAFE_MEDIA:
+        headers["Content-Disposition"] = f'attachment; filename="{sha}"'
+        return Response(content=data, media_type="application/octet-stream",
+                        headers=headers)
+    return Response(content=data, media_type=media_type, headers=headers)
 
 
 @router.get("/artifacts")
@@ -37,7 +56,7 @@ async def get_artifact_file(sha: str, request: Request):
         data = plat.artifacts.read_bytes(sha)
     except FileNotFoundError:
         raise HTTPException(404, "工件字节缺失")
-    return Response(content=data, media_type=info.media_type)
+    return _file_response(sha, info.media_type, data)
 
 
 @router.get("/artifacts/{sha}/thumbnail")

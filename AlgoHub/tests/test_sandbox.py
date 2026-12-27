@@ -193,14 +193,46 @@ def test_sandbox_skill_script_tampering_rejected(sandbox, tmp_path):
 
 
 def test_sandbox_cli_args_confined(sandbox):
-    """M9 修复: cli 参数拒绝绝对路径 / .. 穿越 / URL scheme."""
+    """M9 修复: cli 参数拒绝绝对路径 / .. 穿越 / URL scheme / scp 语法."""
     sb = sandbox["sb"]
     with pytest.raises(SandboxError, match="越出工作目录"):
-        sb.run_cli(["git", "clone", "https://evil.example/x"], {})
+        sb.run_cli(["git", "log", "https://evil.example/x"], {})
     with pytest.raises(SandboxError, match="越出工作目录"):
         sb.run_cli(["git", "log", "..\\..\\secret.txt"], {})
     with pytest.raises(SandboxError, match="越出工作目录"):
         sb.run_cli(["git", "log", "C:/Windows/system32/config"], {})
+    # 2026-12-26 补: 非 clone 子命令的 scp 语法同样按网络地址拒绝
+    with pytest.raises(SandboxError, match="越出工作目录"):
+        sb.run_cli(["git", "fetch", "user@host:path"], {})
+
+
+def test_sandbox_git_clone_https_only(sandbox, monkeypatch):
+    """2026-12-26 修复: git clone 来源只允许 https://.
+
+    scp 语法 (git@github.com:x/y.git / user@host:path) 不含 "://",
+    旧检查拦不住, 可经 ssh 实现沙箱外联; 现在仅 https:// 放行.
+    """
+    sb = sandbox["sb"]
+    with pytest.raises(SandboxError, match="git 来源仅允许"):
+        sb.run_cli(["git", "clone", "git@github.com:x/y.git"], {})
+    with pytest.raises(SandboxError, match="git 来源仅允许"):
+        sb.run_cli(["git", "clone", "user@host:path"], {})
+    # 其他 scheme (ssh://, git://) 同样拒绝
+    with pytest.raises(SandboxError, match="git 来源仅允许"):
+        sb.run_cli(["git", "clone", "ssh://user@host/x"], {})
+    # https:// 放行 — 拦截 _exec 避免真实联网, 只断言参数原样到达
+    calls = []
+
+    def fake_exec(argv, cwd):
+        calls.append(argv)
+        return "", "", 0
+
+    monkeypatch.setattr(sb, "_exec", fake_exec)
+    out = sb.run_cli(["git", "clone", "https://github.com/x/y.git", "repo"],
+                     {})
+    assert calls and calls[0][1:] == ["clone", "https://github.com/x/y.git",
+                                      "repo"]
+    assert out["result"]
 
 
 def test_sandbox_timeout(sandbox, tmp_path):

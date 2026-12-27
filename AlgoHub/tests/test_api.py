@@ -164,3 +164,89 @@ def test_upload_size_limit(client, monkeypatch):
     r2 = client.post("/api/uploads",
                      files={"file": ("ok.txt", b"hi", "text/plain")})
     assert r2.status_code == 200
+
+
+# ------------------------------------------------- 2026-12-26 XSS 加固回归
+def test_upload_media_type_whitelist(client):
+    """2026-12-26 修复: 客户端 Content-Type 不可信, 白名单外一律 415.
+
+    旧实现照单全收 (可传 text/html 入库), 配合回发无 nosniff 即构成
+    存储型 XSS → 同源脚本无鉴权调用 confirm/运行 code 步.
+    """
+    r = client.post("/api/uploads",
+                    files={"file": ("evil.html",
+                                    b"<script>alert(1)</script>",
+                                    "text/html")})
+    assert r.status_code == 415
+    assert "不支持的文件类型" in r.text
+    # 白名单内类型正常; 带 charset 参数的声明先剥离参数再比对
+    assert client.post(
+        "/api/uploads",
+        files={"file": ("a.txt", b"hi", "text/plain; charset=utf-8")}
+    ).status_code == 200
+
+
+def test_upload_magic_consistency(client):
+    """2026-12-26 修复: 声明类型与内容魔数一致性 — 伪造 image/png 被 415."""
+    r = client.post("/api/uploads",
+                    files={"file": ("fake.png", b"<html><script>x</script>",
+                                    "image/png")})
+    assert r.status_code == 415
+    assert "魔数" in r.text
+    # 真 PNG 正常入库
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (8, 8), (1, 2, 3)).save(buf, format="PNG")
+    r2 = client.post("/api/uploads",
+                     files={"file": ("ok.png", buf.getvalue(), "image/png")})
+    assert r2.status_code == 200
+    assert r2.json()["artifact"]["media_type"] == "image/png"
+
+
+def test_artifact_file_download_headers(client):
+    """2026-12-26 修复: 文件回发带 nosniff; 非回发白名单类型强制
+    octet-stream + attachment, 白名单类型按原类型内联."""
+    # octet-stream (语义不明的二进制) → 强制下载
+    sha = upload(client, data=b"\x00\x01binary", name="a.bin",
+                 media="application/octet-stream")
+    r = client.get(f"/api/artifacts/{sha}/file")
+    assert r.status_code == 200
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["content-type"].startswith("application/octet-stream")
+    assert "attachment" in r.headers["content-disposition"]
+    # 白名单内文本类型 → nosniff + 原类型内联 (不会被嗅探成 HTML 执行)
+    sha2 = upload(client, data=b"<b>plain text, not html</b>", name="b.txt",
+                  media="text/plain")
+    r2 = client.get(f"/api/artifacts/{sha2}/file")
+    assert r2.headers["x-content-type-options"] == "nosniff"
+    assert r2.headers["content-type"].startswith("text/plain")
+    assert "content-disposition" not in r2.headers
+
+
+def test_artifact_file_legacy_evil_type_neutralized(client):
+    """历史入库的任意类型 (如 text/html) 回发时同样被中和 —
+    防御纵深: 即使存储层混入恶意类型也无法按其执行."""
+    plat = client.app.state.platform
+    info = plat.artifacts.save_bytes(b"<script>alert(1)</script>",
+                                     "text/html", title="legacy")
+    r = client.get(f"/api/artifacts/{info.id}/file")
+    assert r.status_code == 200
+    assert r.headers["x-content-type-options"] == "nosniff"
+    assert r.headers["content-type"].startswith("application/octet-stream")
+    assert "attachment" in r.headers["content-disposition"]
+
+
+def test_cors_only_local_dev_origins(client):
+    """2026-12-26 修复: CORS 仅放行本机开发来源, 严禁 *."""
+    # 恶意外源: 预检不放行 (响应不带 ACAO 头)
+    r = client.options("/api/plans", headers={
+        "Origin": "https://evil.example",
+        "Access-Control-Request-Method": "POST"})
+    assert "access-control-allow-origin" not in r.headers
+    # 本机开发来源: 预检放行且精确回显 (非 *)
+    r2 = client.options("/api/plans", headers={
+        "Origin": "http://localhost:5173",
+        "Access-Control-Request-Method": "POST"})
+    assert r2.headers["access-control-allow-origin"] == "http://localhost:5173"

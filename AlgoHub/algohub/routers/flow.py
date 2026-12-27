@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter, HTTPException, Request
 from pydantic import BaseModel, Field
 
@@ -28,8 +30,12 @@ async def replan_task(task_id: str, request: Request):
     if task["status"] != "failed":
         raise HTTPException(409, f"仅失败任务可重规划 (当前 {task['status']})")
     llm = getattr(plat.agent, "llm", None)
-    spec = build_replan(plat.store, plat.registry, plat.skills, task_id,
-                        llm_agent=plat.agent if llm is not None else None)
+    # H3 同款 (2026-12-26): build_replan 在 LLM 启用时经 run_sync 一次可
+    # 阻塞 30s+, 直接跑在事件循环里会冻结整个服务 (含 SSE 心跳);
+    # 与 plans.py 的 agent.plan 一致移入工作线程.
+    spec = await asyncio.to_thread(
+        build_replan, plat.store, plat.registry, plat.skills, task_id,
+        llm_agent=plat.agent if llm is not None else None)
     if spec is None:
         raise HTTPException(409, "无可重试步骤或重试额度已耗尽")
     errors = validate_plan(spec, plat.registry, plat.skills)
