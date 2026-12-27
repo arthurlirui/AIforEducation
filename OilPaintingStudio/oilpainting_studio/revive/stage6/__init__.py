@@ -19,6 +19,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from ...common.imio import imread_
 from ..config import Settings
 from ..schemas import (
     SceneGraph,
@@ -150,10 +151,18 @@ def build_scene_graph(
     fg_nodes = [n for n in nodes if n.node_type == "foreground"]
 
     # 预加载 masks 用于拓扑关系
+    # 注意: 中文项目路径下裸 cv2.imread 会静默返回 None（Windows 非 ASCII 路径
+    # 不支持）, 导致 occludes/inside/adjacent 等拓扑关系全部静默丢失;
+    # 统一走 common/imio.imread_（imdecode 实现, 路径安全）。
     masks_cache: dict[int, np.ndarray | None] = {}
     for n in fg_nodes:
         if n.mask_path is not None and Path(n.mask_path).exists():
-            masks_cache[n.object_id] = cv2.imread(str(n.mask_path), cv2.IMREAD_GRAYSCALE)
+            mask = imread_(n.mask_path, cv2.IMREAD_GRAYSCALE)
+            if mask is None:
+                # 文件存在却读不出 → 显式告警, 不允许空间关系静默劣化
+                logger.warning("物体 %s 的 mask 读取失败, 其拓扑关系将被跳过: %s",
+                               n.object_id, n.mask_path)
+            masks_cache[n.object_id] = mask
         else:
             masks_cache[n.object_id] = None
 

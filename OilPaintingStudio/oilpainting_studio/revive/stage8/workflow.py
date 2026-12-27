@@ -12,7 +12,9 @@ backbone 的 cross-attention。
 1. RelationEmbeddingLoader
    class_type: "RelationEmbeddingLoader"
    inputs:
-     - embeddings_path: str   # .npz 文件在 ComfyUI input 目录下的相对路径
+     - embeddings_b64: str    # 首选通道: .npz 内容 base64 内嵌（见下方「传参方式」）
+     - embeddings_path: str   # 回退通道: .npz 在 ComfyUI input 目录下的相对路径
+                              # （仅当 b64 为空时使用; 需手工放置文件）
      - hidden_dim: int        # 嵌入维度（与 stage8 编码器一致，默认 128）
    outputs: RELATION_EMBEDDING  # (T, hidden_dim) 张量，T = 帧数
 
@@ -28,7 +30,8 @@ backbone 的 cross-attention。
 3. SceneGraphLoader (可选，用于一致性校验节点)
    class_type: "SceneGraphLoader"
    inputs:
-     - graph_path: str        # scene_graph.json 在 ComfyUI input 目录下的相对路径
+     - scene_graph_b64: str   # 首选通道: scene_graph.json 内容 base64 内嵌
+     - graph_path: str        # 回退通道: scene_graph.json 在 ComfyUI input 目录下的相对路径
    outputs: SCENE_GRAPH
 
 4. RelationConsistencyCheck (可选，生成后校验)
@@ -49,11 +52,20 @@ relation_emb ─→ RelationEmbeddingLoader ─→ RelationCrossAttentionInject 
                                                     ↑
                                               wan_model_loader
 
-== 降级策略 ==
+== 传参方式（.npz / scene_graph.json）==
+
+ComfyUI 的 /upload/image 端点会对上传内容做图片校验（PIL 可解码才算合法），
+.npz 与 .json 无法通过该通道上传。因此关系嵌入与场景图不走文件上传，
+而是 base64 内嵌进 workflow 参数（embeddings_b64 / scene_graph_b64），
+由 ComfyUI 侧自定义节点直接解码（见 comfyui_custom_nodes/）。
+*_path 参数仅作为 input 目录下的回退路径提示保留。
+
+== 失败策略 ==
 
 若 ComfyUI 侧未安装上述自定义节点，本模块构造的 workflow 会在 ComfyUI
-加载时报 "custom node not found" 错误。stage8 的 run_stage8() 会捕获此
-错误并降级到 mock 路径（关键帧插值合成），保证管线始终可用。
+加载时报 "custom node not found" 错误。stage8 的 run_stage8() 默认将
+该错误显式上抛，不再静默降级 mock；仅当显式传入 allow_mock_fallback=True
+（显式配置/显式请求）时才回退到 mock 路径（关键帧插值合成）。
 """
 from __future__ import annotations
 
@@ -80,12 +92,18 @@ def build_spatial_wan_workflow(
     text_prompt: str = "",
     negative_prompt: str = "",
     out_prefix: str = "canvas3d_v2_spatial",
+    relation_embeddings_b64: str = "",
+    scene_graph_b64: str = "",
 ) -> dict[str, Any]:
     """构造 Canvas3D-v2 空间关系可控 Wan2.2 工作流。
 
     在 stage5 的 build_wan_workflow 基础上，新增关系嵌入加载与注入节点。
     返回的 workflow JSON 包含自定义节点 RelationEmbeddingLoader 和
     RelationCrossAttentionInject，需在 ComfyUI 侧安装对应插件。
+
+    relation_embeddings_b64 / scene_graph_b64: .npz 与 scene_graph.json 的
+    base64 内嵌内容（/upload/image 会拒绝非图片格式, 故不走文件上传）。
+    relation_embeddings_file / scene_graph_file 仅作为回退路径提示。
     """
     # 从 stage5 模板开始
     from ..stage5.workflow import load_workflow_template, apply_params
@@ -121,10 +139,13 @@ def build_spatial_wan_workflow(
     # ── 2. 新增关系嵌入控制节点（v2 核心扩展）──
 
     # 2a. RelationEmbeddingLoader: 加载 .npz 关系嵌入
+    #     .npz 经 /upload/image 上传会被图片校验拒绝 → base64 内嵌传参;
+    #     embeddings_path 仅作 input 目录回退提示
     wf["relation_embedding_loader"] = {
         "class_type": "RelationEmbeddingLoader",
         "inputs": {
             "embeddings_path": relation_embeddings_file,
+            "embeddings_b64": relation_embeddings_b64,
             "hidden_dim": int(getattr(settings, "spatial_gnn_hidden", 128)),
         },
     }
@@ -144,10 +165,12 @@ def build_spatial_wan_workflow(
     }
 
     # 2c. SceneGraphLoader: 加载场景图（供一致性校验节点使用）
+    #     scene_graph.json 同样无法经 /upload/image 上传 → base64 内嵌传参
     wf["scene_graph_loader"] = {
         "class_type": "SceneGraphLoader",
         "inputs": {
             "graph_path": scene_graph_file,
+            "scene_graph_b64": scene_graph_b64,
         },
     }
 
@@ -206,11 +229,16 @@ def build_spatial_ltx_workflow(
     num_frames: int,
     text_prompt: str = "",
     out_prefix: str = "canvas3d_v2_spatial_ltx",
+    relation_embeddings_b64: str = "",
+    scene_graph_b64: str = "",
 ) -> dict[str, Any]:
     """构造 Canvas3D-v2 空间关系可控 LTX2.3 工作流。
 
     LTX 路径用 IC-LoRA Union Control（depth + rgb），关系嵌入通过
     RelationCrossAttentionInject 注入 ltx_model。
+
+    relation_embeddings_b64 / scene_graph_b64: 同 Wan 路径, base64 内嵌传参
+    （/upload/image 会拒绝非图片格式）。
     """
     from ..stage5.workflow import load_workflow_template, apply_params
 
@@ -241,11 +269,12 @@ def build_spatial_ltx_workflow(
     }
     wf = apply_params(template, params)
 
-    # 关系嵌入节点（与 wan 路径一致）
+    # 关系嵌入节点（与 wan 路径一致, .npz/.json 走 base64 内嵌传参）
     wf["relation_embedding_loader"] = {
         "class_type": "RelationEmbeddingLoader",
         "inputs": {
             "embeddings_path": relation_embeddings_file,
+            "embeddings_b64": relation_embeddings_b64,
             "hidden_dim": int(getattr(settings, "spatial_gnn_hidden", 128)),
         },
     }
@@ -261,7 +290,10 @@ def build_spatial_ltx_workflow(
     }
     wf["scene_graph_loader"] = {
         "class_type": "SceneGraphLoader",
-        "inputs": {"graph_path": scene_graph_file},
+        "inputs": {
+            "graph_path": scene_graph_file,
+            "scene_graph_b64": scene_graph_b64,
+        },
     }
     wf["relation_consistency_check"] = {
         "class_type": "RelationConsistencyCheck",
@@ -308,20 +340,29 @@ def validate_spatial_workflow(wf: dict[str, Any]) -> list[str]:
 # 以下是四个自定义节点的 Python 参考实现，应作为 ComfyUI 自定义插件安装：
 #
 # class RelationEmbeddingLoader:
-#     """加载 .npz 关系嵌入文件，返回 (T, hidden_dim) 张量。"""
+#     """加载 .npz 关系嵌入文件，返回 (T, hidden_dim) 张量。
+#
+#     首选 embeddings_b64（base64 内嵌, /upload/image 会拒绝 .npz）;
+#     embeddings_path 为 input 目录回退路径。真实实现见 comfyui_custom_nodes/。
+#     """
 #     @classmethod
 #     def INPUT_TYPES(cls):
 #         return {"required": {
 #             "embeddings_path": ("STRING", {"default": ""}),
 #             "hidden_dim": ("INT", {"default": 128}),
+#             "embeddings_b64": ("STRING", {"default": ""}),
 #         }}
 #     RETURN_TYPES = ("RELATION_EMBEDDING",)
 #     FUNCTION = "load"
 #     CATEGORY = "canvas3d_v2"
 #
-#     def load(self, embeddings_path, hidden_dim):
+#     def load(self, embeddings_path, hidden_dim, embeddings_b64=""):
+#         import base64, io
 #         import numpy as np
-#         data = np.load(embeddings_path)
+#         if embeddings_b64:
+#             data = np.load(io.BytesIO(base64.b64decode(embeddings_b64)))
+#         else:
+#             data = np.load(embeddings_path)
 #         embeddings = data["embeddings"]  # (T, hidden_dim)
 #         return (torch.from_numpy(embeddings).float(),)
 #
@@ -359,16 +400,25 @@ def validate_spatial_workflow(wf: dict[str, Any]) -> list[str]:
 #
 #
 # class SceneGraphLoader:
-#     """加载 scene_graph.json，返回场景图对象。"""
+#     """加载 scene_graph.json，返回场景图对象。
+#
+#     首选 scene_graph_b64（base64 内嵌, /upload/image 会拒绝 .json）;
+#     graph_path 为 input 目录回退路径。真实实现见 comfyui_custom_nodes/。
+#     """
 #     @classmethod
 #     def INPUT_TYPES(cls):
-#         return {"required": {"graph_path": ("STRING", {"default": ""})}}
+#         return {"required": {
+#             "graph_path": ("STRING", {"default": ""}),
+#             "scene_graph_b64": ("STRING", {"default": ""}),
+#         }}
 #     RETURN_TYPES = ("SCENE_GRAPH",)
 #     FUNCTION = "load"
 #     CATEGORY = "canvas3d_v2"
 #
-#     def load(self, graph_path):
-#         import json
+#     def load(self, graph_path, scene_graph_b64=""):
+#         import base64, json
+#         if scene_graph_b64:
+#             return (json.loads(base64.b64decode(scene_graph_b64).decode("utf-8")),)
 #         with open(graph_path) as f:
 #             graph = json.load(f)
 #         return (graph,)

@@ -20,6 +20,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from ...common.imio import imread_, imwrite_
 from ..config import Settings
 from ..schemas import (
     CameraPose,
@@ -274,14 +275,20 @@ def render_viewpoint_keyframes(
         edge_path = kf_dir / f"edge_{i:04d}.png"
         vis_path = kf_dir / f"visibility_{i:04d}.npz"
 
-        cv2.imwrite(str(render_path), cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR))
+        # 中文路径安全写盘（统一走 common/imio.imwrite_）;
+        # imwrite 失败必须显式抛错 —— 裸 cv2.imwrite 在中文项目目录下返回 False
+        # 且不落盘, 曾导致 viewframes 全部静默丢失。
+        if not imwrite_(render_path, cv2.cvtColor(rgb, cv2.COLOR_RGB2BGR)):
+            raise RuntimeError(f"视角帧写入失败: {render_path}")
         d_min, d_max = float(depth.min()), float(depth.max())
         if d_max - d_min > 1e-6:
             depth_u16 = ((depth - d_min) / (d_max - d_min) * 65535).astype(np.uint16)
         else:
             depth_u16 = np.zeros((h, w), dtype=np.uint16)
-        cv2.imwrite(str(depth_path), depth_u16)
-        cv2.imwrite(str(edge_path), edge)
+        if not imwrite_(depth_path, depth_u16):
+            raise RuntimeError(f"深度图写入失败: {depth_path}")
+        if not imwrite_(edge_path, edge):
+            raise RuntimeError(f"边缘图写入失败: {edge_path}")
 
         # 可见性 mask：存为 npz，含 visible_ids 列表 + 每节点二值 mask
         vis_masks = {}
@@ -290,7 +297,8 @@ def render_viewpoint_keyframes(
                 continue
             record_mask = None
             if node.mask_path is not None and Path(node.mask_path).exists():
-                record_mask = cv2.imread(str(node.mask_path), cv2.IMREAD_GRAYSCALE)
+                # 中文路径安全读图（common/imio.imread_）
+                record_mask = imread_(node.mask_path, cv2.IMREAD_GRAYSCALE)
             if record_mask is None:
                 continue
             # 简单近似：原始 mask 标记该节点投影区域

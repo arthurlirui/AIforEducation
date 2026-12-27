@@ -24,6 +24,7 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import logging
 from pathlib import Path
@@ -31,6 +32,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 
+from ...common.imio import imread_, imwrite_
 from ..config import Settings
 from ...common.utils.image import frames_to_video
 from ..schemas import (
@@ -197,7 +199,8 @@ def verify_visibility_consistency(
             break
         expected = set(stage7.keyframes[i].visible_node_ids)
         # 简化：用帧亮度变化粗略估计可见物体数（mock 模式下无真实检测）
-        frame = cv2.imread(str(fp), cv2.IMREAD_GRAYSCALE)
+        # 中文路径安全读图（common/imio.imread_）
+        frame = imread_(fp, cv2.IMREAD_GRAYSCALE)
         if frame is None:
             continue
         # 实际系统会跑分割；这里用 stage7 渲染帧的可见集作为 proxy
@@ -229,22 +232,29 @@ def generate_mock_video(
     num_frames = edit_spec.num_frames
     keyframe_imgs = []
     for kf in stage7.keyframes:
-        img = cv2.imread(str(kf.render_path))
+        # 中文路径安全读图（common/imio.imread_）; 读不到 → 显式报错,
+        # 不允许静默降级为全黑帧冒充生成结果
+        img = imread_(kf.render_path)
         if img is None:
-            img = np.zeros((settings.height, settings.width, 3), dtype=np.uint8)
+            raise FileNotFoundError(f"无法读取视角关键帧: {kf.render_path}")
         keyframe_imgs.append(img)
 
+    def _save_frame(idx: int, frame: np.ndarray) -> None:
+        """中文路径安全写帧, 失败显式抛错（不允许静默丢帧）。"""
+        p = frames_dir / f"frame_{idx:04d}.png"
+        if not imwrite_(p, frame):
+            raise RuntimeError(f"帧写入失败: {p}")
+
     if not keyframe_imgs:
-        # 全黑 fallback
+        # 无关键帧 → 全黑 fallback（显式路径, 仅在 stage7 无输出时发生）
         for i in range(num_frames):
-            cv2.imwrite(str(frames_dir / f"frame_{i:04d}.png"),
-                        np.zeros((settings.height, settings.width, 3), dtype=np.uint8))
+            _save_frame(i, np.zeros((settings.height, settings.width, 3), dtype=np.uint8))
     elif len(keyframe_imgs) == 1:
         base = keyframe_imgs[0]
         for i in range(num_frames):
             t = i / max(1, num_frames - 1)
             frame = cv2.convertScaleAbs(base, alpha=1.0 + 0.05 * np.sin(t * 2 * np.pi), beta=0)
-            cv2.imwrite(str(frames_dir / f"frame_{i:04d}.png"), frame)
+            _save_frame(i, frame)
     else:
         for i in range(num_frames):
             t = i / max(1, num_frames - 1)
@@ -254,7 +264,7 @@ def generate_mock_video(
             alpha = kf_idx - kf_lo
             frame = cv2.addWeighted(keyframe_imgs[kf_lo], 1 - alpha,
                                      keyframe_imgs[kf_hi], alpha, 0)
-            cv2.imwrite(str(frames_dir / f"frame_{i:04d}.png"), frame)
+            _save_frame(i, frame)
 
     final_path = output_dir / "final_spatial.mp4"
     frames_to_video(frames_dir, final_path, edit_spec.fps)
@@ -300,7 +310,13 @@ async def generate_comfyui_video(
     在 ArtiFlow 的 depth + edge 双控制之上，注入第三路 relation embedding。
     使用 stage8/workflow.py 的 build_spatial_wan_workflow / build_spatial_ltx_workflow
     构造包含 RelationEmbeddingLoader + RelationCrossAttentionInject 等自定义节点
-    的 workflow。若 ComfyUI 未安装这些自定义节点，会捕获错误并降级到 mock。
+    的 workflow。
+
+    传参方式说明: 关系嵌入 .npz 与 scene_graph.json 不走 /upload/image 上传
+    （该端点会做图片校验, 非 PNG/JPEG 等格式必被拒, 此前异常被吞后回退到一个
+    从未上传成功的文件名, 导致 workflow 引用不存在的输入而必然执行失败）。
+    现改为 base64 内嵌进 workflow 参数, 由 ComfyUI 侧自定义节点
+    RelationEmbeddingLoader / SceneGraphLoader 直接解码。失败会显式抛错。
     """
     from ...common.comfy.client import ComfyClient
     from .workflow import (
@@ -315,12 +331,12 @@ async def generate_comfyui_video(
             raise RuntimeError("无视角关键帧")
         first_kf = stage7.keyframes[0]
 
-        # 上传首帧 + 深度 + 边缘
+        # 上传首帧 + 深度 + 边缘（均为 PNG, /upload/image 图片校验可通过）
         up_img = await client.upload_image(first_kf.render_path)
         up_depth = await client.upload_image(first_kf.depth_path)
         up_edge = await client.upload_image(first_kf.edge_path)
 
-        # 持久化并上传关系嵌入 npz
+        # 持久化关系嵌入 npz（本地留档）, 并 base64 内嵌进 workflow 参数
         hidden_dim = int(getattr(settings, "spatial_gnn_hidden", 128))
         embeddings = []
         for kf in stage7.keyframes:
@@ -329,19 +345,15 @@ async def generate_comfyui_video(
         emb_path.parent.mkdir(parents=True, exist_ok=True)
         if embeddings:
             np.savez_compressed(str(emb_path), embeddings=np.stack(embeddings, axis=0))
-        try:
-            up_emb = await client.upload_image(emb_path) if emb_path.exists() else None
-            emb_uploaded = up_emb["name"] if up_emb else "relation_embeddings.npz"
-        except Exception:
-            emb_uploaded = "relation_embeddings.npz"
+        else:
+            np.savez_compressed(str(emb_path), embeddings=np.zeros((0, hidden_dim), dtype=np.float32))
+        emb_b64 = base64.b64encode(emb_path.read_bytes()).decode("ascii")
 
-        # 持久化并上传场景图 JSON
+        # 场景图 JSON 同样 base64 内嵌（不走 /upload/image）
         sg_path = scene_graph_json_path or (project_dir / "stage6" / "scene_graph.json")
-        try:
-            up_sg = await client.upload_image(sg_path) if sg_path.exists() else None
-            sg_uploaded = up_sg["name"] if up_sg else "scene_graph.json"
-        except Exception:
-            sg_uploaded = "scene_graph.json"
+        if not sg_path.exists():
+            raise FileNotFoundError(f"场景图文件不存在, 无法构造 spatial workflow: {sg_path}")
+        sg_b64 = base64.b64encode(sg_path.read_bytes()).decode("ascii")
 
         # 构造 spatial workflow（含自定义节点）
         if settings.video_generator == "wan2.2":
@@ -350,8 +362,11 @@ async def generate_comfyui_video(
                 keyframe_image=up_img["name"],
                 depth_image=up_depth["name"],
                 edge_image=up_edge["name"],
-                relation_embeddings_file=emb_uploaded,
-                scene_graph_file=sg_uploaded,
+                # *_file 仅作为 ComfyUI input 目录下的回退路径提示, 真实传参走 b64
+                relation_embeddings_file=emb_path.name,
+                scene_graph_file=sg_path.name,
+                relation_embeddings_b64=emb_b64,
+                scene_graph_b64=sg_b64,
                 num_frames=edit_spec.num_frames,
                 text_prompt=edit_spec.text_prompt,
                 negative_prompt=edit_spec.negative_prompt,
@@ -368,8 +383,10 @@ async def generate_comfyui_video(
                 settings,
                 rgb_video_name=up_rgb["name"],
                 depth_video_name=up_dv["name"],
-                relation_embeddings_file=emb_uploaded,
-                scene_graph_file=sg_uploaded,
+                relation_embeddings_file=emb_path.name,
+                scene_graph_file=sg_path.name,
+                relation_embeddings_b64=emb_b64,
+                scene_graph_b64=sg_b64,
                 num_frames=edit_spec.num_frames,
                 text_prompt=edit_spec.text_prompt,
             )
@@ -408,17 +425,25 @@ def _create_keyframe_video(
 ) -> None:
     """将关键帧的某个图像属性合成为视频（LTX 路径用）。"""
     paths = [getattr(kf, attr) for kf in keyframes]
-    first = cv2.imread(str(paths[0]))
+    # 中文路径安全读图（common/imio.imread_）; 读不到 → 显式报错
+    first = imread_(paths[0])
     if first is None:
-        first = np.zeros((480, 640, 3), dtype=np.uint8)
+        raise FileNotFoundError(f"无法读取关键帧: {paths[0]}")
     h, w = first.shape[:2]
     fourcc = cv2.VideoWriter_fourcc(*"mp4v")
     writer = cv2.VideoWriter(str(output_path), fourcc, fps, (w, h))
-    for p in paths:
-        img = cv2.imread(str(p))
-        if img is not None:
+    if not writer.isOpened():
+        # 打不开（编码器缺失 / 路径问题）→ 显式报错, 不允许产出空视频
+        writer.release()
+        raise RuntimeError(f"视频写入器打开失败: {output_path}")
+    try:
+        for p in paths:
+            img = imread_(p)
+            if img is None:
+                raise FileNotFoundError(f"无法读取关键帧: {p}")
             writer.write(img)
-    writer.release()
+    finally:
+        writer.release()
 
 
 def run_stage8(
@@ -428,8 +453,16 @@ def run_stage8(
     settings: Settings,
     edit_spec: SpatialEditSpec | None = None,
     use_comfyui: bool = True,
+    allow_mock_fallback: bool = False,
 ) -> Stage8Output:
-    """执行模块 8 完整流程。"""
+    """执行模块 8 完整流程。
+
+    use_comfyui=True 走 ComfyUI 真实生成路径; 失败会显式抛错上抛,
+    不允许静默降级 mock 冒充真实结果。仅当显式传入
+    allow_mock_fallback=True（显式配置/显式请求）时才回退到 mock,
+    并在日志中明确记录降级原因。
+    use_comfyui=False 为显式 mock 模式。
+    """
     stage8_dir = project_dir / "stage8"
     stage8_dir.mkdir(parents=True, exist_ok=True)
 
@@ -451,7 +484,11 @@ def run_stage8(
                 project_dir, settings,
                 scene_graph_json_path=stage6_output.graph_path))
         except Exception as e:
-            logger.warning("ComfyUI 生成失败 (%s)，降级为 mock", e)
+            if not allow_mock_fallback:
+                # 显式失败: 上抛带上下文的错误, 不允许悄悄回退 mock
+                raise RuntimeError(
+                    f"ComfyUI 空间关系视频生成失败 (项目目录: {project_dir}): {e}") from e
+            logger.warning("ComfyUI 生成失败 (%s)，按显式配置 allow_mock_fallback 降级为 mock", e)
             return generate_mock_video(stage7, edit_spec, stage6_output.scene_graph,
                                         stage8_dir, settings)
     return generate_mock_video(stage7, edit_spec, stage6_output.scene_graph,

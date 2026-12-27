@@ -3,8 +3,15 @@
 将本目录拷贝或软链接到 ComfyUI 的 custom_nodes/ 目录即可自动加载。
 四个节点实现 SpatialFlow 的关系图嵌入注入与一致性校验。
 
+传参方式: .npz / scene_graph.json 无法经 ComfyUI /upload/image 上传
+（该端点做图片校验, 非 PNG/JPEG 等格式必被拒）, 故 RelationEmbeddingLoader /
+SceneGraphLoader 以 base64 内嵌（embeddings_b64 / scene_graph_b64）为首选
+通道, 由本插件直接解码; *_path 仅作为 input 目录下的回退路径。
+
 参考 docs/comfyui_custom_node_spec.md 了解接口契约。
 """
+import base64
+import io
 import json
 import logging
 from pathlib import Path
@@ -28,14 +35,20 @@ class RelationEmbeddingLoader:
 
     npz 文件由 stage8 的 encode_relation_graph() 生成，含 'embeddings' 键，
     shape (T, hidden_dim)，T = 帧数，hidden_dim = GNN 隐藏维度。
+
+    传参通道（按优先级）:
+      1. embeddings_b64: npz 内容 base64 内嵌（首选; /upload/image 会拒绝 .npz）
+      2. embeddings_path: ComfyUI input 目录下的相对路径（需手工放置文件）
+    两者至少提供一项, 否则显式报错。
     """
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "embeddings_path": ("STRING", {"default": "relation_embeddings.npz"}),
+                "embeddings_path": ("STRING", {"default": ""}),
                 "hidden_dim": ("INT", {"default": 128, "min": 1, "max": 1024}),
+                "embeddings_b64": ("STRING", {"default": "", "multiline": True}),
             }
         }
 
@@ -43,18 +56,25 @@ class RelationEmbeddingLoader:
     FUNCTION = "load"
     CATEGORY = "canvas3d_v2"
 
-    def load(self, embeddings_path: str, hidden_dim: int):
+    def load(self, embeddings_path: str, hidden_dim: int, embeddings_b64: str = ""):
         if np is None or torch is None:
             raise RuntimeError("numpy 和 torch 是必需依赖")
-        # ComfyUI 的 input 目录解析
-        import folder_paths
-        full_path = folder_paths.get_annotated_filepath(embeddings_path)
-        if not Path(full_path).exists():
-            # 尝试直接路径
-            full_path = embeddings_path
-        data = np.load(full_path)
+        if embeddings_b64:
+            # 首选通道: base64 内嵌解码（不依赖 ComfyUI input 目录）
+            data = np.load(io.BytesIO(base64.b64decode(embeddings_b64)))
+        else:
+            if not embeddings_path:
+                raise RuntimeError(
+                    "RelationEmbeddingLoader 需要 embeddings_b64 或 embeddings_path 至少一项")
+            # ComfyUI 的 input 目录解析
+            import folder_paths
+            full_path = folder_paths.get_annotated_filepath(embeddings_path)
+            if not Path(full_path).exists():
+                # 尝试直接路径
+                full_path = embeddings_path
+            data = np.load(full_path)
         embeddings = data["embeddings"]  # (T, hidden_dim)
-        if embeddings.shape[1] != hidden_dim:
+        if embeddings.ndim == 2 and embeddings.shape[1] != hidden_dim:
             logger.warning(
                 "嵌入维度不匹配: 文件 %d vs 参数 %d，以文件为准",
                 embeddings.shape[1], hidden_dim,
@@ -130,13 +150,20 @@ class RelationCrossAttentionInject:
 
 
 class SceneGraphLoader:
-    """加载 scene_graph.json，返回场景图字典。"""
+    """加载 scene_graph.json，返回场景图字典。
+
+    传参通道（按优先级）:
+      1. scene_graph_b64: JSON 内容 base64 内嵌（首选; /upload/image 会拒绝 .json）
+      2. graph_path: ComfyUI input 目录下的相对路径（需手工放置文件）
+    两者至少提供一项, 否则显式报错。
+    """
 
     @classmethod
     def INPUT_TYPES(cls):
         return {
             "required": {
-                "graph_path": ("STRING", {"default": "scene_graph.json"}),
+                "graph_path": ("STRING", {"default": ""}),
+                "scene_graph_b64": ("STRING", {"default": "", "multiline": True}),
             }
         }
 
@@ -144,7 +171,12 @@ class SceneGraphLoader:
     FUNCTION = "load"
     CATEGORY = "canvas3d_v2"
 
-    def load(self, graph_path: str):
+    def load(self, graph_path: str, scene_graph_b64: str = ""):
+        if scene_graph_b64:
+            # 首选通道: base64 内嵌解码（不依赖 ComfyUI input 目录）
+            return (json.loads(base64.b64decode(scene_graph_b64).decode("utf-8")),)
+        if not graph_path:
+            raise RuntimeError("SceneGraphLoader 需要 scene_graph_b64 或 graph_path 至少一项")
         import folder_paths
         full_path = folder_paths.get_annotated_filepath(graph_path)
         if not Path(full_path).exists():

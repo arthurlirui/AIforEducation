@@ -5,6 +5,8 @@
 """
 from __future__ import annotations
 
+import io
+import json
 import sys
 from pathlib import Path
 
@@ -319,6 +321,101 @@ class TestStage8:
         assert out.relation_embedding_path.exists(), "关系嵌入持久化"
         assert "avg_visibility_iou" in out.consistency_metrics
 
+    def test_run_stage8_comfyui_failure_raises(self, fake_stage1, fake_stage2,
+                                               tmp_path, small_settings, monkeypatch):
+        """Bug2 回归: ComfyUI 真实路径失败必须显式抛错, 不允许静默降级 mock。"""
+        import oilpainting_studio.revive.stage8 as stage8_mod
+        from oilpainting_studio.revive.stage6 import build_scene_graph
+        from oilpainting_studio.revive.stage7 import run_stage7
+        s6 = build_scene_graph(fake_stage1, fake_stage2, tmp_path, small_settings)
+        class FakeStage3:
+            edited_scene_ply_path = fake_stage2.scene_ply_path
+        s7 = run_stage7(FakeStage3(), s6, tmp_path, small_settings, mode="auto_orbit")
+
+        async def _comfy_down(*args, **kwargs):
+            raise RuntimeError("comfy down")
+
+        monkeypatch.setattr(stage8_mod, "generate_comfyui_video", _comfy_down)
+
+        # 默认（未显式允许回退）: 失败上抛, 不冒充 mock 结果
+        with pytest.raises(RuntimeError, match="comfy down"):
+            run_stage8(s7, s6, tmp_path, small_settings, use_comfyui=True)
+
+        # 显式请求 allow_mock_fallback=True 才允许 mock 回退
+        out = run_stage8(s7, s6, tmp_path, small_settings, use_comfyui=True,
+                         allow_mock_fallback=True)
+        assert out.generator == "mock"
+
+    def test_generate_comfyui_video_embeds_b64_not_uploads(
+            self, fake_stage1, fake_stage2, tmp_path, small_settings, monkeypatch):
+        """Bug2 回归: .npz/scene_graph.json 不走 /upload/image, 改为 b64 内嵌 workflow。
+
+        /upload/image 会做图片校验, .npz/.json 必被拒; 旧代码吞异常后回退到
+        一个从未上传成功的文件名, workflow 引用不存在的输入必然执行失败。
+        """
+        import asyncio
+        import base64
+        from oilpainting_studio.common.comfy import client as comfy_client_mod
+        from oilpainting_studio.revive.stage6 import build_scene_graph
+        from oilpainting_studio.revive.stage7 import run_stage7
+        from oilpainting_studio.revive.stage8 import generate_comfyui_video
+
+        s6 = build_scene_graph(fake_stage1, fake_stage2, tmp_path, small_settings)
+        class FakeStage3:
+            edited_scene_ply_path = fake_stage2.scene_ply_path
+        s7 = run_stage7(FakeStage3(), s6, tmp_path, small_settings, mode="auto_orbit")
+
+        uploaded: list[str] = []
+        instances: list = []
+
+        class FakeClient:
+            def __init__(self, *args, **kwargs):
+                instances.append(self)
+                self.wf = None
+
+            async def upload_image(self, path):
+                uploaded.append(Path(path).name)
+                return {"name": Path(path).name, "subfolder": "", "type": "input"}
+
+            async def upload_video(self, path):
+                uploaded.append(Path(path).name)
+                return {"name": Path(path).name, "subfolder": "", "type": "input"}
+
+            async def run(self, wf, **kwargs):
+                self.wf = wf
+                return [tmp_path / "final_spatial.mp4"]
+
+            async def free_memory(self):
+                return None
+
+            async def aclose(self):
+                return None
+
+        monkeypatch.setattr(comfy_client_mod, "ComfyClient", FakeClient)
+
+        edit_spec = SpatialEditSpec(
+            num_frames=8, fps=8, text_prompt="test spatial video",
+            relation_strength=0.7, generation_mode="i2v",
+        )
+        out = asyncio.run(generate_comfyui_video(
+            s7, edit_spec, s6.scene_graph, tmp_path, small_settings,
+            scene_graph_json_path=s6.graph_path))
+        assert out.generator == small_settings.video_generator
+
+        # 只上传了首帧/深度/边缘三张 PNG; .npz 与 .json 不再走 /upload/image
+        assert uploaded == ["view_0000.png", "depth_0000.png", "edge_0000.png"], uploaded
+
+        # workflow 内嵌 b64, 且解码后内容正确
+        wf = instances[0].wf
+        emb_b64 = wf["relation_embedding_loader"]["inputs"]["embeddings_b64"]
+        emb = np.load(io.BytesIO(base64.b64decode(emb_b64)))["embeddings"]
+        assert emb.shape == (len(s7.keyframes), small_settings.spatial_gnn_hidden)
+        sg_b64 = wf["scene_graph_loader"]["inputs"]["scene_graph_b64"]
+        sg = json.loads(base64.b64decode(sg_b64).decode("utf-8"))
+        assert sg["background_node_id"] == s6.scene_graph.background_node_id
+        # 本地留档文件仍在
+        assert out.relation_embedding_path.exists()
+
 
 # ────────────────────── Settings 修复验证 ──────────────────────
 
@@ -429,6 +526,34 @@ class TestSpatialWorkflow:
         assert wf["relation_inject"]["inputs"]["text_prompt"] == "a person moves left of the building"
         assert wf["relation_inject"]["inputs"]["negative_prompt"] == "blurry, low quality"
 
+    def test_spatial_workflow_b64_embedded(self, small_settings):
+        """Bug2: .npz/scene_graph.json 以 base64 内嵌进 workflow 参数。
+
+        /upload/image 会拒绝非图片格式, 文件名参数仅作回退提示。
+        """
+        import base64
+        from oilpainting_studio.revive.stage8.workflow import (
+            build_spatial_ltx_workflow,
+            build_spatial_wan_workflow,
+        )
+        emb_b64 = base64.b64encode(b"fake-npz-bytes").decode("ascii")
+        sg_b64 = base64.b64encode(json.dumps({"nodes": []}).encode("utf-8")).decode("ascii")
+        wf = build_spatial_wan_workflow(
+            small_settings, "kf.png", "d.png", "e.png",
+            "rel.npz", "sg.json", num_frames=8,
+            relation_embeddings_b64=emb_b64, scene_graph_b64=sg_b64,
+        )
+        assert wf["relation_embedding_loader"]["inputs"]["embeddings_b64"] == emb_b64
+        assert wf["scene_graph_loader"]["inputs"]["scene_graph_b64"] == sg_b64
+
+        wf_ltx = build_spatial_ltx_workflow(
+            small_settings, "rgb.mp4", "depth.mp4",
+            "rel.npz", "sg.json", num_frames=8,
+            relation_embeddings_b64=emb_b64, scene_graph_b64=sg_b64,
+        )
+        assert wf_ltx["relation_embedding_loader"]["inputs"]["embeddings_b64"] == emb_b64
+        assert wf_ltx["scene_graph_loader"]["inputs"]["scene_graph_b64"] == sg_b64
+
 
 class TestComfyUICustomNodes:
     """ComfyUI 自定义节点插件的接口契约。"""
@@ -469,6 +594,38 @@ class TestComfyUICustomNodes:
         assert "text_prompt" in required
         assert RelationCrossAttentionInject.RETURN_TYPES == ("MODEL",)
         assert RelationCrossAttentionInject.FUNCTION == "inject"
+
+    def test_scene_graph_loader_b64_decode(self):
+        """SceneGraphLoader 首选通道: base64 内嵌解码, 不依赖 input 目录。"""
+        import base64
+        from oilpainting_studio.revive.stage8.comfyui_custom_nodes import SceneGraphLoader
+        payload = {"nodes": [1, 2], "relations": [], "background_node_id": -1}
+        b64 = base64.b64encode(json.dumps(payload).encode("utf-8")).decode("ascii")
+        graph = SceneGraphLoader().load("", scene_graph_b64=b64)[0]
+        assert graph == payload
+
+    def test_scene_graph_loader_requires_input(self):
+        """b64 与 path 均为空 → 显式报错（不静默返回空图）。"""
+        from oilpainting_studio.revive.stage8.comfyui_custom_nodes import SceneGraphLoader
+        with pytest.raises(RuntimeError):
+            SceneGraphLoader().load("", scene_graph_b64="")
+
+    def test_relation_embedding_loader_b64_decode(self):
+        """RelationEmbeddingLoader 首选通道: base64 内嵌 npz 解码为张量。"""
+        import base64
+        pytest.importorskip("torch")  # 节点侧依赖 torch
+        from oilpainting_studio.revive.stage8.comfyui_custom_nodes import RelationEmbeddingLoader
+        buf = io.BytesIO()
+        np.savez_compressed(buf, embeddings=np.zeros((3, 8), dtype=np.float32))
+        b64 = base64.b64encode(buf.getvalue()).decode("ascii")
+        tensor = RelationEmbeddingLoader().load("", hidden_dim=8, embeddings_b64=b64)[0]
+        assert tuple(tensor.shape) == (3, 8)
+
+    def test_relation_embedding_loader_requires_input(self):
+        """b64 与 path 均为空 → 显式报错（不静默返回空嵌入）。"""
+        from oilpainting_studio.revive.stage8.comfyui_custom_nodes import RelationEmbeddingLoader
+        with pytest.raises(RuntimeError):
+            RelationEmbeddingLoader().load("", hidden_dim=8, embeddings_b64="")
 
 
 class TestStage5ImportFix:
