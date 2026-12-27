@@ -12,6 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 
+from ..artilus.api import router as artilus_router
 from .api import routers
 from .store import ProjectRegistry
 from .tasks import get_queue
@@ -44,7 +45,8 @@ app.add_middleware(
 
 for r in (routers.projects_router, routers.objects_router, routers.segment_router,
           routers.gs_router, routers.scene_router, routers.keyframes_router,
-          routers.compose_router, routers.tasks_router, routers.undo_router):
+          routers.compose_router, routers.tasks_router, routers.undo_router,
+          artilus_router):
     app.include_router(r)
 
 

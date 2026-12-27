@@ -7,10 +7,22 @@
 export const STYLES = ['seurat', 'stipple', 'vogel', 'benday', 'polka']
 
 export const PALETTES = [
-  { id: 'night', bg: '#0d1022', dots: ['#e8b04b', '#f2d27a'], hi: '#f7f0d8', name: '星夜金' },
-  { id: 'red', bg: '#0e0a0a', dots: ['#d4403a', '#e87a56'], hi: '#f2e6dc', name: '朱砂' },
-  { id: 'teal', bg: '#08131a', dots: ['#4ecdc4', '#8fd8c9'], hi: '#e6f4f1', name: '青瓷' },
-  { id: 'mono', bg: '#101010', dots: ['#f2f0ea', '#b8b5ac'], hi: '#ffffff', name: '水墨' },
+  {
+    id: 'night', bg: '#0d1022', dots: ['#e8b04b', '#f2d27a'], hi: '#f7f0d8',
+    name_zh: '星夜金', name_en: 'Starry night gold', name_de: 'Sternennacht-Gold', name_ar: 'ذهب الليل المرصّع بالنجوم',
+  },
+  {
+    id: 'red', bg: '#0e0a0a', dots: ['#d4403a', '#e87a56'], hi: '#f2e6dc',
+    name_zh: '朱砂', name_en: 'Cinnabar', name_de: 'Zinnober', name_ar: 'زنجفر',
+  },
+  {
+    id: 'teal', bg: '#08131a', dots: ['#4ecdc4', '#8fd8c9'], hi: '#e6f4f1',
+    name_zh: '青瓷', name_en: 'Celadon', name_de: 'Celadon', name_ar: 'سيلادون',
+  },
+  {
+    id: 'mono', bg: '#101010', dots: ['#f2f0ea', '#b8b5ac'], hi: '#ffffff',
+    name_zh: '水墨', name_en: 'Ink wash', name_de: 'Tusche', name_ar: 'حبر مائي',
+  },
 ]
 
 // 密度场: 南瓜 (5 个椭圆瓣) + 月亮, 归一化坐标

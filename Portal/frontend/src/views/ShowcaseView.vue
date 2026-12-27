@@ -2,6 +2,7 @@
 /** ShowcaseView — external AI × Three.js experiments, with the same material language as projects. */
 import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { localized, localizedList } from '../locale.js'
 import { SHOWCASE, SHOWCASE_CATEGORIES } from '../data/showcase.js'
 
 const { t, locale } = useI18n()
@@ -16,7 +17,7 @@ const accentOf = (cat) => SHOWCASE_CATEGORIES.find((c) => c.id === cat)?.accent 
 
 <template>
   <div class="page container">
-    <div class="eyebrow"><span class="label">Showcase</span></div>
+    <div class="eyebrow"><span class="label">{{ t('showcase.kicker') }}</span></div>
     <h1 class="page-title">{{ t('showcase.title') }}</h1>
     <p class="page-sub">{{ t('showcase.sub') }}</p>
 
@@ -44,10 +45,10 @@ const accentOf = (cat) => SHOWCASE_CATEGORIES.find((c) => c.id === cat)?.accent 
           </span>
           <span class="head-meta"><span class="idx">{{ String(i + 1).padStart(2, '0') }} · {{ d.year }}</span><span class="external" aria-hidden="true">↗</span></span>
         </span>
-        <span class="name">{{ d.title }}</span>
+        <span class="name">{{ localized(d, 'title', locale) }}</span>
         <span class="author">{{ d.author }}</span>
-        <span class="desc">{{ locale === 'zh' ? d.desc_zh : d.desc_en }}</span>
-        <span class="tech"><span v-for="tag in d.tech" :key="tag" class="chip">{{ tag }}</span></span>
+        <span class="desc">{{ localized(d, 'desc', locale) }}</span>
+        <span class="tech"><span v-for="tag in localizedList(d, 'tech', locale)" :key="tag" class="chip">{{ tag }}</span></span>
         <span class="foot"><span class="cat">{{ t(`showcase.${d.cat}`) }}</span><span class="visit">{{ t('showcase.visit') }}</span></span>
       </a>
     </div>
@@ -78,9 +79,9 @@ const accentOf = (cat) => SHOWCASE_CATEGORIES.find((c) => c.id === cat)?.accent 
 }
 .glyph svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .head-meta { display: inline-flex; align-items: center; gap: 9px; color: var(--text-faint); }
-.idx { font-family: var(--font-mono); font-size: 11px; }
+.idx { font-family: var(--font-mono); font-size: 11px; direction: ltr; }
 .external { color: var(--primary); font-size: 22px; line-height: 1; }
-.name { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.3; }
+.name { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.3; overflow-wrap: anywhere; }
 .author { margin-top: 5px; color: var(--text-faint); font-size: 12px; }
 .desc { margin-top: 14px; color: var(--text-dim); font-size: 13px; line-height: 1.75; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .tech { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 16px; }
@@ -88,5 +89,7 @@ const accentOf = (cat) => SHOWCASE_CATEGORIES.find((c) => c.id === cat)?.accent 
 .foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; margin-top: auto; padding-top: 22px; }
 .cat { color: var(--text-faint); font-size: 11px; font-weight: 500; }
 .visit { color: var(--primary); font-size: 13px; font-weight: 600; }
+:dir(rtl) .name { letter-spacing: 0; }
+:dir(rtl) .external { transform: scaleX(-1); }
 @media (max-width: 480px) { .cell { padding: 21px; min-height: 320px; border-radius: 24px; } }
 </style>

@@ -4,6 +4,8 @@
 
 - 一阶: 梯度模 |∇d̂| (坡度)
 - 二阶: Hessian 分量 (d_xx, d_xy, d_yy) → 平均曲率 H 与高斯曲率 K
+- 方向包络: 沿 x/y 方向的深度最大值最小值轮廓 → 包络特征场
+- 周期: 深度取余 (mod) 相位带特征场
 
 **深度图的曲率语义**: d̂(x,y) 可视为一个高度场 h(x,y) = 1 - d̂(x,y)
 (近=高). 其平均曲率近似为::
@@ -171,3 +173,68 @@ def geometry_fields(d_norm: np.ndarray,
         "gauss_sign": gaussian_curvature_sign(d_norm,
                                               smooth_sigma=smooth_sigma),
     }
+
+
+# ---------------------------------------------------------------------------
+# 方向最值包络与深度取余 (2026-12 新增: 波点流水线的方向/周期特征通道)
+# ---------------------------------------------------------------------------
+
+def axis_extrema_profiles(d_norm: np.ndarray) -> tuple:
+    """深度沿 x / y 方向的最大值最小值轮廓 (方向投影).
+
+    Returns
+    -------
+    (col_min, col_max, row_min, row_max):
+        col_min / col_max : (W,) 每列 x 上沿 y 方向的深度最小/最大值
+        row_min / row_max : (H,) 每行 y 上沿 x 方向的深度最小/最大值
+
+    纯 numpy 归约, 无 DL 依赖.
+    """
+    d = d_norm.astype(np.float64)
+    col_min = d.min(axis=0)
+    col_max = d.max(axis=0)
+    row_min = d.min(axis=1)
+    row_max = d.max(axis=1)
+    return col_min, col_max, row_min, row_max
+
+
+def axis_envelope_field(d_norm: np.ndarray) -> np.ndarray:
+    """x/y 方向深度最值包络特征场 ∈ [0, 1].
+
+    先按列/行求深度的最大值最小值, 再衡量每个像素在其所在列/行
+    深度区间内的相对位置::
+
+        t_col(x,y) = (d̂(x,y) - col_min(x)) / (col_max(x) - col_min(x))
+        t_row(x,y) = (d̂(x,y) - row_min(y)) / (row_max(y) - row_min(y))
+        field      = min(t_col, t_row)
+
+    0 = 像素位于其所在列**或**行的近端深度包络上 (该视线方向上的
+    最近表面 → 遮挡轮廓/前表面带); 1 = 同时远离两端包络. 按
+    "低值=大点"约定, 列/行方向的最近表面得到大点, 渲染出沿 x/y
+    包络延伸的点带.
+    """
+    col_min, col_max, row_min, row_max = axis_extrema_profiles(d_norm)
+    d = d_norm.astype(np.float64)
+    t_col = (d - col_min[None, :]) / (col_max - col_min + 1e-9)[None, :]
+    t_row = (d - row_min[:, None]) / (row_max - row_min + 1e-9)[:, None]
+    return np.clip(np.minimum(t_col, t_row), 0.0, 1.0).astype(np.float32)
+
+
+def depth_modulo_field(d_norm: np.ndarray,
+                       period: float = 0.125,
+                       phase: float = 0.0) -> np.ndarray:
+    """深度取余特征场: (d̂ + phase) 对周期 period 取模, 归一到 [0, 1).
+
+        field = mod(d̂ + phase, period) / period
+
+    深度取余后, 同一相位带上的像素值相同 — 形成⼀组沿等深线分布的
+    同余带. "低值=大点"约定下, 每个周期内余数≈0 处 (带起点) 得到
+    大点, 余数增大点平滑缩小, 周期性重复 — 渲染出随深度起伏推进的
+    同心波纹 (类 Kusama Infinity Nets 的等深线节奏).
+
+    period 为取余周期 (归一化深度单位); phase 平移带相位 (诊断用).
+    """
+    if period <= 0:
+        raise ValueError(f"period must be > 0, got {period!r}")
+    m = np.mod(d_norm.astype(np.float64) + phase, period) / period
+    return m.astype(np.float32)

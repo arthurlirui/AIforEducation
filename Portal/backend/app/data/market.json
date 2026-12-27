@@ -1,0 +1,204 @@
+{
+  "currency": "CNY",
+  "min_days": 1,
+  "max_days": 90,
+  "days_presets": [
+    7,
+    14,
+    30
+  ],
+  "slots": [
+    {
+      "id": "booth-01",
+      "label_zh": "左廊 · 近入口",
+      "label_en": "Left gallery · near entrance",
+      "position": [
+        -13.56,
+        3,
+        9.9
+      ],
+      "rotation_y": 1.5707963267948966,
+      "width": 3.2,
+      "height": 2.5,
+      "camera": [
+        -8.4,
+        2.7,
+        9.9
+      ],
+      "target": [
+        -13.56,
+        3,
+        9.9
+      ],
+      "rent_cents_per_day": 6800
+    },
+    {
+      "id": "booth-02",
+      "label_zh": "左廊 · 中厅",
+      "label_en": "Left gallery · central hall",
+      "position": [
+        -13.56,
+        3,
+        1.85
+      ],
+      "rotation_y": 1.5707963267948966,
+      "width": 2.8,
+      "height": 2.5,
+      "camera": [
+        -8.4,
+        2.7,
+        1.85
+      ],
+      "target": [
+        -13.56,
+        3,
+        1.85
+      ],
+      "rent_cents_per_day": 8800
+    },
+    {
+      "id": "booth-03",
+      "label_zh": "右廊 · 近入口",
+      "label_en": "Right gallery · near entrance",
+      "position": [
+        13.56,
+        3,
+        9.7
+      ],
+      "rotation_y": -1.5707963267948966,
+      "width": 3.2,
+      "height": 2.5,
+      "camera": [
+        8.4,
+        2.7,
+        9.7
+      ],
+      "target": [
+        13.56,
+        3,
+        9.7
+      ],
+      "rent_cents_per_day": 6800
+    },
+    {
+      "id": "booth-04",
+      "label_zh": "右廊 · 中厅",
+      "label_en": "Right gallery · central hall",
+      "position": [
+        13.56,
+        3,
+        1.95
+      ],
+      "rotation_y": -1.5707963267948966,
+      "width": 2.8,
+      "height": 2.5,
+      "camera": [
+        8.4,
+        2.7,
+        1.95
+      ],
+      "target": [
+        13.56,
+        3,
+        1.95
+      ],
+      "rent_cents_per_day": 8800
+    },
+    {
+      "id": "booth-05",
+      "label_zh": "入口墙 · 左一",
+      "label_en": "Entrance wall · left I",
+      "position": [
+        -9.6,
+        3,
+        19.54
+      ],
+      "rotation_y": 3.141592653589793,
+      "width": 3,
+      "height": 2.4,
+      "camera": [
+        -9.6,
+        2.7,
+        14.2
+      ],
+      "target": [
+        -9.6,
+        3,
+        19.54
+      ],
+      "rent_cents_per_day": 5200
+    },
+    {
+      "id": "booth-06",
+      "label_zh": "入口墙 · 左二",
+      "label_en": "Entrance wall · left II",
+      "position": [
+        -5.2,
+        3,
+        19.54
+      ],
+      "rotation_y": 3.141592653589793,
+      "width": 3.4,
+      "height": 2.6,
+      "camera": [
+        -5.2,
+        2.7,
+        14.2
+      ],
+      "target": [
+        -5.2,
+        3,
+        19.54
+      ],
+      "rent_cents_per_day": 6200
+    },
+    {
+      "id": "booth-07",
+      "label_zh": "入口墙 · 右一",
+      "label_en": "Entrance wall · right I",
+      "position": [
+        5.2,
+        3,
+        19.54
+      ],
+      "rotation_y": 3.141592653589793,
+      "width": 3,
+      "height": 2.4,
+      "camera": [
+        5.2,
+        2.7,
+        14.2
+      ],
+      "target": [
+        5.2,
+        3,
+        19.54
+      ],
+      "rent_cents_per_day": 5200
+    },
+    {
+      "id": "booth-08",
+      "label_zh": "入口墙 · 右二",
+      "label_en": "Entrance wall · right II",
+      "position": [
+        9.6,
+        3,
+        19.54
+      ],
+      "rotation_y": 3.141592653589793,
+      "width": 3,
+      "height": 2.4,
+      "camera": [
+        9.6,
+        2.7,
+        14.2
+      ],
+      "target": [
+        9.6,
+        3,
+        19.54
+      ],
+      "rent_cents_per_day": 5800
+    }
+  ]
+}

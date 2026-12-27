@@ -6,15 +6,17 @@
  *   cloud 云端高清生成 (上传图片 → 后端真跑 DotArtKit → 展示/下载)
  */
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useVisible } from '../../composables/useVisible.js'
+import { localized } from '../../locale.js'
 import { DotArtDemo } from '../../demos/DotArtDemo.js'
 import DemoDotSculpt from './DemoDotSculpt.vue'
 import DotArtCloudPanel from './DotArtCloudPanel.vue'
-import { i18n, t } from '../../i18n.js'
 
 const rootEl = ref(null)
 const visible = useVisible(rootEl)
 const canvasEl = ref(null)
+const { t, locale } = useI18n()
 let demo = null
 
 const tab = ref('2d')
@@ -22,11 +24,6 @@ const TABS = ['2d', '3d', 'cloud']
 
 const style = ref('stipple')
 const palette = ref('night')
-
-const STYLE_LABELS = {
-  zh: { seurat: '点彩派', stipple: 'Secord 点绘', vogel: '黄金叶序', benday: 'Ben-Day 网点', polka: '草间弥生' },
-  en: { seurat: 'Seurat', stipple: 'Secord stipple', vogel: 'Vogel phyllotaxis', benday: 'Ben-Day', polka: 'Kusama polka' },
-}
 
 // 2D 引擎只在实际可见 (标签激活 + 区块进入视口) 时运转
 function ensure2d() {
@@ -68,13 +65,13 @@ const regenerate = () => demo?.regenerate()
         <label>
           <span class="lbl">{{ t('demo.dotart.style') }}</span>
           <select v-model="style" :aria-label="t('demo.dotart.style')">
-            <option v-for="s in DotArtDemo.styles" :key="s" :value="s">{{ STYLE_LABELS[i18n.lang][s] }}</option>
+            <option v-for="s in DotArtDemo.styles" :key="s" :value="s">{{ t(`demo.dotart.${s}`) }}</option>
           </select>
         </label>
         <label>
           <span class="lbl">{{ t('demo.dotart.palette') }}</span>
           <select v-model="palette" :aria-label="t('demo.dotart.palette')">
-            <option v-for="p in DotArtDemo.palettes" :key="p.id" :value="p.id">{{ p.name }}</option>
+            <option v-for="p in DotArtDemo.palettes" :key="p.id" :value="p.id">{{ localized(p, 'name', locale) }}</option>
           </select>
         </label>
         <button type="button" class="btn" @click="regenerate">{{ t('demo.reload') }}</button>

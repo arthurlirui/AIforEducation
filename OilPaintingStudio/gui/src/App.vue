@@ -4,6 +4,7 @@ import { ref, computed, onMounted } from 'vue'
 import { api } from './api.js'
 import { t, lang, setLang } from './i18n.js'
 import ProjectHome from './components/ProjectHome.vue'
+import ArtilusMark from './components/ArtilusMark.vue'
 import SegmentView from './components/SegmentView.vue'
 import GsView from './components/GsView.vue'
 import SceneView from './components/SceneView.vue'
@@ -75,8 +76,8 @@ onMounted(async () => {
     <!-- 顶栏 -->
     <header style="height:48px;background:var(--panel);border-bottom:1px solid var(--bd);display:flex;align-items:center;gap:12px;padding:0 14px;flex:none">
       <div style="display:flex;align-items:center;gap:8px;font-weight:600;font-size:14px">
-        <span style="width:22px;height:22px;border-radius:6px;background:linear-gradient(135deg,var(--acc),var(--pur));display:flex;align-items:center;justify-content:center;color:#fff;font-size:12px">P</span>
-        PaintingStudio
+        <ArtilusMark :size="34" />
+        Artilus
       </div>
       <template v-if="project">
         <span class="mini">{{ project.name }}</span>
@@ -108,7 +109,7 @@ onMounted(async () => {
           @click="s.s!=='locked' && (step=s.n)">
           <span :style="{ width:'22px', height:'22px', borderRadius:'50%', flex:'none', display:'flex', alignItems:'center', justifyContent:'center', fontSize:'11px',
             background: s.s==='done' ? 'rgba(63,191,127,.18)' : (s.n===step ? 'var(--acc)' : 'var(--panel2)'),
-            color: s.s==='done' ? 'var(--grn)' : (s.n===step ? '#fff' : 'var(--dim)') }">{{ s.n }}</span>
+            color: s.s==='done' ? 'var(--grn)' : (s.n===step ? 'var(--on-acc)' : 'var(--dim)') }">{{ s.n }}</span>
           <span>
             {{ s.t }}
             <small class="mini" style="display:block">{{ s.s==='locked' ? t('stepLocked') : s.d }}</small>

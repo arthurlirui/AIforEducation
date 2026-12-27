@@ -1,0 +1,56 @@
+% Fig.5 -- ViewCtrl renders visibility; SpatialFlow uses it for relational context.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=0.90cm,y=1cm]
+% ViewCtrl: independent scene and camera inputs.
+\node[canvas phase] at (0,0.45) {\textbf{ViewCtrl: viewpoint-driven keyframe stream}};
+\node[canvas input] (scene) at (0,0) {Scene graph\\
+    $\mathcal{G}_{\mathrm{scene}}$};
+\node[canvas input] (traj) at (4.0,0) {Camera specification\\
+    orbit / dolly / crane};
+\node[canvas scene] (render) at (8.0,0) {\textbf{Multi-view render}\\
+    $I_t$ + $D_t$ + $E_t$};
+\node[canvas output] (keys) at (12.0,0) {Keyframes\\
+    $I_t,D_t,E_t,\mathcal{V}_t$};
+\node[canvas synthesis] (control) at (16.0,-0.65) {\textbf{Triple control}\\
+    depth + edge\\+ relation context};
+\draw[canvas arrow] (scene.east) -- ++(1.0,0) |- (render.west);
+\draw[canvas arrow] (traj.east) -- ++(1.0,0) |- (render.west);
+\draw[canvas arrow] (render) -- (keys);
+\draw[canvas arrow] (keys) -- (control.north-|keys);
+
+% SpatialFlow: explicit graph encoding and visibility-aware pooling.
+\node[canvas phase] at (8,-3.5) {\textbf{SpatialFlow: relation embedding and video synthesis}};
+\node[canvas module] (gnn) at (8.0,-2.4) {\textbf{GNN encoder}\\
+    typed relation edges};
+\node[canvas module] (pool) at (12.0,-2.4) {\textbf{Visibility pooling}\\
+    mean over $\mathcal{V}_t$};
+\node[canvas output] (ctx) at (10.0,-3.75) {Relation context\\
+    $\mathbf{c}^{\mathrm{rel}}_t$};
+\draw[canvas arrow] (scene.south) -- ++(0,-1.0) -| (gnn.north);
+\draw[canvas arrow] (gnn) -- (pool);
+\draw[canvas arrow] (pool) -- (ctx.south-|pool);
+\draw[canvas arrow] (ctx.east) -- ++(1.4,0) |- (control.south);
+\draw[canvas arrow] (keys.south) -- (pool.north-|keys);
+
+% Synthesis and verification, on the right of the figure.
+\node[canvas synthesis] (diffuse) at (16.0,-2.65) {\textbf{Video diffusion}};
+\draw[canvas arrow] (control) -- (diffuse);
+\node[canvas output] (video) at (16.0,-4.1) {Generated video};
+\draw[canvas arrow] (diffuse) -- (video);
+\node[canvas module, draw=cFeedback!75,fill=cAmberLight] (verify) at (11.8,-4.55)
+    {\textbf{Relation verification}\\
+    visibility IoU + relation accuracy};
+\draw[canvas arrow] (video) -- (verify);
+\draw[canvas feedback] (verify.west) -- ++(-0.75,0) |- (control.west)
+    node[pos=0.08,left,canvas artifact] {re-prompt ($\uparrow s_r$)};
+\node[canvas artifact] at (2.5,-4.9)
+    {Only currently visible objects contribute to pooled relation context};
+\draw[canvas frame] (-1.75,0.9) rectangle (17.7,-5.35);
+\end{tikzpicture}
+\caption{Scene-graph modules. ViewCtrl produces keyframes with per-node
+visibility; SpatialFlow encodes the edited graph, pools the visible-node
+embeddings, and injects the resulting relation context alongside depth and
+edge control. Violations of the edited graph trigger a re-prompt.}
+\label{fig:scenemodules}
+\end{figure*}

@@ -504,3 +504,243 @@ class TestMergeGuiFeatures:
             assert app._collect_params().strip_border == 0
         finally:
             app.destroy()
+
+
+# ----------------------------------------------------------------------
+# 2026-12 审阅回归: 点击改色的画布→文档坐标逆推（Bug 修复前: VIEW_FILL
+# 直接拿"视图源图坐标"当文档坐标做命中测试, render_fill 的 span 缩放 +
+# 居中未逆推, 1024 掩膜下探针系统性偏移约 12% 跨度, 点击常命中错部件）。
+# 三套坐标: 画布(tkinter) → 视图源图(render_fill 输出) → 文档(轮廓坐标)。
+# ----------------------------------------------------------------------
+from fcp.decompose import Part, Decomposition as _Decomposition
+from fcp.fourier_curve import FourierCurve
+from fcp.gui.fill import compute_fill_transform
+from fcp.gui.app import _canvas_to_doc, _pick_part
+from fcp.render import (ViewTransform, fit_transform,
+                        compute_pattern_transform, render_pattern)
+
+
+def _square_contour(x0, y0, w, h, n_per_side=16):
+    """已知矩形轮廓: 沿四边均匀采样一圈（模拟 extract_contours 输出）。"""
+    corners = [(x0, y0), (x0 + w, y0), (x0 + w, y0 + h), (x0, y0 + h)]
+    pts = []
+    for (ax, ay), (bx, by) in zip(corners, corners[1:] + corners[:1]):
+        for t in np.linspace(0, 1, n_per_side, endpoint=False):
+            pts.append((ax + (bx - ax) * t, ay + (by - ay) * t))
+    return np.asarray(pts, dtype=float)
+
+
+def _rect_part(x0, y0, w, h, order=12):
+    """已知矩形的 Part（EFD 曲线 + 零误差报告——布局几何完全已知）。"""
+    contour = _square_contour(x0, y0, w, h)
+    curve = FourierCurve.from_contour(contour, order=order)
+    return Part(contour=contour, curve=curve, order=order,
+                rms_error=0.0, max_error=0.0, area=w * h)
+
+
+def _asymmetric_state():
+    """非对称布局: 内容包围盒 400x850（span=850≠宽≠高）, 中心 (300,475)
+    远离原点——缩放与居中都不平凡, 正是旧代码错位最明显的情形。"""
+    parts = [
+        _rect_part(100, 50, 100, 100),    # 部件0: 左上小方块
+        _rect_part(300, 800, 200, 100),   # 部件1: 右下扁方块
+    ]
+    dec = _Decomposition(parts=parts)
+    return FillState(decomposition=dec, mode="fill")
+
+
+class TestViewTransform:
+    def test_known_transform_roundtrip(self):
+        """已知变换参数的正逆往返（y 翻转 + 非原点中心）。"""
+        tr = ViewTransform(size=100, scale=2.5, cx=7.0, cy=-3.0)
+        # 文档中心 → 图像中心
+        assert tr.doc_to_image(7.0, -3.0) == (50.0, 50.0)
+        # y 轴翻转: 文档 y 增大 → 图像 py 减小
+        px, py = tr.doc_to_image(0.0, 0.0)
+        assert px == 50.0 + (0 - 7) * 2.5
+        assert py == 50.0 - (0 + 3) * 2.5
+        for x, y in [(0, 0), (13.5, -8.25), (7, -3), (-100, 200)]:
+            assert tr.image_to_doc(*tr.doc_to_image(x, y)) == \
+                pytest.approx((x, y))
+
+    def test_fit_transform_asymmetric_bbox(self):
+        """包围盒宽≠高时按大边 span 缩放, 短轴方向居中（两侧留白不等距
+        的非对称情形由 cx/cy 捕获）。"""
+        pts = _square_contour(100, 50, 400, 850)
+        tr = fit_transform(pts, size=192, pad=0.04)
+        assert tr.cx == pytest.approx(300.0)
+        assert tr.cy == pytest.approx(475.0)
+        # span 取 850（高 > 宽）: usable/span
+        assert tr.scale == pytest.approx(192 * 0.92 / 850)
+        # 文档包围盒映射回图像后确实落在可用区内（y 轴翻转:
+        # 文档 y 小→图像 py 大, 故 ey > fy）
+        ex, ey = tr.doc_to_image(100, 50)
+        fx, fy = tr.doc_to_image(500, 900)
+        assert 0 < ex < fx < 192 and 0 < fy < ey < 192
+
+
+class TestClickHit:
+    """画布点击 → 文档坐标逆推 → 命中预期部件（不依赖 tkinter 事件）。"""
+
+    SIZE = 192          # 视图源图边长（渲染与逆推共用）
+    CANVAS = (500, 400) # 画布尺寸: 宽高比 ≠ 1, 两侧留黑边非对称
+
+    def test_fill_transform_matches_rendered_pixels(self):
+        """逆推变换必须与 render_fill 实际渲染一致: 部件中心的文档坐标
+        经 doc_to_image 落到的像素, 颜色恰为该部件的填充色。"""
+        state = _asymmetric_state()
+        tr = compute_fill_transform(state, size=self.SIZE)
+        img = np.asarray(render_fill(state, size=self.SIZE, supersample=2))
+        for i, part in enumerate(state.decomposition.parts):
+            ix, iy = tr.doc_to_image(*part.centroid)
+            px = img[int(round(iy)), int(round(ix))]
+            assert tuple(px) == _hex_rgb(state.color_of(i)), \
+                f"部件 {i} 中心经变换后未落在自身填充色像素上"
+
+    def test_canvas_click_hits_expected_part(self):
+        """全链路: 文档部件中心 → 正变换到画布像素 → _canvas_to_doc 逆推
+        → _pick_part 命中同一部件（旧代码跳过第二段逆推, 此处必错）。"""
+        state = _asymmetric_state()
+        tr = compute_fill_transform(state, size=self.SIZE)
+        cw, ch = self.CANVAS
+        # 复现 _refresh_view 的画布摆放, 把文档点正变换到画布坐标
+        scale = min(cw / self.SIZE, ch / self.SIZE)
+        dw, dh = int(self.SIZE * scale), int(self.SIZE * scale)
+        ox, oy = (cw - dw) // 2, (ch - dh) // 2
+        for i, part in enumerate(state.decomposition.parts):
+            ix, iy = tr.doc_to_image(*part.centroid)
+            click_x = ox + ix * dw / self.SIZE
+            click_y = oy + iy * dh / self.SIZE
+            doc = _canvas_to_doc(click_x, click_y, cw, ch,
+                                 self.SIZE, self.SIZE, tr)
+            assert doc is not None
+            assert doc == pytest.approx(part.centroid, abs=1e-6)
+            assert _pick_part(state, *doc) == i
+            # 回归哨兵: 旧代码把"视图源图坐标"直接当文档坐标, 此处必不
+            # 命中该部件（非对称布局下系统性偏移, 修复的正是这一点）
+            assert _pick_part(state, ix, iy) != i
+
+    def test_canvas_click_outside_display_returns_none(self):
+        """点在画布黑边（显示区外）应返回 None 而非乱命中。"""
+        tr = ViewTransform(size=100, scale=1.0, cx=50.0, cy=50.0)
+        # 100x100 源图放入 500x400 画布: 显示区 400x400, x∈[50,450),
+        # y 方向铺满（无黑边）
+        assert _canvas_to_doc(49, 200, 500, 400, 100, 100, tr) is None
+        assert _canvas_to_doc(450, 200, 500, 400, 100, 100, tr) is None
+        doc = _canvas_to_doc(250, 200, 500, 400, 100, 100, tr)
+        assert doc is not None and doc == pytest.approx((50.0, 50.0))
+
+    def test_pattern_transform_matches_rendered_pixels(self):
+        """归并模式走 render_pattern（pad=0.1, 不同于 render_fill 的
+        0.04）: compute_pattern_transform 与其渲染同样严格一致。"""
+        state = _asymmetric_state()
+        dec = state.decomposition
+        pattern = dec.to_pattern(
+            colors=["#102030", "#304050"], name="hit_test")
+        tr = compute_pattern_transform(pattern, size=self.SIZE)
+        img = np.asarray(render_pattern(pattern, size=self.SIZE,
+                                        supersample=2))
+        for i, part in enumerate(dec.parts):
+            ix, iy = tr.doc_to_image(*part.centroid)
+            px = img[int(round(iy)), int(round(ix))]
+            assert tuple(px) == _hex_rgb(pattern.placements[i].color), \
+                f"摆放 {i} 中心经变换后未落在自身填充色像素上"
+
+
+    def test_on_canvas_click_end_to_end(self, tmp_path, monkeypatch):
+        """真实 app 布线: 分解 → 填色视图渲染缓存变换 → 模拟点击部件中心
+        → 弹选色器改色生效（不进 mainloop, 不依赖真实鼠标事件）。"""
+        app = _make_app()
+        try:
+            img, _ = _baoxiang_parts(size=128)
+            p = tmp_path / "纹样.png"
+            cv2.imencode(".png", img[:, :, ::-1])[1].tofile(str(p))
+            app.load_image(str(p))
+            app.invert_var.set(True)
+            app.on_decompose()
+            assert app.view == "fill"
+            assert app._view_transform is not None  # 渲染时已缓存变换
+
+            size = app._view_img_size[0]
+            # withdrawn 窗口 winfo 尺寸不可用, 模拟 600x500 画布
+            monkeypatch.setattr(app.canvas, "winfo_width", lambda: 600)
+            monkeypatch.setattr(app.canvas, "winfo_height", lambda: 500)
+            # 部件0（面积最大=中心圆）的文档中心 → 正变换到画布坐标
+            part = app.fill_state.decomposition.parts[0]
+            scale = min(600 / size, 500 / size)
+            dw = dh = int(size * scale)
+            ox, oy = (600 - dw) // 2, (500 - dh) // 2
+            ix, iy = app._view_transform.doc_to_image(*part.centroid)
+
+            class _Ev:  # 模拟 <Button-1> 事件
+                x = ox + ix * dw / size
+                y = oy + iy * dh / size
+
+            import tkinter.colorchooser as cc
+            picked = {}
+
+            def fake_askcolor(**kw):
+                picked.update(kw)
+                return ((18, 52, 86), "#123456")
+
+            monkeypatch.setattr(cc, "askcolor", fake_askcolor)
+            orig = app.fill_state.color_of(0)
+            app._on_canvas_click(_Ev())
+            assert picked.get("initialcolor") == orig
+            assert app.fill_state.color_of(0) == "#123456"
+        finally:
+            app.destroy()
+
+
+def _hex_rgb(hex_color: str) -> tuple:
+    """'#rrggbb' → (r, g, b)。"""
+    h = hex_color.lstrip("#")
+    return tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))
+
+
+class TestSpinboxFallback:
+    """Spinbox 被清空时（var.get() 抛 TclError）不得崩溃, 应回退默认值
+    继续（2026-12 审阅 Bug 1, 对齐 DotArtKit 的兜底处理模式）。"""
+
+    def test_decompose_with_cleared_spinboxes(self, tmp_path):
+        app = _make_app()
+        try:
+            img, _ = _baoxiang_parts(size=128)
+            p = tmp_path / "纹样.png"
+            cv2.imencode(".png", img[:, :, ::-1])[1].tofile(str(p))
+            app.load_image(str(p))
+            app.invert_var.set(True)
+            app.on_apply_preprocess()
+
+            class _ClearedVar:
+                """模拟 Spinbox 输入框被清空: get() 抛 TclError。"""
+                def get(self):
+                    raise tk.TclError('expected integer but got ""')
+                def set(self, value):
+                    pass
+
+            app.max_order_var = _ClearedVar()
+            app.tol_var = _ClearedVar()
+            app.on_decompose()   # 修复前: 此处直接 TclError 崩溃
+            assert app.fill_state is not None
+            assert len(app.fill_state.decomposition.parts) == 21
+        finally:
+            app.destroy()
+
+    def test_collect_params_with_cleared_strip_spinboxes(self):
+        app = _make_app()
+        try:
+            class _ClearedVar:
+                def get(self):
+                    raise tk.TclError('expected integer but got ""')
+                def set(self, value):
+                    pass
+
+            app.strip_border_var.set(True)
+            app.strip_band_var = _ClearedVar()
+            app.strip_title_var = _ClearedVar()
+            params = app._collect_params()  # 修复前: TclError 崩溃
+            assert params.strip_border == 28   # 回退默认带宽
+            assert params.strip_title == 0.0   # 回退默认 0=关
+        finally:
+            app.destroy()

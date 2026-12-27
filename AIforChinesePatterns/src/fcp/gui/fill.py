@@ -17,10 +17,12 @@ from PIL import Image
 
 from ..decompose import Decomposition
 from ..fourier_curve import FourierCurve
+from ..render import ViewTransform, fit_transform
 
 import colorsys
 
-__all__ = ["FillState", "render_fill", "PALETTES", "Palette"]
+__all__ = ["FillState", "render_fill", "compute_fill_transform",
+           "PALETTES", "Palette"]
 
 # 传统配色（复用 demo 配色体系）
 PALETTES: Dict[str, Sequence[str]] = {
@@ -69,6 +71,27 @@ class FillState:
         return part.curve
 
 
+_FILL_PAD = 0.04  # render_fill 四周留白比例（与 render_pattern 的 0.1 不同）
+
+
+def compute_fill_transform(
+    state: FillState,
+    size: int = 768,
+    pad: float = _FILL_PAD,
+) -> ViewTransform:
+    """计算 render_fill 将使用的文档→渲染图变换（点击命中测试逆推用）。
+
+    与 render_fill 用同一套生效曲线（含全局阶数覆盖）与同样的
+    to_contour(128) 采样求包围盒, 保证变换参数与实际渲染严格一致。
+    """
+    parts = state.decomposition.parts
+    if not parts:
+        raise ValueError("没有部件可渲染")
+    curves = [state.effective_curve(i) for i in range(len(parts))]
+    all_pts = np.vstack([c.to_contour(128) for c in curves])
+    return fit_transform(all_pts, size, pad)
+
+
 def render_fill(
     state: FillState,
     size: int = 768,
@@ -80,16 +103,12 @@ def render_fill(
         raise ValueError("没有部件可渲染")
     curves = [state.effective_curve(i) for i in range(len(parts))]
     all_pts = np.vstack([c.to_contour(128) for c in curves])
-    xs, ys = all_pts[:, 0], all_pts[:, 1]
-    x0, x1 = xs.min(), xs.max()
-    y0, y1 = ys.min(), ys.max()
-    span = max(x1 - x0, y1 - y0, 1e-6)
+    tr = fit_transform(all_pts, size, _FILL_PAD)
 
     big = size * supersample
-    pad = 0.04
-    usable = size * (1.0 - 2.0 * pad) * supersample
-    s = usable / span
-    cx, cy = 0.5 * (x0 + x1), 0.5 * (y0 + y1)
+    # 大画布上的缩放系数 = 最终变换 scale × 超采样倍数（渲染后缩回
+    # size, 等效变换即 tr 本身——见 ViewTransform 的坐标约定说明）
+    s = tr.scale * supersample
 
     img = Image.new("RGB", (big, big), state.background)
     from PIL import ImageDraw
@@ -97,8 +116,8 @@ def render_fill(
 
     for i, (curve, part) in enumerate(zip(curves, parts)):
         pts = curve.to_contour(256)
-        px = (pts[:, 0] - cx) * s + big / 2.0
-        py = big / 2.0 - (pts[:, 1] - cy) * s
+        px = (pts[:, 0] - tr.cx) * s + big / 2.0
+        py = big / 2.0 - (pts[:, 1] - tr.cy) * s
         poly = list(zip(px.tolist(), py.tolist()))
         color = state.color_of(i)
         if state.mode in ("fill", "both"):

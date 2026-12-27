@@ -34,25 +34,37 @@ const currentStep = computed(() =>
 )
 
 // ---- world-model handlers ----
+// 进入推演前是否处于自动播放，退出推演时据此恢复原状态
+let wasPlayingBeforeWm = false
+
 function enterWorldModel() {
-  // pause autoplay so its timer can never switch steps and silently wipe
-  // the hypothetical state the user is inspecting
+  wmActive.value = true
+  // 暂停自动播放并清掉定时器：否则 9 秒后 scheduleNext 会 goToStep 切幕，
+  // 悄悄清空用户正在编辑的假想态（hypStep）；进入前是否在播放先记下，
+  // 退出推演时恢复
+  wasPlayingBeforeWm = playing.value
   playing.value = false
   clearTimeout(playTimer)
   wmMode.value = ''
   wmSelectedActor.value = ''
   hypStep.value = null
+  // 开启沙盘点选（棋子 / 机动落点），否则 SandboxEngine 会忽略所有点击
   engine?.setPicking(true, { onPickActor, onPickGround })
 }
 
-function exitWorldModel() {
+function exitWorldModel({ resumePlayback = false } = {}) {
+  wmActive.value = false   // 关闭面板（同时兜底覆盖切换剧本等未走 @exit 的路径）
   wmMode.value = ''
   wmSelectedActor.value = ''
   hypStep.value = null
-  engine?.setPicking(false)
+  engine?.setPicking(false) // 关闭点选，指针恢复默认
   engine?.setSelected(null)
+  // 棋盘还原为当前真实步骤，丢弃假想推演结果
   const step = currentEvent.value?.steps?.find((s) => s.id === currentStepId.value)
   if (step) engine?.applyStep(step)
+  // 退出推演恢复原状态：进入前若在自动播放，则从这里续播
+  if (resumePlayback && wasPlayingBeforeWm) startPlayback()
+  wasPlayingBeforeWm = false
 }
 
 function onPickActor(id) {
@@ -135,6 +147,8 @@ function togglePlay() {
     playing.value = false
     clearTimeout(playTimer)
   } else if (currentEvent.value) {
+    // 播放与假想推演互斥：续播前先退出推演，避免播放定时器踩掉正在编辑的假想态
+    if (wmActive.value) exitWorldModel()
     // resume from start if at the last step
     const steps = currentEvent.value.steps
     if (currentStepId.value >= steps[steps.length - 1].id) goToStep(1)
@@ -210,7 +224,7 @@ watch(playing, (v) => { engine && (engine.rig.autoRotate = !v) })
 
     <PlaybackControls :playing="playing" @toggle="togglePlay" />
 
-    <button v-if="currentEvent && !wmActive" class="wm-entry panel" @click="wmActive = true" title="世界模型交互推演">
+    <button v-if="currentEvent && !wmActive" class="wm-entry panel" @click="enterWorldModel()" title="世界模型交互推演">
       🧠 交互推演
     </button>
     <WorldModelPanel
@@ -224,7 +238,7 @@ watch(playing, (v) => { engine && (engine.rig.autoRotate = !v) })
       @select-actor="onPickActor"
       @cancel="() => { wmMode = ''; wmSelectedActor = ''; engine?.setSelected(null) }"
       @submit-hypothetical="(q, mode) => wmSubmit(q, mode)"
-      @exit="() => { wmActive = false; exitWorldModel() }"
+      @exit="() => exitWorldModel({ resumePlayback: true })"
     />
 
     <StepTimeline

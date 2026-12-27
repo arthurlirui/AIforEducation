@@ -36,9 +36,10 @@ from PIL import Image, ImageTk
 
 from .imio import imread_
 from .pipeline import PreprocessParams, preprocess, THRESH_MODES
-from .fill import FillState, render_fill, PALETTES
+from .fill import FillState, render_fill, compute_fill_transform, PALETTES
 from ..decompose import decompose_mask
 from ..fourier_curve import FourierCurve
+from ..render import ViewTransform
 
 _APP_TITLE = "傅里叶纹样 · 中国传统纹样分解编辑器"
 
@@ -66,6 +67,7 @@ class PatternApp(tk.Tk):
         self.view = self.VIEW_FILL
         self._photo: ImageTk.PhotoImage | None = None
         self._view_img_size: tuple[int, int] | None = None  # 当前视图源图尺寸
+        self._view_transform: ViewTransform | None = None   # 填色视图渲染变换
         self._decompose_ms = 0.0
 
         self._build_ui()
@@ -271,6 +273,19 @@ class PatternApp(tk.Tk):
         if path:
             self.load_image(path)
 
+    def _spin_get(self, var, default, cast=int):
+        """Spinbox 读取兜底: 输入被清空时 tkinter 抛 TclError → 回退默认值。
+
+        与 DotArtKit 同款处理模式（解析失败不崩溃）: 回退的同时把
+        默认值写回输入框（自纠正, 避免下次继续踩空值）并轻提示。
+        """
+        try:
+            return cast(var.get())
+        except Exception:  # noqa: BLE001  TclError 等变量读取异常
+            var.set(default)
+            self._set_status(f"参数输入为空或无效, 已按默认值 {default} 处理")
+            return default
+
     def _collect_params(self) -> PreprocessParams:
         return PreprocessParams(
             invert=self.invert_var.get(),
@@ -281,10 +296,10 @@ class PatternApp(tk.Tk):
             morph_open=int(self.morph_open_var.get()),
             morph_close=int(self.morph_close_var.get()),
             fill_holes=self.fill_holes_var.get(),
-            strip_border=(int(self.strip_band_var.get())
+            strip_border=(self._spin_get(self.strip_band_var, default=28)
                           if self.strip_border_var.get() else 0),
             # 标题栏剥离独立生效（0=关）: 只剥标题不剥四边是合法组合
-            strip_title=int(self.strip_title_var.get()) / 100.0,
+            strip_title=self._spin_get(self.strip_title_var, default=0) / 100.0,
             max_side=self.params.max_side,
         )
 
@@ -309,11 +324,14 @@ class PatternApp(tk.Tk):
             self.params = self._collect_params()
             self.mask = preprocess(self.image_bgr, self.params)
         t0 = time.perf_counter()
+        # Spinbox 清空时 TclError → 回退默认值（24 / 0.8）, 不崩溃
+        max_order = self._spin_get(self.max_order_var, default=24)
+        tol = self._spin_get(self.tol_var, default=0.8, cast=float)
         try:
             dec = decompose_mask(
                 self.mask,
-                max_order=max(4, int(self.max_order_var.get())),
-                tol=max(0.1, float(self.tol_var.get())),
+                max_order=max(4, max_order),
+                tol=max(0.1, tol),
             )
         except Exception as e:  # noqa: BLE001
             messagebox.showerror("分解失败", str(e))
@@ -329,7 +347,7 @@ class PatternApp(tk.Tk):
         )
         self.merged_pattern = None
         self._apply_merge_if_checked()
-        self.order_scale.configure(to=max(8, int(self.max_order_var.get())))
+        self.order_scale.configure(to=max(8, max_order))
         orders = sorted({p.order for p in dec.parts})
         self._set_status(
             f"分解 {len(dec.parts)} 部件 · 自动阶数 {orders} · {self._decompose_ms:.0f}ms")
@@ -429,28 +447,22 @@ class PatternApp(tk.Tk):
         if self.fill_state is None or self.view != self.VIEW_FILL:
             return
         state = self.fill_state
-        parts = state.decomposition.parts
-        # 画布坐标 → 文档坐标（复用 render_fill 的缩放体系逆推）。
-        # 源图尺寸用 _refresh_view 的缓存——调 _current_image() 会为取
-        # 一个尺寸把整幅图重渲染一遍。
-        if self._view_img_size is None:
+        # 画布 → 文档坐标的两段逆推:
+        #   1) 画布 → 视图源图: _refresh_view 的等比缩放居中;
+        #   2) 视图源图 → 文档: render_fill / render_pattern 的内容
+        #      自适应变换逆推, 参数由渲染时缓存的 _view_transform
+        #      提供（与画面严格一致）。源图尺寸/变换都用缓存——调
+        #      _current_image() 会把整幅图重渲染一遍。
+        if self._view_img_size is None or self._view_transform is None:
             return
-        w = self.canvas.winfo_width()
-        h = self.canvas.winfo_height()
-        iw, ih = self._view_img_size
-        scale = min(w / iw, h / ih)
-        dw, dh = iw * scale, ih * scale
-        ox, oy = (w - dw) / 2, (h - dh) / 2
-        if not (ox <= event.x <= ox + dw and oy <= event.y <= oy + dh):
-            return
-        px = (event.x - ox) / scale
-        py = (event.y - oy) / scale
-        # 命中测试: 点在哪个部件多边形内（用 matplotlib 路径太重, 直接射线法）
-        hit = -1
-        for i, part in enumerate(parts):
-            pts = state.effective_curve(i).to_contour(192)
-            if _point_in_polygon(px, py, pts):
-                hit = i
+        w = max(1, self.canvas.winfo_width())
+        h = max(1, self.canvas.winfo_height())
+        doc = _canvas_to_doc(event.x, event.y, w, h,
+                             *self._view_img_size, self._view_transform)
+        if doc is None:
+            return  # 点在显示区外
+        # 命中测试: 点在哪个部件多边形内
+        hit = _pick_part(state, *doc)
         if hit < 0:
             return
         from tkinter import colorchooser
@@ -515,6 +527,8 @@ class PatternApp(tk.Tk):
         self.status_var.set(text)
 
     def _current_image(self) -> Image.Image | None:
+        # 变换缓存随视图刷新: 仅填色视图有点击命中测试, 其余视图清空
+        self._view_transform = None
         if self.view == self.VIEW_ORIGINAL:
             return self.image_rgb
         if self.view == self.VIEW_MASK and self.mask is not None:
@@ -541,8 +555,13 @@ class PatternApp(tk.Tk):
             return img
         if self.view == self.VIEW_FILL and self.fill_state is not None:
             if self.merged_pattern is not None:
-                from ..render import render_pattern
+                from ..render import render_pattern, compute_pattern_transform
+                # 缓存渲染实际使用的内容变换, 点击命中测试据此逆推
+                self._view_transform = compute_pattern_transform(
+                    self.merged_pattern, size=768)
                 return render_pattern(self.merged_pattern, size=768)
+            self._view_transform = compute_fill_transform(
+                self.fill_state, size=768)
             return render_fill(self.fill_state, size=768)
         return self.image_rgb
 
@@ -577,6 +596,42 @@ def _point_in_polygon(px: float, py: float, poly: np.ndarray) -> bool:
                 inside = not inside
         j = i
     return inside
+
+
+def _canvas_to_doc(
+    x: float, y: float,
+    canvas_w: int, canvas_h: int,
+    img_w: int, img_h: int,
+    tr: ViewTransform,
+) -> tuple[float, float] | None:
+    """画布点击坐标 → 文档坐标（_on_canvas_click 的纯函数核心, 便于单测）。
+
+    两段逆推:
+      1) 画布 → 视图源图: 与 _refresh_view 完全相同的显示尺寸/居中
+         偏移计算（含 int 取整）, 再按显示/源图像素比还原;
+      2) 视图源图 → 文档: ViewTransform.image_to_doc。
+
+    点落在显示区外返回 None。
+    """
+    scale = min(canvas_w / img_w, canvas_h / img_h)
+    dw = max(1, int(img_w * scale))
+    dh = max(1, int(img_h * scale))
+    ox, oy = (canvas_w - dw) // 2, (canvas_h - dh) // 2
+    if not (ox <= x < ox + dw and oy <= y < oy + dh):
+        return None
+    ix = (x - ox) * img_w / dw
+    iy = (y - oy) * img_h / dh
+    return tr.image_to_doc(ix, iy)
+
+
+def _pick_part(state: FillState, doc_x: float, doc_y: float) -> int:
+    """文档坐标点命中哪个部件（射线法, 后命中者优先——与渲染叠放一致）。"""
+    hit = -1
+    for i in range(len(state.decomposition.parts)):
+        pts = state.effective_curve(i).to_contour(192)
+        if _point_in_polygon(doc_x, doc_y, pts):
+            hit = i
+    return hit
 
 
 def main() -> None:

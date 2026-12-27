@@ -7,16 +7,16 @@ const { t } = useI18n()
 const content = useContentStore()
 
 const commands = [
-  { cmd: 'cd Portal/backend && uvicorn app.main:app --port 8760', note: 'Backend (API + media + SPA hosting)' },
-  { cmd: 'cd Portal/frontend && npm install && npm run dev', note: 'Frontend Vite dev (5175)' },
-  { cmd: 'cd Portal/frontend && npm run build', note: 'Build → single-process 8760 serves everything' },
+  { cmd: 'cd Portal/backend && uvicorn app.main:app --port 8760', note: 'about.quickstart.backend' },
+  { cmd: 'cd Portal/frontend && npm install && npm run dev', note: 'about.quickstart.frontend' },
+  { cmd: 'cd Portal/frontend && npm run build', note: 'about.quickstart.build' },
 ]
 const stack = ['FastAPI', 'Vue 3', 'Vue Router / Pinia / vue-i18n', 'Three.js', 'Vite', 'pytest']
 </script>
 
 <template>
   <div class="page container about">
-    <div class="eyebrow"><span class="label">About</span></div>
+    <div class="eyebrow"><span class="label">{{ t('about.kicker') }}</span></div>
     <h1 class="page-title">{{ t('about.title') }}</h1>
     <p class="page-sub">{{ t('about.sub') }}</p>
 
@@ -33,13 +33,13 @@ const stack = ['FastAPI', 'Vue 3', 'Vue Router / Pinia / vue-i18n', 'Three.js', 
 
     <section class="sec panel" v-if="content.mediaByProject('shared').length" v-reveal>
       <p class="sec-label">{{ t('about.shared') }}</p>
-      <div class="strip"><img v-for="m in content.mediaByProject('shared')" :key="m.id" :src="m.url" loading="lazy" :alt="m.id" /></div>
+      <div class="strip"><img v-for="m in content.mediaByProject('shared')" :key="m.id" :src="m.url" loading="lazy" :alt="t('about.sharedImageAlt', { id: m.id })" /></div>
     </section>
 
     <section class="sec" v-reveal>
       <p class="sec-label">{{ t('about.quickstart') }}</p>
       <div class="commands">
-        <div v-for="c in commands" :key="c.cmd" class="cmd-row"><code class="cmd">{{ c.cmd }}</code><span class="note">{{ c.note }}</span></div>
+        <div v-for="c in commands" :key="c.cmd" class="cmd-row"><code class="cmd">{{ c.cmd }}</code><span class="note">{{ t(c.note) }}</span></div>
       </div>
     </section>
   </div>
@@ -58,15 +58,15 @@ const stack = ['FastAPI', 'Vue 3', 'Vue Router / Pinia / vue-i18n', 'Three.js', 
 .strip img { height: 160px; border-radius: 16px; flex-shrink: 0; }
 .commands { display: flex; flex-direction: column; gap: 2px; }
 .cmd-row { display: flex; align-items: center; flex-wrap: wrap; gap: 10px 16px; padding: 18px 20px; border-radius: 12px; background: var(--surface-low); }
-.cmd-row:first-child { border-radius: var(--radius-lg) var(--radius-lg) 12px 12px; }
-.cmd-row:last-child { border-radius: 12px 12px var(--radius-lg) var(--radius-lg); }
-.cmd { color: var(--primary); font-family: var(--font-mono); font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; }
-.note { margin-left: auto; color: var(--text-faint); font-size: 11px; }
+.cmd-row:first-child { border-start-start-radius: var(--radius-lg); border-start-end-radius: var(--radius-lg); border-end-start-radius: 12px; border-end-end-radius: 12px; }
+.cmd-row:last-child { border-start-start-radius: 12px; border-start-end-radius: 12px; border-end-start-radius: var(--radius-lg); border-end-end-radius: var(--radius-lg); }
+.cmd { color: var(--primary); font-family: var(--font-mono); font-size: 12px; line-height: 1.75; overflow-wrap: anywhere; direction: ltr; text-align: start; }
+.note { margin-inline-start: auto; color: var(--text-faint); font-size: 11px; line-height: 1.6; }
 @media (max-width: 640px) {
   .stats { grid-template-columns: 1fr; gap: 12px; }
-  .stat { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 20px 23px; }
+  .stat { flex-direction: row; align-items: baseline; justify-content: space-between; gap: 18px; padding: 20px 23px; }
   .num { font-size: 36px; }
   .panel { padding: 23px; border-radius: 24px; }
-  .note { margin-left: 0; flex-basis: 100%; }
+  .note { margin-inline-start: 0; flex-basis: 100%; }
 }
 </style>

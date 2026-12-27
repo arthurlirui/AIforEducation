@@ -3,6 +3,8 @@
 import { ref, onMounted } from 'vue'
 import { api } from '../api.js'
 import { t } from '../i18n.js'
+import BrandMark from './BrandMark.vue'
+import ThemeTemplates from './ThemeTemplates.vue'
 
 const emit = defineEmits(['open', 'notify', 'notify-error'])
 const projects = ref([])
@@ -39,7 +41,7 @@ async function remove(p) {
 
 function statusDot(st) {
   return { done: 'var(--grn)', partial: 'var(--yel)', part: 'var(--yel)',
-           running: 'var(--acc)', failed: 'var(--red)', todo: '#3a4356' }[st?.status] || '#3a4356'
+           running: 'var(--acc)', failed: 'var(--red)', todo: 'var(--inactive)' }[st?.status] || 'var(--inactive)'
 }
 
 onMounted(load)
@@ -49,6 +51,18 @@ onMounted(load)
   <div style="flex:1;display:flex;min-width:0">
     <!-- 画作库 -->
     <div style="flex:1;overflow:auto;padding:16px">
+      <section class="home-brand" aria-labelledby="artilus-title">
+        <div class="brand-lockup">
+          <img class="artilus-lockup" src="/brand/artilus/artilus-lockup.jpg" width="1486" height="1062" alt="" />
+          <div class="brand-copy">
+            <h2 id="artilus-title" class="sr-only">Artilus</h2>
+            <span class="brand-product">PaintingStudio</span>
+            <p class="brand-engine"><BrandMark :size="18" />{{ t('brandEngine') }}</p>
+            <p class="brand-demo">{{ t('demoSub') }}</p>
+          </div>
+        </div>
+        <ThemeTemplates />
+      </section>
       <h3 style="font-weight:600;margin-bottom:12px">{{ t('library') }}</h3>
       <div v-if="!projects.length" class="empty" style="padding:20px">
         {{ t('libraryEmpty') }}
@@ -88,3 +102,28 @@ onMounted(load)
     </aside>
   </div>
 </template>
+
+<style scoped>
+.home-brand {
+  display: grid; grid-template-columns: minmax(360px, 1fr) minmax(0, 1.3fr);
+  align-items: center; gap: 22px; padding: 18px 20px; margin-bottom: 18px;
+  overflow: hidden; background: linear-gradient(120deg, var(--artilus-paper), var(--artilus-paper-soft));
+  border: 1px solid var(--artilus-gold); border-radius: 10px;
+}
+.brand-lockup {
+  display: grid; grid-template-columns: minmax(180px, 230px) minmax(0, 1fr);
+  align-items: center; gap: 4px 16px; width: 100%; max-width: 460px; min-width: 0; justify-self: center;
+}
+.artilus-lockup { display: block; width: 100%; height: auto; aspect-ratio: 1486 / 1062; object-fit: contain; mix-blend-mode: multiply; }
+.brand-copy { min-width: 0; }
+.brand-product { display: block; color: var(--artilus-muted); font-size: 10px; letter-spacing: .16em; text-transform: uppercase; }
+.brand-engine { display: flex; align-items: center; gap: 6px; margin-top: 9px; color: var(--artilus-ink); font-size: 11px; font-weight: 600; }
+.brand-demo { margin-top: 5px; color: var(--artilus-muted); font-size: 11px; line-height: 1.5; }
+@media (max-width: 1250px) {
+  .home-brand { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+}
+@media (max-width: 720px) {
+  .home-brand { gap: 10px; padding: 14px; }
+  .brand-lockup { grid-template-columns: 144px minmax(0, 1fr); max-width: 320px; }
+}
+</style>

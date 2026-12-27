@@ -1,23 +1,24 @@
 <script setup>
 /** DemoSlideshow — a compact Hyperframe-inspired sequence, advanced only while visible. */
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useI18n } from 'vue-i18n'
 import { useVisible } from '../../composables/useVisible.js'
-import { t } from '../../i18n.js'
 
 const rootEl = ref(null)
 const visible = useVisible(rootEl)
 const frame = ref(0)
+const { t } = useI18n()
 let timer = null
 
-const FRAMES = [
-  { code: ['pip install dotartkit', '$ dotart demo --style kusama', '✓ rendered in 1.2s'], note: 'CLI 教学帧' },
-  { code: ['def stipple(image, n):', '    pts = secord(image, n)', '    return render(pts)'], note: '代码 + 高亮讲解' },
-  { code: ['quiz: WCVT 收敛条件是?', '  A. 能量函数最小', '  B. 迭代次数上限', '→ 内嵌测验帧'], note: '随堂测验帧' },
-  { code: ['$ frames validate frames.json', '✓ 4 frames, 0 errors', '沙箱运行中…'], note: '沙箱演示帧' },
-]
+const frames = computed(() => [
+  { code: ['pip install dotartkit', '$ dotart demo --style kusama', t('demo.slideshow.rendered')], note: t('demo.slideshow.cliNote') },
+  { code: ['def stipple(image, n):', '    pts = secord(image, n)', '    return render(pts)'], note: t('demo.slideshow.codeNote') },
+  { code: [t('demo.slideshow.quizTitle'), t('demo.slideshow.quizA'), t('demo.slideshow.quizB'), t('demo.slideshow.quizAnswer')], note: t('demo.slideshow.quizNote') },
+  { code: ['$ frames validate frames.json', t('demo.slideshow.validated'), t('demo.slideshow.sandboxRunning')], note: t('demo.slideshow.sandboxNote') },
+])
 
 onMounted(() => {
-  timer = setInterval(() => { if (visible.value) frame.value = (frame.value + 1) % FRAMES.length }, 2800)
+  timer = setInterval(() => { if (visible.value) frame.value = (frame.value + 1) % frames.value.length }, 2800)
 })
 onBeforeUnmount(() => clearInterval(timer))
 </script>
@@ -31,14 +32,14 @@ onBeforeUnmount(() => clearInterval(timer))
             <span class="dot r"></span><span class="dot y"></span><span class="dot g"></span>
             <span class="fname">frame_{{ frame }}.json</span>
           </div>
-          <pre class="code"><code><template v-for="(line, i) in FRAMES[frame].code" :key="i"><span class="ln">{{ line }}</span>
+          <pre class="code"><code><template v-for="(line, i) in frames[frame].code" :key="i"><span class="ln">{{ line }}</span>
 </template></code></pre>
-          <div class="note">{{ FRAMES[frame].note }}</div>
+          <div class="note">{{ frames[frame].note }}</div>
         </div>
       </Transition>
     </div>
     <div class="progress">
-      <div v-for="(f, i) in FRAMES" :key="i" class="seg" :class="{ done: i < frame, active: i === frame }"></div>
+      <div v-for="(f, i) in frames" :key="i" class="seg" :class="{ done: i < frame, active: i === frame }"></div>
     </div>
     <div class="demo-badge">{{ t('demo.hint') }}</div>
   </div>
@@ -49,11 +50,11 @@ onBeforeUnmount(() => clearInterval(timer))
 .slide-wrap { flex: 1; min-height: 0; padding: 64px 16px 16px; }
 .slide { height: 100%; display: flex; flex-direction: column; border-radius: 20px; background: #111318; overflow: hidden; }
 .titlebar { display: flex; align-items: center; gap: 6px; padding: 17px 16px 10px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; }
+.dot { width: 8px; height: 8px; flex-shrink: 0; border-radius: 50%; }
 .dot.r { background: #f5b2d2; } .dot.y { background: #f5d58a; } .dot.g { background: #4fd8ec; }
-.fname { margin-left: 8px; color: #a8aab5; font-family: var(--font-mono); font-size: 10px; }
-.code { flex: 1; margin: 0; padding: 12px 18px; overflow: hidden; font-family: var(--font-mono); font-size: 13px; line-height: 1.9; }
-.ln { display: block; color: #b8c9f2; white-space: pre; }
+.fname { margin-inline-start: 8px; color: #a8aab5; font-family: var(--font-mono); font-size: 10px; direction: ltr; }
+.code { flex: 1; margin: 0; padding: 12px 18px; overflow: hidden; font-family: var(--font-mono); font-size: 13px; line-height: 1.9; direction: ltr; text-align: start; }
+.ln { display: block; color: #b8c9f2; white-space: pre-wrap; unicode-bidi: plaintext; }
 .note { padding: 13px 18px; color: #c5c6d0; border-top: 1px solid rgba(197, 198, 208, 0.12); font-size: 12px; }
 .progress { display: flex; gap: 6px; padding: 0 16px 14px; }
 .seg { flex: 1; height: 4px; border-radius: 3px; background: var(--surface-highest); transition: background-color 0.3s; }
@@ -62,5 +63,7 @@ onBeforeUnmount(() => clearInterval(timer))
 .slide-enter-active, .slide-leave-active { transition: opacity 0.28s, transform 0.28s; }
 .slide-enter-from { opacity: 0; transform: translateX(18px); }
 .slide-leave-to { opacity: 0; transform: translateX(-18px); }
+:dir(rtl) .slide-enter-from { transform: translateX(-18px); }
+:dir(rtl) .slide-leave-to { transform: translateX(18px); }
 @media (max-width: 640px) { .code { font-size: 11px; } .slide-wrap { padding: 56px 12px 12px; } }
 </style>

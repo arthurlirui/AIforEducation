@@ -1,7 +1,7 @@
 [
   {
     "id": "dotartkit",
-    "name_zh": "DotArtKit · 波点艺术",
+    "name_zh": "波点工坊",
     "name_en": "DotArtKit",
     "tagline_zh": "八种流派算法统一的波点艺术生成与再编辑工具包",
     "tagline_en": "A unified toolkit for dot-art generation and re-editing across eight schools",
@@ -32,7 +32,7 @@
   },
   {
     "id": "oilpaintingstudio",
-    "name_zh": "OilPaintingStudio · 油画动态化",
+    "name_zh": "油画焕生",
     "name_en": "OilPaintingStudio",
     "tagline_zh": "让经典油画“动起来”的完整管线与三维工作站",
     "tagline_en": "Full pipelines and a 3D workstation that bring classical paintings to life",
@@ -64,7 +64,7 @@
   },
   {
     "id": "oilpaintingplatform",
-    "name_zh": "OilPaintingPlatform · 油画教学平台",
+    "name_zh": "油画云课",
     "name_en": "OilPaintingPlatform",
     "tagline_zh": "AI 文生图驱动的油画教学网站",
     "tagline_en": "An AI text-to-image powered platform for oil-painting education",
@@ -95,7 +95,7 @@
   },
   {
     "id": "artrealm3d",
-    "name_zh": "艺境 · 名画三维沉浸",
+    "name_zh": "艺境",
     "name_en": "ArtRealm3D",
     "tagline_zh": "把名画解构成可漫游的多层三维空间",
     "tagline_en": "Deconstructing masterpieces into explorable layered 3D spaces",
@@ -127,7 +127,7 @@
   },
   {
     "id": "historysandbox",
-    "name_zh": "读史 · 历史三维沙盘",
+    "name_zh": "读史",
     "name_en": "HistorySandbox",
     "tagline_zh": "AI 历史教育三维沙盘推演平台",
     "tagline_en": "A 3D sandbox for AI-driven historical wargaming in education",
@@ -158,7 +158,7 @@
   },
   {
     "id": "techlearnstudio",
-    "name_zh": "TechLearnStudio · 交互讲义",
+    "name_zh": "交互课堂",
     "name_en": "TechLearnStudio",
     "tagline_zh": "可交互网页 PPT 学习平台",
     "tagline_en": "Interactive web-slides learning platform",
@@ -189,7 +189,7 @@
   },
   {
     "id": "gesturecoach",
-    "name_zh": "GestureCoach · 绘画手势教练",
+    "name_zh": "手势教练",
     "name_en": "GestureCoach",
     "tagline_zh": "过程导向的绘画技法 AI 教练",
     "tagline_en": "Process-oriented AI coaching for painting techniques",
@@ -220,7 +220,7 @@
   },
   {
     "id": "algohub",
-    "name_zh": "AlgoHub · 算法中台",
+    "name_zh": "算法中台",
     "name_en": "AlgoHub",
     "tagline_zh": "Agent 驱动的通用算法中台",
     "tagline_en": "An agent-driven platform for algorithmic capabilities",
@@ -251,7 +251,7 @@
   },
   {
     "id": "fcp",
-    "name_zh": "AIforChinesePatterns · 传统纹样",
+    "name_zh": "中华纹样",
     "name_en": "AIforChinesePatterns",
     "tagline_zh": "傅里叶描述子驱动的传统纹样生成与再创作",
     "tagline_en": "Fourier-descriptor driven generation of Chinese traditional patterns",

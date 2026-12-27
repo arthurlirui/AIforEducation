@@ -1,8 +1,11 @@
 /**
- * 灵感展廊数据 — 精选的外部 AI × Three.js 实验 (2026-12 检索核验)。
- * 筛选标准: 真 Three.js/WebGL 渲染 + AI 实质参与, 且链接可访问。
- * 外链均为第三方站点, 分类按 AI 扮演的角色划分。
+ * Curated external AI × Three.js experiments (verified December 2026).
+ * Proper names and technical model names stay canonical; every explanatory
+ * description is transcribed in full in all four supported languages.
  */
+
+const technical = (tags) => ({ tech_zh: tags, tech_en: tags, tech_de: tags, tech_ar: tags })
+const translatedTech = (zh, en, de, ar) => ({ tech_zh: zh, tech_en: en, tech_de: de, tech_ar: ar })
 
 export const SHOWCASE_CATEGORIES = [
   { id: 'generate', accent: '#e8b04b' },
@@ -13,7 +16,7 @@ export const SHOWCASE_CATEGORIES = [
 ]
 
 export const SHOWCASE = [
-  // ---- AI 生成内容 × 3D 呈现 ----
+  // ---- AI generates content × 3D presentation ----
   {
     id: 'oneiric-mirror',
     title: 'Oneiric Mirror',
@@ -21,9 +24,11 @@ export const SHOWCASE = [
     year: 2020,
     url: 'https://oneiricmirror.art',
     cat: 'generate',
-    tech: ['StyleGAN', 'Three.js', 'Raymarching'],
+    ...technical(['StyleGAN', 'Three.js', 'Raymarching']),
     desc_zh: '定制版 StyleGAN 生成「机器梦境」人像，Three.js 自定义 raymarching 着色器呈现后人类神祇系列——探索 GAN 潜在空间的不完美与人类/自然的关系，作品感极强的 AI 艺术。',
     desc_en: 'A customized StyleGAN breeds "machine daydream" portraits, rendered through Three.js raymarching fragment shaders — an exploration of the imperfection of latent space and its relation to humans and nature.',
+    desc_de: 'Ein angepasstes StyleGAN erzeugt Porträts aus „Maschinentagträumen“, die durch eigene Raymarching-Fragment-Shader in Three.js als Serie posthumaner Gottheiten erscheinen. Diese eindrückliche KI-Kunst untersucht die Unvollkommenheit des latenten GAN-Raums und ihr Verhältnis zum Menschen und zur Natur.',
+    desc_ar: 'يولّد إصدار مخصص من StyleGAN صوراً شخصية ضمن سلسلة «أحلام اليقظة الآلية»، وتعرضها أدوات التظليل المخصصة للتتبع الشعاعي في Three.js كسلسلة من الآلهة ما بعد البشرية. عمل فني قوي بالذكاء الاصطناعي يستكشف عيوب الفضاء الكامن لشبكات GAN وعلاقتها بالإنسان والطبيعة.',
   },
   {
     id: 'dream-date',
@@ -32,9 +37,11 @@ export const SHOWCASE = [
     year: 2023,
     url: 'https://dreamdate.reflektor.digital',
     cat: 'generate',
-    tech: ['Stable Diffusion', 'Three.js', 'GSAP'],
+    ...technical(['Stable Diffusion', 'Three.js', 'GSAP']),
     desc_zh: '选择梦境设定、颜色与材质，Stable Diffusion 与 Three.js 共同生成可分享的浪漫等距 3D 小场景；GSAP 时间线驱动，产品化程度极高。',
     desc_en: 'Pick a dream setting, colors and materials — Stable Diffusion and Three.js compose a shareable romantic isometric 3D scene, choreographed by a GSAP timeline. Highly polished product work.',
+    desc_de: 'Wähle Traumkulisse, Farben und Materialien: Stable Diffusion und Three.js gestalten daraus eine teilbare, romantische isometrische 3D-Miniatur, deren Ablauf eine GSAP-Timeline choreografiert. Ein bis ins Detail ausgearbeitetes Produkt.',
+    desc_ar: 'اختر أجواء الحلم والألوان والخامات، ليتعاون Stable Diffusion وThree.js على إنشاء مشهد رومانسي صغير بمنظور متساوي القياس ثلاثي الأبعاد يمكن مشاركته، وتديره خط زمني من GSAP بتنفيذ شديد الإتقان.',
   },
   {
     id: 'karpathy-lotr',
@@ -43,9 +50,11 @@ export const SHOWCASE = [
     year: 2026,
     url: 'https://karpathy.ai/lotr-movie/',
     cat: 'generate',
-    tech: ['LLM (Opus 5)', 'Three.js'],
+    ...technical(['LLM (Opus 5)', 'Three.js']),
     desc_zh: '约 100 万 token / 10 美元预算，LLM 从《指环王》开篇文本直接写出 5500 行 Three.js 代码：资产、布局、镜头与叙事动画全由模型完成——「按需生成的临时 GTA」的标志实验。',
     desc_en: 'For roughly 1M tokens / $10, an LLM turned the opening of The Lord of the Rings into ~5,500 lines of Three.js: assets, layout, cameras and narrative animation all written by the model — the landmark "ephemeral GTA on demand" experiment.',
+    desc_de: 'Mit etwa einer Million Token und einem Budget von zehn Dollar verwandelte ein LLM die Eröffnung von „Der Herr der Ringe“ direkt in rund 5.500 Zeilen Three.js-Code. Assets, Layout, Kamera und erzählerische Animation stammen vollständig vom Modell – ein wegweisendes Experiment zum „flüchtigen GTA auf Abruf“.',
+    desc_ar: 'بميزانية تقارب مليون رمز وعشرة دولارات، حوّل نموذج لغوي كبير افتتاحية «سيد الخواتم» مباشرة إلى نحو 5500 سطر من شيفرة Three.js؛ إذ أنشأ النموذج الأصول والتخطيط والكاميرات والرسوم السردية بالكامل. وهي تجربة بارزة لفكرة «GTA عابر يُولّد عند الطلب».',
   },
   {
     id: 'points-ai',
@@ -54,12 +63,14 @@ export const SHOWCASE = [
     year: 2025,
     url: 'https://asheptunov.ru',
     cat: 'generate',
-    tech: ['Three.js Points', 'Text-to-image'],
+    ...technical(['Three.js Points', 'Text-to-image']),
     desc_zh: '实时粒子动画，AI 文生图的配色可采样应用到点上；内置 lite 降级模式与 fps 掉线熔断跳点，是性能兜底的干净范例。',
     desc_en: 'Real-time point animations whose palettes can be sampled from AI-generated images. Ships a lite mode and an FPS circuit-breaker that skips points — a clean reference for graceful performance fallbacks.',
+    desc_de: 'Punktanimationen in Echtzeit, deren Farbpaletten aus KI-generierten Bildern abgetastet und auf die Punkte übertragen werden können. Ein Lite-Modus und eine FPS-Schutzschaltung, die Punkte auslässt, zeigen mustergültig, wie Leistung elegant zurückgenommen werden kann.',
+    desc_ar: 'رسوم نقاط متحركة في الوقت الفعلي يمكن أخذ عينات من ألوانها في الصور المولّدة بالذكاء الاصطناعي وتطبيقها على النقاط. تتضمن وضعاً خفيفاً وقاطعاً وقائياً لمعدل الإطارات يتجاوز بعض النقاط عند الضغط، وهي مثال نظيف على التدهور التدريجي في الأداء.',
   },
 
-  // ---- AI 感知交互 ----
+  // ---- AI senses interaction ----
   {
     id: 'bubble-figure',
     title: 'The Bubble Figure',
@@ -67,9 +78,11 @@ export const SHOWCASE = [
     year: 2023,
     url: 'https://dev.to/idosius/the-bubble-figure-integrating-tensorflowjs-with-threejs-and-cannon-es-to-create-interactive-art-b8e',
     cat: 'sense',
-    tech: ['TensorFlow.js', 'Three.js', 'cannon-es'],
+    ...technical(['TensorFlow.js', 'Three.js', 'cannon-es']),
     desc_zh: '摄像头姿态识别把观者变成彩色「气泡分身」，与从天而降的几何体实时物理互动；为赫尔辛基 Grand One 2023 设计奖制作，全套开源（文内含在线 demo 与源码）。',
     desc_en: 'Webcam pose detection turns the visitor into a colorful bubble figure that knocks physically simulated shapes around. Built for the Grand One 2023 design awards in Helsinki; fully open source with a live demo linked in the write-up.',
+    desc_de: 'Die Pose-Erkennung der Webcam verwandelt Besucher in eine farbenfrohe Blasenfigur, die mit herabfallenden geometrischen Körpern in Echtzeit physikalisch interagiert. Entstanden für die Grand One 2023 Design Awards in Helsinki; vollständig quelloffen, mit Online-Demo und Quelltext im Beitrag.',
+    desc_ar: 'يحوّل التعرّف على وضعية الجسم عبر كاميرا الويب الزائر إلى «شخصية فقاعية» ملوّنة تتفاعل فيزيائياً وفي الوقت الفعلي مع أشكال هندسية تتساقط من الأعلى. صُمّم لجوائز Grand One 2023 للتصميم في هلسنكي، وهو مفتوح المصدر بالكامل، مع عرض مباشر وشيفرة مرتبطة في المقال.',
   },
   {
     id: 'semi-conductor',
@@ -78,9 +91,11 @@ export const SHOWCASE = [
     year: 2018,
     url: 'https://semiconductor.withgoogle.com/',
     cat: 'sense',
-    tech: ['PoseNet', 'TensorFlow.js', 'Tone.js'],
+    ...technical(['PoseNet', 'TensorFlow.js', 'Tone.js']),
     desc_zh: '挥动手臂即指挥一支虚拟交响乐团：PoseNet 实时捕捉姿态、Tone.js 调度真实乐器采样。「姿态感知 × 艺术」的标杆案例（注：渲染层为 PixiJS 而非 Three.js，列入展廊取其交互设计范本价值）。',
     desc_en: 'Wave your arms and conduct a virtual orchestra: PoseNet tracks your pose in real time while Tone.js conducts real instrument samples. The canonical pose-sensing art piece (note: rendered with PixiJS rather than Three.js — kept here as the reference interaction design).',
+    desc_de: 'Wer mit den Armen winkt, dirigiert ein virtuelles Symphonieorchester: PoseNet erfasst die Haltung in Echtzeit, während Tone.js echte Instrumentensamples zeitlich steuert. Ein Referenzwerk für „Haltungserkennung × Kunst“ (Hinweis: Die Darstellung nutzt PixiJS statt Three.js; aufgenommen wegen des vorbildlichen Interaktionsdesigns).',
+    desc_ar: 'لوّح بذراعيك لتقود أوركسترا سيمفونية افتراضية: يتتبع PoseNet وضعيتك في الوقت الفعلي بينما ينظّم Tone.js عيّنات الآلات الحقيقية. وهو مثال مرجعي لفن إدراك الوضعية (ملاحظة: يستخدم PixiJS للعرض لا Three.js، وأُدرج هنا لقيمته النموذجية في تصميم التفاعل).',
   },
   {
     id: 'mediapipe-particles',
@@ -89,12 +104,14 @@ export const SHOWCASE = [
     year: 2025,
     url: 'https://www.theaicowboys.com/blog/gesture-controlled-particle-system-threejs-mediapipe',
     cat: 'sense',
-    tech: ['MediaPipe Hands', 'Three.js'],
+    ...technical(['MediaPipe Hands', 'Three.js']),
     desc_zh: '单 HTML 文件教程：6000+ 粒子随手势切换球体/立方体/logo，MediaPipe Hands 本地追踪零后端。适合作为手势类 demo 的起点模板。',
     desc_en: 'A single-HTML-file tutorial: 6,000+ particles snap between sphere, cube and logos as MediaPipe Hands tracks your fingers locally, with no backend. A solid starting template for gesture demos.',
+    desc_de: 'Ein Tutorial in einer einzigen HTML-Datei: Über 6.000 Partikel wechseln per Geste zwischen Kugel, Würfel und Logos. MediaPipe Hands verfolgt die Finger lokal und ganz ohne Backend – eine solide Ausgangsvorlage für gestengesteuerte Demos.',
+    desc_ar: 'دليل تعليمي في ملف HTML واحد: تتحوّل أكثر من 6000 جسيم بين الكرة والمكعب والشعارات بإيماءات اليد، فيما يتتبع MediaPipe Hands الأصابع محلياً من دون خادم خلفي. ويصلح قالباً أساسياً متيناً للعروض القائمة على الإيماءات.',
   },
 
-  // ---- AI 本身被可视化 ----
+  // ---- AI itself visualized ----
   {
     id: 'tensorspace',
     title: 'TensorSpace',
@@ -102,9 +119,11 @@ export const SHOWCASE = [
     year: 2018,
     url: 'https://tensorspace.org/',
     cat: 'visualize',
-    tech: ['TensorFlow.js', 'Three.js', 'Tween.js'],
+    ...technical(['TensorFlow.js', 'Three.js', 'Tween.js']),
     desc_zh: '神经网络 3D 可视化框架：Keras 风格 Layer API，Playground 里有 LeNet / AlexNet / YOLOv2 / ResNet-50 / VGG16 / ACGAN 等可交互 3D 模型，还能观看训练过程。有中文文档，是 AI 教育站点的现成素材。',
     desc_en: 'A neural network 3D visualization framework with Keras-style Layer APIs. The playground offers interactive 3D LeNet, AlexNet, YOLOv2-tiny, ResNet-50, VGG16, ACGAN and more — plus live training visualizations. Ready-made material for AI education sites.',
+    desc_de: 'Ein Framework zur 3D-Visualisierung neuronaler Netze mit Keras-artiger Layer-API. Der Playground bietet interaktive 3D-Modelle wie LeNet, AlexNet, YOLOv2-tiny, ResNet-50, VGG16 und ACGAN sowie Live-Visualisierungen des Trainings. Dokumentation auf Chinesisch; sofort verwendbares Material für KI-Lernangebote.',
+    desc_ar: 'إطار لعرض الشبكات العصبية ثلاثية الأبعاد، بواجهة Layer API على نمط Keras. يضم Playground نماذج تفاعلية ثلاثية الأبعاد مثل LeNet وAlexNet وYOLOv2-tiny وResNet-50 وVGG16 وACGAN، مع مشاهدة التدريب مباشرة. وتتوافر وثائق صينية، ما يجعله مادة جاهزة لمواقع تعليم الذكاء الاصطناعي.',
   },
   {
     id: 'neuromancer',
@@ -113,9 +132,11 @@ export const SHOWCASE = [
     year: 2025,
     url: 'https://discourse.threejs.org/t/real-time-3d-visualilzer-for-convolutional-neural-networks/86640',
     cat: 'visualize',
-    tech: ['Threlte (Svelte)', 'ONNX Runtime Web', 'WebWorker'],
+    ...technical(['Threlte (Svelte)', 'ONNX Runtime Web', 'WebWorker']),
     desc_zh: '实时卷积网络 3D 可视化器：ONNX 推理跑在独立 WebWorker，逐帧提取网络内部激活并用 Threlte（Three.js 的 Svelte 渲染器）渲染——手写一个数字，亲眼看每一层怎么「想」。',
     desc_en: 'A real-time CNN visualizer: ONNX inference runs in a separate WebWorker, and each frame\'s internal activations render through Threlte (Three.js for Svelte). Draw a digit and watch every layer "think" live.',
+    desc_de: 'Ein CNN-Visualizer in Echtzeit: ONNX-Inferenz läuft in einem separaten WebWorker, während die internen Aktivierungen jedes Frames über Threlte (Three.js für Svelte) dargestellt werden. Schreibe eine Ziffer von Hand und sieh live zu, wie jede Schicht „denkt“.',
+    desc_ar: 'أداة فورية لعرض شبكة التفافية ثلاثية الأبعاد: يعمل استدلال ONNX داخل WebWorker مستقل، وتُستخرج التنشيطات الداخلية في كل إطار وتُعرض عبر Threlte (عارض Three.js لبيئة Svelte). اكتب رقماً بخط يدك وشاهد كيف «تفكّر» كل طبقة مباشرة.',
   },
   {
     id: 'ganverse3d',
@@ -124,12 +145,19 @@ export const SHOWCASE = [
     year: 2021,
     url: 'https://research.nvidia.com/labs/toronto-ai/GANverse3D/',
     cat: 'visualize',
-    tech: ['StyleGAN', '可微渲染'],
+    ...translatedTech(
+      ['StyleGAN', '可微渲染'],
+      ['StyleGAN', 'Differentiable rendering'],
+      ['StyleGAN', 'Differenzierbares Rendering'],
+      ['StyleGAN', 'العرض التفاضلي'],
+    ),
     desc_zh: '把 StyleGAN 当作「多视角数据生成器」训练逆向图形网络：单张汽车照片即可重建可旋转 3D——「GAN 隐式学会了 3D，把它拆出来」的代表性研究。',
     desc_en: 'Uses StyleGAN as a multi-view data generator to train an inverse-graphics network: a single car photo reconstructs into a rotatable 3D asset — the landmark demonstration that "GANs implicitly learn 3D; here is how to extract it."',
+    desc_de: 'StyleGAN dient als „Generator für Daten aus mehreren Blickwinkeln“, um ein Netz für inverse Grafik zu trainieren: Aus einem einzigen Autofoto entsteht ein drehbares 3D-Objekt. Forschung, die beispielhaft zeigt: „GANs lernen 3D implizit – so lässt sich dieses Wissen extrahieren“.',
+    desc_ar: 'يستخدم StyleGAN مولّداً لبيانات متعددة الزوايا لتدريب شبكة رسوميات عكسية، فيكفي تصوير سيارة واحدة لإعادة بناء نموذج ثلاثي الأبعاد قابل للتدوير. وهو بحث مميز يوضح أن «شبكات GAN تتعلّم ثلاثية الأبعاد ضمنياً»، وكيفية استخراج هذه المعرفة.',
   },
 
-  // ---- AI 写 Three.js ----
+  // ---- AI writes Three.js ----
   {
     id: 'threegen',
     title: 'ThreeGen',
@@ -137,9 +165,16 @@ export const SHOWCASE = [
     year: 2026,
     url: 'https://huggingface.co/spaces/build-small-hackathon/ThreeGen',
     cat: 'codegen',
-    tech: ['3B LLM', 'JSON 场景图', '确定性编译器'],
+    ...translatedTech(
+      ['3B LLM', 'JSON 场景图', '确定性编译器'],
+      ['3B LLM', 'JSON scene graph', 'Deterministic compiler'],
+      ['3B-LLM', 'JSON-Szenengraph', 'Deterministischer Compiler'],
+      ['3B LLM', 'مخطط مشهد JSON', 'مترجم حتمي'],
+    ),
     desc_zh: '小模型直写 Three.js 会幻觉 API，ThreeGen 让它只输出 JSON 场景图，再由确定性编译器生成保证合法的代码。「LLM → 结构化中间层 → 编译器」是文字生成 3D 最稳的工程模式。',
     desc_en: 'Small models hallucinate Three.js APIs when writing code directly, so ThreeGen has the model emit a JSON scene graph that a deterministic compiler turns into guaranteed-valid code. The most robust architecture for text-to-3D: LLM → structured IR → compiler.',
+    desc_de: 'Kleine Modelle halluzinieren beim direkten Schreiben von Three.js-Code APIs. ThreeGen lässt das Modell deshalb nur einen JSON-Szenengraphen ausgeben, den ein deterministischer Compiler in garantiert gültigen Code übersetzt. „LLM → strukturierte Zwischendarstellung → Compiler“ ist das robusteste Entwurfsmuster für Text-zu-3D.',
+    desc_ar: 'تُصاب النماذج الصغيرة بهلوسة في واجهات Three.js عند كتابة الشيفرة مباشرة، لذلك يطلب ThreeGen من النموذج إخراج مخطط مشهد JSON فقط، ثم يحوّله مترجم حتمي إلى شيفرة صالحة مضمونة. ويُعد نمط «LLM → تمثيل وسيط منظّم → مترجم» أكثر الأساليب الهندسية متانة لتوليد ثلاثية الأبعاد من النص.',
   },
   {
     id: 'img2threejs',
@@ -148,9 +183,16 @@ export const SHOWCASE = [
     year: 2026,
     url: 'https://www.npmjs.com/package/img2threejs',
     cat: 'codegen',
-    tech: ['Coding Agent', '程序化建模', '视觉质量门禁'],
+    ...translatedTech(
+      ['Coding Agent', '程序化建模', '视觉质量门禁'],
+      ['Coding Agent', 'Procedural modelling', 'Visual quality gates'],
+      ['Coding Agent', 'Prozedurale Modellierung', 'Visuelle Qualitätskontrollen'],
+      ['وكيل برمجي', 'النمذجة الإجرائية', 'بوابات الجودة البصرية'],
+    ),
     desc_zh: 'Agent 视觉管线把一张参考图重建成「纯代码」程序化 Three.js 模型（无网格文件），分阶段 blockout→材质→光照自校正，附逐区域置信度；在线画廊有吉他、角色、星舰等 12+ 个可 orbit 的成品。',
     desc_en: 'An agent vision pipeline rebuilds a reference image as a code-only procedural Three.js model (no mesh files), self-correcting through blockout → material → lighting stages with per-region confidence. The gallery ships 12+ finished, orbitable models — guitars, characters, starships.',
+    desc_de: 'Eine visuelle Agenten-Pipeline rekonstruiert eine Referenzgrafik als rein codebasiertes, prozedurales Three.js-Modell ohne Mesh-Dateien. Über Blockout → Material → Beleuchtung korrigiert sie sich selbst und weist Vertrauenswerte je Region aus. Die Online-Galerie enthält mehr als zwölf fertige, frei umkreisbare Modelle, darunter Gitarren, Figuren und Raumschiffe.',
+    desc_ar: 'يعيد مسار رؤية وكيل بناء صورة مرجعية كنموذج Three.js إجرائي قائم على «الشيفرة فقط» من دون ملفات شبكية، مع تصحيح ذاتي عبر مراحل الهيكل الأولي ثم الخامة ثم الإضاءة، وبيان درجة الثقة لكل منطقة. ويضم المعرض الإلكتروني أكثر من 12 نموذجاً مكتملاً قابلاً للتدوير، مثل القيثارات والشخصيات والسفن الفضائية.',
   },
   {
     id: 'site-in-one',
@@ -159,12 +201,14 @@ export const SHOWCASE = [
     year: 2026,
     url: 'https://discourse.threejs.org/t/site-in-one-32-website-demos-running-live-in-webgl-each-built-by-a-coding-agent-from-a-written-spec/98106',
     cat: 'codegen',
-    tech: ['Coding Agent', 'Next.js', 'GSAP'],
+    ...technical(['Coding Agent', 'Next.js', 'GSAP']),
     desc_zh: '32 个在线 WebGL demo（27 个真 Three.js 场景）全部由 AI coding agent 按书面 spec 生成；spec 里写死 pixel ratio / draw call 预算、离屏暂停与 reduced-motion 降级——「用 prompt 约束渲染质量」的方法论范本。',
     desc_en: '32 live WebGL demos (27 real-time Three.js scenes), each written by an AI coding agent from a written spec that pins down a pixel-ratio/draw-call budget, off-screen pausing and reduced-motion fallbacks — the reference methodology for constraining render quality through prompts.',
+    desc_de: '32 WebGL-Demos laufen live (davon 27 echte Three.js-Szenen), jeweils von einem KI-Coding-Agenten nach schriftlicher Spezifikation erstellt. Diese legt Pixel-Ratio- und Draw-Call-Budgets, Pausieren außerhalb des Bildschirms und Reduced-Motion-Fallbacks verbindlich fest – eine methodische Referenz dafür, Renderqualität durch Prompts verlässlich einzugrenzen.',
+    desc_ar: 'يعمل 32 عرضاً مباشراً عبر WebGL (بينها 27 مشهداً حقيقياً في Three.js)، وقد أنشأها بالكامل وكلاء برمجة بالذكاء الاصطناعي وفق مواصفات مكتوبة. تحدد المواصفات ميزانية نسبة البكسل واستدعاءات الرسم، والإيقاف خارج الشاشة، وبدائل تقليل الحركة؛ وهي نموذج منهجي لضبط جودة العرض باستخدام التوجيهات النصية.',
   },
 
-  // ---- 生态工具 ----
+  // ---- Ecosystem tools ----
   {
     id: 'gaussian-splats-3d',
     title: 'GaussianSplats3D',
@@ -172,9 +216,11 @@ export const SHOWCASE = [
     year: 2023,
     url: 'https://projects.markkellogg.org/threejs/demo_gaussian_splats_3d.php',
     cat: 'ecosystem',
-    tech: ['3DGS', 'WASM', 'WebXR'],
+    ...technical(['3DGS', 'WASM', 'WebXR']),
     desc_zh: '纯 Three.js 实现的 3D Gaussian Splatting 渲染器：支持 .ply/.splat/.ksplat、球谐视角效应、WASM 排序与 WebXR，是 AI 三维重建成果在网页端巡游的事实标准组件。',
     desc_en: 'A pure-Three.js renderer for 3D Gaussian Splatting: .ply/.splat/.ksplat support, spherical-harmonics view effects, WASM sorting and WebXR — the de-facto component for touring AI-reconstructed scenes on the web.',
+    desc_de: 'Ein Renderer für 3D Gaussian Splatting ausschließlich mit Three.js: Unterstützung für .ply/.splat/.ksplat, blickabhängige sphärische Harmonik, WASM-Sortierung und WebXR. De facto die Standardkomponente, um KI-rekonstruierte Szenen im Web zu erkunden.',
+    desc_ar: 'عارض لـ3D Gaussian Splatting مبني بالكامل على Three.js: يدعم ‎.ply/.splat/.ksplat، وتأثيرات التناغم الكروي المرتبطة بزاوية النظر، والفرز عبر WASM، وWebXR. وهو المكوّن القياسي الفعلي لاستكشاف مشاهد أعيد بناؤها بالذكاء الاصطناعي على الويب.',
   },
   {
     id: 'luma-web',
@@ -183,9 +229,16 @@ export const SHOWCASE = [
     year: 2024,
     url: 'https://www.npmjs.com/package/@lumaai/luma-web',
     cat: 'ecosystem',
-    tech: ['Gaussian Splatting', 'Three.js', '手机捕获'],
+    ...translatedTech(
+      ['Gaussian Splatting', 'Three.js', '手机捕获'],
+      ['Gaussian Splatting', 'Three.js', 'Phone capture'],
+      ['Gaussian Splatting', 'Three.js', 'Aufnahme per Smartphone'],
+      ['Gaussian Splatting', 'Three.js', 'التقاط بالهاتف'],
+    ),
     desc_zh: 'Luma 官方 Three.js 组件：一行加载 Luma App 捕获的真实场景，支持语义分层抠背景、环境立方体贴图打光、自定义 shader hooks 与 R3F——手机拍一圈即可把现实挂进 Three.js 场景。',
     desc_en: 'Luma\'s official Three.js component: load a real-world capture captured with the Luma app in one line, with semantic-layer background removal, environment cubemap lighting, custom shader hooks and R3F support. Photograph reality on your phone, hang it in a Three.js scene.',
+    desc_de: 'Lumas offizielle Three.js-Komponente lädt eine mit der Luma-App aufgenommene reale Szene in einer Zeile. Sie bietet Hintergrundentfernung über semantische Ebenen, Beleuchtung mit Umgebungs-Cubemaps, eigene Shader-Hooks und R3F-Unterstützung: Einmal mit dem Smartphone um die Realität herum fotografieren und sie in eine Three.js-Szene holen.',
+    desc_ar: 'مكوّن Three.js الرسمي من Luma: تحمّل بسطر واحد مشهداً واقعياً التقطه تطبيق Luma، مع إزالة الخلفية بطبقات دلالية، وإضاءة بخرائط بيئية مكعبية، وخطافات تظليل مخصصة، ودعم R3F. التقط الواقع بهاتفك من جميع الجهات ثم أدخله في مشهد Three.js.',
   },
   {
     id: 'sd-3dmodel-loader',
@@ -194,8 +247,10 @@ export const SHOWCASE = [
     year: 2024,
     url: 'https://github.com/jtydhr88/sd-3dmodel-loader',
     cat: 'ecosystem',
-    tech: ['Stable Diffusion', 'ControlNet', 'Three.js'],
+    ...technical(['Stable Diffusion', 'ControlNet', 'Three.js']),
     desc_zh: 'A1111 扩展：在 Stable Diffusion WebUI 里加载 FBX/OBJ/GLB 模型、编辑姿态，截图一键发送 ControlNet 当参考图——「3D 摆场景 → 截图 → AI 重绘」工作流的开源实现。',
     desc_en: 'An A1111 extension that loads FBX/OBJ/GLB models inside the Stable Diffusion WebUI, edits their pose, and sends a screenshot straight to ControlNet as the reference — the open-source implementation of the "block out in 3D → screenshot → AI repaint" workflow.',
+    desc_de: 'Eine A1111-Erweiterung lädt FBX/OBJ/GLB-Modelle in die Stable Diffusion WebUI, bearbeitet ihre Pose und sendet einen Screenshot direkt als Referenz an ControlNet – die quelloffene Umsetzung des Workflows „3D-Szene aufbauen → Screenshot → KI-Neuzeichnung“.',
+    desc_ar: 'إضافة A1111 تحمّل نماذج FBX/OBJ/GLB داخل Stable Diffusion WebUI، وتحرّر وضعياتها، وترسل لقطة شاشة مباشرة إلى ControlNet لاستخدامها مرجعاً؛ وهي التنفيذ مفتوح المصدر لمسار «ترتيب المشهد ثلاثي الأبعاد → لقطة شاشة → إعادة الرسم بالذكاء الاصطناعي».',
   },
 ]

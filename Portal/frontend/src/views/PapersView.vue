@@ -1,6 +1,7 @@
 <script setup>
 /** PapersView — papers in connected material rows with clear document actions. */
 import { useI18n } from 'vue-i18n'
+import { localized } from '../locale.js'
 import { useContentStore } from '../stores/content.js'
 
 const { t, locale } = useI18n()
@@ -9,7 +10,7 @@ const content = useContentStore()
 
 <template>
   <div class="page container">
-    <div class="eyebrow"><span class="label">Literature</span></div>
+    <div class="eyebrow"><span class="label">{{ t('papers.kicker') }}</span></div>
     <h1 class="page-title">{{ t('papers.title') }}</h1>
     <p class="page-sub">{{ t('papers.sub') }}</p>
 
@@ -17,11 +18,11 @@ const content = useContentStore()
     <div v-else class="paper-list" v-reveal>
       <div v-for="p in content.papers" :key="p.id" class="paper">
         <div class="body">
-          <span class="title">{{ p.title }}</span>
+          <span class="title">{{ localized(p, 'title', locale) }}</span>
           <div class="meta">
             <span class="venue">{{ p.venue }}</span>
             <span class="dot" aria-hidden="true">·</span>
-            <span class="status">{{ locale === 'zh' ? p.status_zh : p.status_en }}</span>
+            <span class="status">{{ localized(p, 'status', locale) }}</span>
           </div>
         </div>
         <a v-if="p.pdf_available" class="button-tonal pdf" :href="`/pdf/${p.pdf_path}`" target="_blank" rel="noopener">
@@ -37,12 +38,12 @@ const content = useContentStore()
 <style scoped>
 .paper-list { padding-bottom: 60px; }
 .body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-.title { color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.5; }
+.title { color: var(--text); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 1.5; overflow-wrap: anywhere; }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; color: var(--text-dim); font-size: 12px; }
 .venue { color: var(--primary); }
 .dot { color: var(--text-faint); }
-.pdf { flex-shrink: 0; min-height: 44px; padding: 8px 16px; border-radius: 13px; font-size: 12px; white-space: nowrap; }
-.pdf svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.pdf { flex-shrink: 0; min-height: 44px; max-width: 100%; padding: 8px 16px; border-radius: 13px; font-size: 12px; text-align: center; }
+.pdf svg { width: 19px; height: 19px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .arrow { font-size: 16px; }
 .pdf.none { color: var(--text-faint); background: var(--surface-high); cursor: default; }
 @media (max-width: 700px) {

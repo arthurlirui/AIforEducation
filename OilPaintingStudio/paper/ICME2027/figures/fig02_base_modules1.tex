@@ -1,0 +1,52 @@
+% Fig.2 -- Matched horizontal panels. No post-hoc shrinking of small text.
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[x=0.97cm,y=1cm]
+% (a) PaintParse: two independent sensing branches merge at layer assignment.
+\node[canvas panel] at (0,0.65) {\textbf{(a)} PaintParse};
+\node[canvas input] (paint) at (0,-0.6) {Painting $P$};
+\node[canvas module] (seg) at (4.1,0) {\textbf{Art-adapted}\\\textbf{segmentation}\\
+    LoRA + mask-head tuning};
+\node[canvas output] (masks) at (8.0,0) {Masks $\{M_i\}$\\
+    Background $M_{\mathrm{bg}}$};
+\node[canvas module] (depth) at (4.1,-2.0) {\textbf{Monocular}\\\textbf{depth estimation}};
+\node[canvas output] (dmono) at (8.0,-2.0) {Depth map $D_{\mathrm{mono}}$};
+\node[canvas scene] (assign) at (12.0,-1.0) {\textbf{Layer assignment}\\
+    robust depth percentiles};
+\node[canvas output] (ordered) at (16.0,-1.0) {Depth-ordered output\\
+    $\{M_i\},\;M_{\mathrm{bg}},\;\{d_i\}$};
+
+\draw[canvas arrow] (paint.east) -- ++(1.1,0) |- (seg.west);
+\draw[canvas arrow] (paint.east) -- ++(1.1,0) |- (depth.west);
+\draw[canvas arrow] (seg) -- (masks);
+\draw[canvas arrow] (masks.east) -- ++(1.2,0) |- (assign.north);
+\draw[canvas arrow] (depth) -- (dmono);
+\draw[canvas arrow] (dmono.east) -- ++(1.2,0) |- (assign.south);
+\draw[canvas arrow] (assign) -- (ordered);
+\node[canvas artifact] at (2.0,-2.85) {independent branches; no cross-module conditioning};
+\draw[canvas frame, opacity=0] (-1.2,1.1) rectangle (17.35,-3.35);
+
+% (b) MonoSplat: canonical space first, explicit metric recovery second.
+\node[canvas panel] at (0,-4.6) {\textbf{(b)} MonoSplat};
+\node[canvas input] (cropin) at (0,-5.8) {Object crop\\
+    $P_i=P\odot M_i$};
+\node[canvas module] (lift) at (4.1,-5.8) {\textbf{Feed-forward}\\\textbf{single-image 3D}};
+\node[canvas scene] (rescale) at (8.6,-5.8) {\textbf{Metric rescaling}\\
+    $\lambda_i=d_i h_i^{\mathrm{px}}/f$};
+\node[canvas output] (library) at (13.0,-5.8) {Object-level 3D library\\
+    $\{\mathcal{G}_1,\ldots,\mathcal{G}_K\}$};
+\draw[canvas arrow] (cropin) -- (lift);
+\draw[canvas arrow] (lift) -- (rescale)
+    node[midway,above,canvas artifact] {canonical $\widetilde{\mathcal{G}}_i$};
+\draw[canvas arrow] (rescale) -- (library);
+\node[canvas input, minimum height=0.55cm] (depthcue) at (8.6,-7.35)
+    {PaintParse depth cue $d_i$};
+\draw[canvas arrow] (depthcue) -- (rescale);
+\draw[canvas frame, opacity=0] (-1.2,-4.2) rectangle (17.35,-8.05);
+\end{tikzpicture}
+\caption{Base modules I. (a)~PaintParse separates segmentation from depth
+estimation, and only merges their outputs for robust layer assignment.
+(b)~MonoSplat lifts each foreground crop in canonical coordinates, then
+recovers a metric scale from PaintParse depth for a reusable 3D library.}
+\label{fig:base1}
+\end{figure*}

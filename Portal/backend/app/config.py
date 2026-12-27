@@ -31,8 +31,9 @@ MEDIA_DIRS = [
     "GestureCoach/docs/screenshots",
     "OilPaintingPlatform/backend/output",
     "images",
+    "Portal/assets",
 ]
-MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".webm", ".mp4", ".svg"}
+MEDIA_EXTS = {".png", ".jpg", ".jpeg", ".webp", ".webm", ".mp4", ".svg", ".blend", ".glb"}
 PDF_DIRS = [
     "DotArtKit/paper",
     "OilPaintingStudio/paper",
@@ -129,3 +130,22 @@ def dotartkit_dir() -> Path:
 def dotart_device() -> str:
     """kusama_depth 的推理设备 (ultralytics 设备串, 如 "0" / "cpu")。"""
     return os.environ.get("PORTAL_DOTART_DEVICE", "0").strip() or "0"
+
+
+# ---------- 展位交易 / 创变工坊 持久化 (SQLite + 本地上传) ----------
+
+def data_dir() -> Path:
+    """运行时数据目录 (默认 backend/app/data；env PORTAL_DATA_DIR 可覆盖)。"""
+    return Path(os.environ.get("PORTAL_DATA_DIR", str(_APP_DIR / "data"))).resolve()
+
+
+def db_path() -> Path:
+    """SQLite 数据库路径 (env PORTAL_DB_PATH 可覆盖, 测试隔离)。"""
+    explicit = os.environ.get("PORTAL_DB_PATH")
+    return Path(explicit).resolve() if explicit else data_dir() / "platform.db"
+
+
+def upload_dir() -> Path:
+    """用户上传作品 / 再创作资产目录 (env PORTAL_UPLOAD_DIR 可覆盖)。"""
+    explicit = os.environ.get("PORTAL_UPLOAD_DIR")
+    return Path(explicit).resolve() if explicit else data_dir() / "uploads"

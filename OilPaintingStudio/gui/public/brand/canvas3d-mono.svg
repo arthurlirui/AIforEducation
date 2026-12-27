@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256" role="img" aria-labelledby="canvas3d-title canvas3d-description" fill="none" shape-rendering="geometricPrecision">
+  <title id="canvas3d-title">Canvas3D — monochrome</title>
+  <desc id="canvas3d-description">A single-color symbol of an extruded painter's canvas and a scene-graph orbit.</desc>
+
+  <g stroke="#2F4C6D" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M34 114C10 163 39 207 94 224C151 241 215 194 221 143C225 117 215 90 203 76" stroke-width="9"/>
+    <path d="M195 59 214 65 204 83Z" fill="#2F4C6D" stroke-width="2"/>
+  </g>
+
+  <g stroke="#2F4C6D" stroke-linejoin="round" stroke-width="7">
+    <path d="M45 75 57 65 166 35 154 45Z" fill="#2F4C6D"/>
+    <path d="M154 45 166 35 199 161 187 171Z" fill="#2F4C6D"/>
+    <path d="M78 201 90 191 199 161 187 171Z" fill="#2F4C6D"/>
+    <path d="M45 75 154 45 187 171 78 201Z" fill="#FFFFFF"/>
+  </g>
+
+  <path d="M79 143C97 119 121 107 151 104C130 113 116 127 110 145C127 137 140 139 154 148C132 146 112 158 97 176Z" fill="#2F4C6D"/>
+  <circle cx="32" cy="145" r="5" fill="#2F4C6D"/>
+  <circle cx="83" cy="218" r="5" fill="#2F4C6D"/>
+  <circle cx="221" cy="146" r="5" fill="#2F4C6D"/>
+</svg>

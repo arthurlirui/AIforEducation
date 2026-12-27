@@ -190,6 +190,28 @@ def _act_inverse(d, r_min, r_max, alpha, rng, sigma):
     return np.clip(r, 0.3, r_max * 1.1)
 
 
+def _act_mod_wave(d, r_min, r_max, alpha, rng, sigma,
+                  mod_period: float = 0.125):
+    """深度取余波纹 (2026-12 新增: 深度×余数复合流水线):
+
+        w = (1-f)^α · (0.65 + 0.35·cos(2π·frac(f/m)))
+
+    - 深度项 (1-f)^α: 近景大点 (幂律基线, f 为所选特征通道)
+    - 余数波纹: 特征值按周期 m 取余, cos(2π·frac) 在每个余数周期
+      起点 (余数=0) 达到峰值 → 等深相位带上的点最大, 余数增大点
+      平滑缩小, 随深度推进周期性重复 — 同心波纹尺寸节奏.
+    mod_period = 取余周期 m (与 depth_modulo 特征通道共用参数).
+    """
+    m = max(float(mod_period), 1e-3)
+    frac = np.mod(d, m) / m
+    w = np.power(1.0 - d, alpha) * (0.65 + 0.35 * np.cos(2 * np.pi * frac))
+    w = w / (w.max() + 1e-9)
+    r = r_min + (r_max - r_min) * w
+    if sigma > 0:
+        r = r * (1.0 + rng.normal(0, sigma, r.shape))
+    return np.clip(r, 0.3, r_max * 1.1)
+
+
 ACTIVATIONS = {
     "power":   ("幂律 (1-d̂)^α — 论文默认", _act_power),
     "linear":  ("线性 — 均匀梯度", _act_linear),
@@ -201,11 +223,14 @@ ACTIVATIONS = {
     "cosine":  ("余弦渐变 — 平滑半周期", _act_cosine),
     "step":    ("阶梯量化 — 波普硬边 (α=级数/4)", _act_step),
     "inverse": ("反幂律 — 远大近小 (倒置)", _act_inverse),
+    "mod_wave": ("深度取余波纹 — 幂律×余数周期同心波纹", _act_mod_wave),
 }
 """尺寸映射函数注册表: 特征值 ∈ [0,1] → 半径 ∈ [r_min, r_max].
 
 全部接收 (feature, r_min, r_max, alpha, rng, sigma, kappa=None),
 返回半径场. 特征场由 :data:`FEATURES` 决定, 不再绑定深度.
+curvature / depth_curv 额外接收 kappa= 曲率场; mod_wave 额外
+接收 mod_period= 取余周期 (缺省 0.125).
 """
 
 #: 波点滤除算法键 → 描述
@@ -214,6 +239,15 @@ FILTERS = {
     "overlap":     "重叠剪枝 (两圆圆心距 < r1+r2+gap 删其一)",
     "min_dist":    "最小间距 (圆心距 < min_dist 删其一)",
     "density":     "密度感知 (密区随机稀疏化, 保留疏区)",
+}
+
+#: 结构曲线布点线源键 → 描述 (2026-12 二期: 脊/谷/坡折线)
+STRUCTURE_SOURCES = {
+    "none":         "无结构线布点",
+    "ridges":       "脊线 — 表面棱/鼓包顶线 (南瓜的棱)",
+    "valleys":      "谷线 — 表面凹槽/两鼓包之间的接缝",
+    "slope_break":  "坡折线 — 深度不连续带 (遮挡轮廓)",
+    "all":          "脊线 + 谷线 + 坡折线 (全部)",
 }
 
 
@@ -249,13 +283,21 @@ FEATURES = {
     "gradient":      "深度梯度模 |∇d̂| (平坦=0, 转折=1)",
     "gaussian_curv": "高斯曲率 K (球顶=0, 鞍=1)",
     "hybrid":        "混合 0.6·d̂ + 0.4·(1-κ₊) (深度+凸面)",
+    "axis_extrema":  "x/y 方向深度包络 (列/行近端=0, 远离包络=1)",
+    "depth_modulo":  "深度取余 frac(d̂/m) (等深相位带, 周期 m=mod_period)",
+    "local_extrema": "深度局部极大极小 (表面鼓点=0 大点, 凹陷=1 小点, 窗口=extrema_window)",
 }
-"""特征通道: 映射函数的输入场. 共 6 种, 全部归一到 [0,1].
+"""特征通道: 映射函数的输入场. 共 9 种, 全部归一到 [0,1].
 
 方向约定 (与 ACTIVATIONS 的 ``(1-f)^α`` 型激活一致): **低值 = 大点**.
 即各通道已按"应得到大点的区域 → 低值"方向定义 — depth 近景为 0、
 luminance 暗处为 0、curvature 凸面为 0、gaussian_curv 球顶为 0、
-hybrid 近+凸为 0、gradient 平坦为 0.
+hybrid 近+凸为 0、gradient 平坦为 0、axis_extrema 列/行近端包络
+为 0、depth_modulo 余数带起点为 0、local_extrema 表面鼓点为 0.
+
+depth_modulo / mod_wave 激活共用文档级参数 ``mod_period`` (取余
+周期, 缺省 0.125 = 全深度范围 8 个余数带); local_extrema 使用
+``extrema_window`` (局部极值检测窗口, 缺省 9).
 """
 
 
@@ -272,6 +314,10 @@ class PolkaDocument:
         self.fg_mask: Optional[np.ndarray] = None
         self.kappa: Optional[np.ndarray] = None   # 符号化平均曲率场 (缓存)
         self._geo_cache: dict = {}                 # geometry_fields 缓存
+        self._axis_env_cache: tuple | None = None  # (d_norm, axis_envelope) 缓存
+        self._extrema_cache: tuple | None = None   # (d_norm, field, window) 缓存
+        self.mod_period: float = 0.125             # 深度取余周期 (depth_modulo / mod_wave)
+        self.extrema_window: int = 9               # 局部极值窗口 (local_extrema)
         self.dots: list[Dot] = []
         self._depth_backend: str = "luminance"
         self._semantic_aware: bool = True
@@ -320,6 +366,8 @@ class PolkaDocument:
         self.depth_raw = self.d_norm = self.density = self.fg_mask = None
         self.kappa = None
         self._geo_cache = {}
+        self._axis_env_cache = None
+        self._extrema_cache = None
         self.dots = []
         self._coord_cache = None
         self._undo_stack.clear()
@@ -409,6 +457,28 @@ class PolkaDocument:
             k_pos = geo["kappa_pos"]
             h = 0.6 * self.d_norm + 0.4 * (1.0 - k_pos)
             return np.clip(h, 0.0, 1.0)
+        if name == "axis_extrema":
+            # x/y 方向深度最值包络 (仅依赖 d_norm, 按深度场身份缓存)
+            from ..ops.geometry import axis_envelope_field
+            cached = self._axis_env_cache
+            if cached is None or cached[0] is not self.d_norm:
+                cached = (self.d_norm, axis_envelope_field(self.d_norm))
+                self._axis_env_cache = cached
+            return cached[1]
+        if name == "depth_modulo":
+            # 深度取余相位带 (依赖 d_norm + mod_period, 不缓存 — 周期可变)
+            from ..ops.geometry import depth_modulo_field
+            return depth_modulo_field(self.d_norm, period=self.mod_period)
+        if name == "local_extrema":
+            # 深度局部极大极小 (依赖 d_norm + extrema_window, 双键缓存)
+            from ..ops.structure import local_extrema_field
+            cached = self._extrema_cache
+            if (cached is None or cached[0] is not self.d_norm
+                    or cached[2] != self.extrema_window):
+                f = local_extrema_field(self.d_norm,
+                                        window=self.extrema_window)
+                self._extrema_cache = (self.d_norm, f, self.extrema_window)
+            return self._extrema_cache[1]
         raise AssertionError(name)
 
     def _recompute_norm_density(self, percentile_clip: float = 2.0,
@@ -448,6 +518,13 @@ class PolkaDocument:
                  edge_dot_radius: float = 1.3,
                  bg_dot_radius: float = 1.0,
                  bg_radius_jitter: tuple[float, float] = (0.7, 1.3),
+                 mod_period: float = 0.125,
+                 extrema_window: int = 9,
+                 flow_dots: bool = False,
+                 flow_spacing: float = 8.0,
+                 flow_min_coherence: float = 0.3,
+                 structure_lines: str = "none",
+                 line_spacing: float = 8.0,
                  seed: int = 42) -> dict:
         """按当前参数 (重新) 生成全部波点. 返回统计 dict.
 
@@ -460,6 +537,24 @@ class PolkaDocument:
             实际半径 = ``bg_dot_radius * U(*bg_radius_jitter)``.
         bg_radius_jitter : 背景点半径抖动区间 (乘法系数均匀采样的
             下限/上限); 设为 ``(1.0, 1.0)`` 得到恒定半径.
+        mod_period : 深度取余周期 (depth_modulo 特征通道与
+            mod_wave 激活共用); 存入 ``self.mod_period`` 供
+            get_feature / remap_radii 后续复用.
+        extrema_window : 局部极值检测窗口 (local_extrema 特征通道),
+            存入 ``self.extrema_window``.
+        flow_dots : 纹理流线布点 — 结构张量求表面纹理走向, 高一致性
+            处追踪流线并沿弧长等距布点 (位置随纹理梯度走向排列);
+            点大小仍取自当前 映射函数×特征 的半径场 (如
+            feature="local_extrema" 即"位置随纹理走向 + 大小随
+            局部极大极小"的完整三维表面流水线).
+        flow_spacing : 流线布点弧长间距 (px).
+        flow_min_coherence : 流线追踪的一致性下限 (0-1, 越高只在
+            越强的方向性纹理上布点).
+        structure_lines : :data:`STRUCTURE_SOURCES` 键 — 结构曲线
+            布点 (脊线/谷线/坡折线): 曲线掩码链化后沿弧长布点,
+            位置贴结构曲线, 大小仍取自当前 映射函数×特征 的
+            半径场.
+        line_spacing : 结构曲线布点的弧长间距 (px).
         """
         if self.density is None:
             raise RuntimeError("call ensure_depth() first")
@@ -469,17 +564,23 @@ class PolkaDocument:
             raise ValueError(f"unknown feature {feature!r}")
         if prune not in FILTERS:
             raise ValueError(f"unknown filter {prune!r}")
+        if structure_lines not in STRUCTURE_SOURCES:
+            raise ValueError(f"unknown structure_lines {structure_lines!r}, "
+                             f"choose from {list(STRUCTURE_SOURCES)}")
+        self.mod_period = float(mod_period)
+        self.extrema_window = max(3, int(extrema_window) | 1)
         rng = np.random.default_rng(seed)
         H, W = self.gray.shape
 
         # 曲率场: 几何感知激活需要时才计算 (一次计算, 多次复用)
-        need_kappa = activation in ("curvature", "depth_curv")
-        kappa = None
-        if need_kappa:
+        act_kwargs: dict = {}
+        if activation in ("curvature", "depth_curv"):
             if self.kappa is None:
                 from ..ops.geometry import mean_curvature
                 self.kappa = mean_curvature(self.d_norm)
-            kappa = self.kappa
+            act_kwargs["kappa"] = self.kappa
+        if activation == "mod_wave":
+            act_kwargs["mod_period"] = self.mod_period
 
         # 采样 + Lloyd 松弛 (与激活函数 / 滤除无关)
         pts = rejection_sample(self.density, n_points, rng)
@@ -492,12 +593,8 @@ class PolkaDocument:
         feat = self.get_feature(feature)
         xi = np.clip(pts[:, 0].astype(int), 0, W - 1)
         yi = np.clip(pts[:, 1].astype(int), 0, H - 1)
-        if need_kappa:
-            radius_field = ACTIVATIONS[activation][1](
-                feat, r_min, r_max, alpha, rng, sigma, kappa=kappa)
-        else:
-            radius_field = ACTIVATIONS[activation][1](
-                feat, r_min, r_max, alpha, rng, sigma)
+        radius_field = ACTIVATIONS[activation][1](
+            feat, r_min, r_max, alpha, rng, sigma, **act_kwargs)
         radii = radius_field[yi, xi].astype(np.float64)
 
         # 角色: 前景/背景 (fg_mask 全 1 时全部为 fg)
@@ -512,6 +609,59 @@ class PolkaDocument:
 
         dots = [Dot(float(x), float(y), float(r), str(role))
                 for (x, y), r, role in zip(pts, radii, roles)]
+
+        # 纹理流线布点: 位置随表面纹理走向 (结构张量流线), 大小取自
+        # 当前 映射函数×特征 的半径场 — "纹理走向定位 + 深度场定大小"
+        n_flow = 0
+        if flow_dots:
+            from ..ops.structure import (texture_flow_field, trace_flow_lines,
+                                         chains_to_dots)
+            fx, fy, coh = texture_flow_field(self.gray)
+            gs = max(8, int(flow_spacing) * 2)     # 种子网格步长 ≈ 2×间距
+            sgy, sgx = np.mgrid[gs // 2:H:gs, gs // 2:W:gs]
+            keep = coh[sgy, sgx] >= flow_min_coherence
+            seeds = np.column_stack([sgx[keep], sgy[keep]]).astype(np.float64)
+            if len(seeds):
+                chains = trace_flow_lines(
+                    fx, fy, coh, seeds,
+                    min_coherence=flow_min_coherence,
+                    seed_separation=float(gs))
+                fpts = chains_to_dots(chains, spacing=flow_spacing, rng=rng)
+                if len(fpts):
+                    fxi = np.clip(fpts[:, 0].astype(int), 0, W - 1)
+                    fyi = np.clip(fpts[:, 1].astype(int), 0, H - 1)
+                    frad = radius_field[fyi, fxi].astype(np.float64)
+                    dots.extend(Dot(float(x), float(y), float(r), "fg")
+                                for (x, y), r in zip(fpts, frad))
+                    n_flow = len(fpts)
+
+        # 结构曲线布点: 位置贴脊/谷/坡折曲线, 大小取自当前半径场
+        n_line = 0
+        if structure_lines != "none":
+            from ..ops.structure import (ridge_valley_lines,
+                                         depth_slope_break_lines,
+                                         chain_pixels, chains_to_dots)
+            line_masks = []
+            if structure_lines in ("ridges", "valleys", "all"):
+                r_mask, v_mask = ridge_valley_lines(self.d_norm)
+                if structure_lines in ("ridges", "all"):
+                    line_masks.append(r_mask)
+                if structure_lines in ("valleys", "all"):
+                    line_masks.append(v_mask)
+            if structure_lines in ("slope_break", "all"):
+                line_masks.append(depth_slope_break_lines(self.d_norm))
+            for mask in line_masks:
+                line_chains = chain_pixels(
+                    mask, min_len=max(4, int(line_spacing)))
+                lpts = chains_to_dots(line_chains, spacing=line_spacing,
+                                      rng=rng)
+                if len(lpts):
+                    lxi = np.clip(lpts[:, 0].astype(int), 0, W - 1)
+                    lyi = np.clip(lpts[:, 1].astype(int), 0, H - 1)
+                    lrad = radius_field[lyi, lxi].astype(np.float64)
+                    dots.extend(Dot(float(x), float(y), float(r), "fg")
+                                for (x, y), r in zip(lpts, lrad))
+                    n_line += len(lpts)
 
         # 边缘点
         if edge_dots:
@@ -552,7 +702,7 @@ class PolkaDocument:
         n_edge = sum(1 for d in dots if d.role == "edge")
         return {
             "n_dots": len(dots), "n_fg": n_fg, "n_bg": n_bg,
-            "n_edge": n_edge,
+            "n_edge": n_edge, "n_flow": n_flow, "n_line": n_line,
             "r_min": float(min((d.r for d in dots), default=0.0)),
             "r_max": float(max((d.r for d in dots), default=0.0)),
         }
@@ -677,6 +827,8 @@ class PolkaDocument:
                     r_max: float = 14.0,
                     alpha: float = 1.5,
                     sigma: float = 0.0,
+                    mod_period: Optional[float] = None,
+                    extrema_window: Optional[int] = None,
                     region: Optional[tuple] = None,
                     seed: int = 42) -> int:
         """再编辑核心: 保留点位置, 按新映射函数 + 特征场重算半径.
@@ -688,6 +840,10 @@ class PolkaDocument:
         ----------
         activation : :data:`ACTIVATIONS` 键
         feature : :data:`FEATURES` 键, 映射函数的输入特征场
+        mod_period : 深度取余周期; None = 沿用 ``self.mod_period``
+                    (generate 最近一次设置的值).
+        extrema_window : 局部极值窗口; None = 沿用
+                    ``self.extrema_window``.
         region : 可选 (x, y, radius) 圆形选区 — 只重映射选区内
                  的点 (局部再编辑); None = 全部点.
         seed : 映射抖动的随机种子 (sigma>0 时影响)
@@ -700,21 +856,24 @@ class PolkaDocument:
             raise ValueError(f"unknown activation {activation!r}")
         if feature not in FEATURES:
             raise ValueError(f"unknown feature {feature!r}")
+        if mod_period is not None:
+            self.mod_period = float(mod_period)
+        if extrema_window is not None:
+            self.extrema_window = max(3, int(extrema_window) | 1)
         feat = self.get_feature(feature)
         H, W = feat.shape
         rng = np.random.default_rng(seed)
         fn = ACTIVATIONS[activation][1]
-        # 需要曲率的映射函数传入缓存场 (curvature/depth_curv)
-        kappa_arg = None
+        # 按需传入缓存场: 曲率 (curvature/depth_curv) / 取余周期 (mod_wave)
+        act_kwargs: dict = {}
         if activation in ("curvature", "depth_curv"):
             if self.kappa is None:
                 from ..ops.geometry import mean_curvature
                 self.kappa = mean_curvature(self.d_norm)
-            kappa_arg = self.kappa
-            radius_field = fn(feat, r_min, r_max, alpha, rng, sigma,
-                              kappa=kappa_arg)
-        else:
-            radius_field = fn(feat, r_min, r_max, alpha, rng, sigma)
+            act_kwargs["kappa"] = self.kappa
+        if activation == "mod_wave":
+            act_kwargs["mod_period"] = self.mod_period
+        radius_field = fn(feat, r_min, r_max, alpha, rng, sigma, **act_kwargs)
 
         targets = self.dots
         if region is not None:

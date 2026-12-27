@@ -1,98 +1,98 @@
-/* Portal Material 3 design tokens — cool tonal surfaces with an artwork-led accent system. */
+/* Artilus identity: natural nautilus geometry, deep teal, pearl and coral accents. */
 :root,
 [data-theme='dark'] {
   color-scheme: dark;
-  --bg: #111318;
-  --bg-soft: #1a1b20;
-  --surface-lowest: #0c0e13;
-  --surface-low: #1a1b20;
-  --surface: #1e2025;
-  --surface-high: #282a2f;
-  --surface-highest: #33353a;
+  --bg: #0b2028;
+  --bg-soft: #102a32;
+  --surface-lowest: #07191f;
+  --surface-low: #112c34;
+  --surface: #193e46;
+  --surface-high: #28525b;
+  --surface-highest: #315e66;
   --card: var(--surface-low);
   --card-hover: var(--surface-high);
-  --on-card: #e2e2e9;
-
-  --primary: #7a94ff;
-  --on-primary: #00227b;
-  --primary-container: #1b38c6;
-  --on-primary-container: #dde1ff;
-  --primary-soft: rgba(122, 148, 255, 0.14);
-  --secondary: #4fd8ec;
-  --on-secondary: #00363d;
-  --secondary-container: #004f58;
-  --on-secondary-container: #9eeffd;
-  --tertiary: #f5b2d2;
-  --on-tertiary: #4e1f39;
-  --tertiary-soft: rgba(245, 178, 210, 0.12);
-
-  --text: #e2e2e9;
-  --text-dim: #c5c6d0;
-  --text-faint: #a8aab5;
-  --line: #45464f;
-  --line-soft: rgba(197, 198, 208, 0.14);
-  --on-error-container: #ffd8e7;
-  --error-container: #683550;
-
-  --hero-bg: #111318;
-  --nav-bg: rgba(17, 19, 24, 0.86);
-  --shadow: 0 12px 36px rgba(0, 0, 0, 0.2);
-  --shadow-hover: 0 14px 36px rgba(0, 0, 0, 0.22);
-  --particle-dust: #526b9c;
-  --particle-glow: #7a94ff;
+  --on-card: #f7f3ea;
+  --primary: #94c9bd;
+  --on-primary: #173e46;
+  --primary-container: #285a5e;
+  --on-primary-container: #f7f3ea;
+  --primary-soft: rgba(148, 201, 189, .13);
+  --secondary: #db8a6d;
+  --on-secondary: #173e46;
+  --secondary-container: #684a40;
+  --on-secondary-container: #f7f3ea;
+  --tertiary: #b7cbc5;
+  --on-tertiary: #183b40;
+  --tertiary-soft: rgba(183, 203, 197, .11);
+  --text: #f7f3ea;
+  --text-dim: #b7cbc5;
+  --text-faint: #91b8b6;
+  --line: #426a70;
+  --line-soft: rgba(183, 203, 197, .17);
+  --on-error-container: #ffe9df;
+  --error-container: #744c42;
+  --hero-bg: #0b2028;
+  --nav-bg: rgba(11, 32, 40, .88);
+  --shadow: 0 14px 45px rgba(0, 0, 0, .24);
+  --shadow-hover: 0 20px 50px rgba(0, 0, 0, .3);
+  --particle-dust: #60968e;
+  --particle-glow: #94c9bd;
 }
-
 [data-theme='light'] {
   color-scheme: light;
-  --bg: #f9f9ff;
-  --bg-soft: #f3f3fa;
+  --bg: #f7f3ea;
+  --bg-soft: #eef2ec;
   --surface-lowest: #ffffff;
-  --surface-low: #f3f3fa;
-  --surface: #ededf4;
-  --surface-high: #e8e7ef;
-  --surface-highest: #e2e2e9;
+  --surface-low: #f0f4ee;
+  --surface: #e7eeea;
+  --surface-high: #dce7e3;
+  --surface-highest: #d1dfda;
   --card: var(--surface-low);
   --card-hover: var(--surface-high);
-  --on-card: #1a1b20;
-
-  --primary: #3855e0;
-  --on-primary: #ffffff;
-  --primary-container: #dde1ff;
-  --on-primary-container: #001453;
-  --primary-soft: rgba(56, 85, 224, 0.1);
-  --secondary: #006874;
-  --on-secondary: #ffffff;
-  --secondary-container: #9eeffd;
-  --on-secondary-container: #001f24;
-  --tertiary: #834c68;
+  --on-card: #173e46;
+  --primary: #173e46;
+  --on-primary: #f8f1e4;
+  --primary-container: #d9ebe3;
+  --on-primary-container: #173e3a;
+  --primary-soft: rgba(148, 201, 189, .18);
+  --secondary: #98533e;
+  --on-secondary: #f7f3ea;
+  --secondary-container: #e9dbd1;
+  --on-secondary-container: #63372b;
+  --tertiary: #417c82;
   --on-tertiary: #ffffff;
-  --tertiary-soft: rgba(131, 76, 104, 0.1);
-
-  --text: #1a1b20;
-  --text-dim: #45464f;
-  --text-faint: #686a75;
-  --line: #c5c6d0;
-  --line-soft: rgba(69, 70, 79, 0.12);
-  --on-error-container: #340823;
-  --error-container: #ffd8e7;
-
-  --hero-bg: #e9ecff;
-  --nav-bg: rgba(249, 249, 255, 0.88);
-  --shadow: 0 8px 26px rgba(26, 27, 32, 0.06);
-  --shadow-hover: 0 12px 32px rgba(26, 27, 32, 0.09);
-  --particle-dust: #7c96db;
-  --particle-glow: #3855e0;
+  --tertiary-soft: rgba(65, 124, 130, .09);
+  --text: #173e46;
+  --text-dim: #526b6b;
+  --text-faint: #627d83;
+  --line: #b5c9c5;
+  --line-soft: rgba(51, 90, 93, .16);
+  --on-error-container: #672216;
+  --error-container: #ffded1;
+  --hero-bg: #e4efea;
+  --nav-bg: rgba(247, 243, 234, .9);
+  --shadow: 0 10px 32px rgba(25, 65, 66, .07);
+  --shadow-hover: 0 16px 38px rgba(25, 65, 66, .12);
+  --particle-dust: #91bcb4;
+  --particle-glow: #173e46;
 }
-
 :root {
   --font-display: 'Avenir Next', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
   --font-body: 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --font-editorial: 'Georgia', 'Palatino Linotype', 'Songti SC', 'SimSun', serif;
   --font-mono: 'Cascadia Code', 'Consolas', 'JetBrains Mono', monospace;
-  --content-width: 1200px;
+  --content-width: 1280px;
   --radius-sm: 12px;
   --radius-md: 20px;
   --radius-lg: 28px;
   --radius-xl: 32px;
   --duration-short: 180ms;
   --duration-page: 280ms;
+  --artilus-deep: #173e46;
+  --artilus-teal: #245f5f;
+  --artilus-aqua: #94c9bd;
+  --artilus-coral: #d47b5e;
+  --artilus-coral-action: #aa5b43;
+  --artilus-shell: #f7f3ea;
+  --artilus-pearl: #f8f1e4;
 }

@@ -38,6 +38,10 @@ _SECRET_MARKERS = ("key", "secret", "token", "password", "credential")
 
 _WIN_DRIVE_RE = re.compile(r"^[A-Za-z]:[\\/]")
 
+#: scp 语法 (user@host:path) — 不含 "://" 却经 ssh 实现网络访问,
+#: 2026-12-26 修复: git clone 来源逃逸即由此穿过 M9 的 URL 检查
+_SCP_LIKE_RE = re.compile(r"^[^/@:\s\\]+@[^/@:\s\\]+:")
+
 # L2 (2026-12-04): 扩展名 ↔ MIME 映射统一收敛到 media_types 模块
 
 
@@ -156,12 +160,27 @@ class Sandbox:
             (workdir / "in").mkdir()
             (workdir / "out").mkdir()
             real_argv = [exe]
+            # 2026-12-26 修复: git clone 的来源参数 (紧跟 clone 的第一个
+            # 参数) 只允许 https:// — scp 语法 (git@host:repo) 不含
+            # "://" 可绕过下述通用检查, 经 ssh 打通沙箱外联
+            git_source = argv[2] if len(argv) > 2 \
+                and argv[:2] == ["git", "clone"] else None
             for arg in argv[1:]:
+                if git_source is not None and arg == git_source:
+                    if not arg.startswith("https://"):
+                        raise SandboxError(
+                            f"git 来源仅允许 https:// URL "
+                            f"(scp/ssh 语法与其他 scheme 均被拒绝): {arg!r}")
+                    real_argv.append(arg)
+                    continue
                 # M9 修复 (2026-12-04): 白名单只约束了可执行名, 参数
                 # 此前完全放行 — 拒绝绝对路径/.. 穿越/URL scheme,
-                # 收窄到工作目录内的相对路径操作
+                # 收窄到工作目录内的相对路径操作;
+                # 2026-12-26 补: scp 语法同样按网络地址拒绝
+                #(防 git fetch/pull 等其余子命令的 ssh 逃逸)
                 if _WIN_DRIVE_RE.match(arg) or arg.startswith("/") \
-                        or ".." in arg or "://" in arg:
+                        or ".." in arg or "://" in arg \
+                        or _SCP_LIKE_RE.match(arg):
                     raise SandboxError(
                         f"cli 参数疑似越出工作目录或含网络地址: {arg!r}")
                 if arg.startswith("$"):

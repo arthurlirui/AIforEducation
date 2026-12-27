@@ -1,4 +1,4 @@
-"""Portal — AIforEducation 数字艺术长廊: FastAPI app 组装 + 入口。
+"""Artilus — AI for Art and Education: FastAPI app 组装 + 入口。
 
 启动:  cd Portal/backend && uvicorn app.main:app --port 8760
 访问:  http://127.0.0.1:8760      (开发期前端走 Vite 5175 + proxy)
@@ -18,20 +18,20 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .routers import content, dotart, health, media, video
+from .routers import artilus, content, dotart, health, market, media, video
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logger = logging.getLogger("portal")
 
 # 保留给 API 与媒体的前缀 (fallback 一律不接管)
-_RESERVED = ("api/", "media/", "pdf/", "assets/", "docs")
+_RESERVED = ("api/", "media/", "pdf/", "assets/", "artilus/", "docs")
 
 
 def create_app() -> FastAPI:
     app = FastAPI(
-        title="Portal — AIforEducation",
+        title="Artilus — AI for Art and Education",
         version="2.0.0",
-        description="全仓介绍主页: 项目/论文元数据 + 本地媒体直供 (缺失优雅降级)",
+        description="Artilus 全仓介绍主页: AI for Art and Education 项目/论文元数据 + 本地媒体直供 (缺失优雅降级)",
     )
     app.add_middleware(
         CORSMiddleware,
@@ -40,6 +40,8 @@ def create_app() -> FastAPI:
         allow_headers=["*"],
     )
     app.include_router(health.router)
+    app.include_router(artilus.router)
+    app.include_router(market.router)
     app.include_router(content.router)
     app.include_router(media.router)
     app.include_router(video.router)
@@ -64,6 +66,10 @@ def create_app() -> FastAPI:
         assets = dist / "assets"
         if assets.is_dir():
             app.mount("/assets", StaticFiles(directory=str(assets)), name="assets")
+        public_artilus = dist / "artilus"
+        if public_artilus.is_dir():
+            # Keep curated artwork/models separate from the SPA history fallback.
+            app.mount("/artilus", StaticFiles(directory=str(public_artilus)), name="artilus")
         logger.info("前端静态托管: %s", dist)
 
         @app.get("/{full_path:path}", include_in_schema=False)

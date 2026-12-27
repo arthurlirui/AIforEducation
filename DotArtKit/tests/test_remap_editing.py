@@ -1,8 +1,8 @@
 """test_remap_editing.py — 再编辑能力测试: 映射函数 × 特征 × 配色 × remap.
 
 覆盖目标要求的全部数量指标:
-- ≥8 种尺寸映射函数 (实际 10)
-- ≥5 种特征通道 (实际 6)
+- ≥8 种尺寸映射函数 (实际 11)
+- ≥5 种特征通道 (实际 9)
 - 10 种艺术配色
 - 波点再编辑 (remap_radii 全局/局部 + 撤销)
 """
@@ -38,11 +38,11 @@ def doc():
 class TestCounts:
     def test_at_least_8_activations(self):
         assert len(ACTIVATIONS) >= 8
-        assert len(ACTIVATIONS) == 10
+        assert len(ACTIVATIONS) == 11
 
     def test_at_least_5_features(self):
         assert len(FEATURES) >= 5
-        assert len(FEATURES) == 6
+        assert len(FEATURES) == 9
 
     def test_10_palettes(self):
         assert len(DEPTH_PALETTES) == 10

@@ -4,6 +4,8 @@
 
     +--------------------------------------------------+
     | 工具栏: 打开 | 生成 | 撤销 | 重做 | 保存 | 工具  |
+    +--------------------------------------------------+
+    | 视图栏: 效果图 | 原图 | 深度图 | 叠加 | 透明度    |
     +------------+-------------------------------------+
     | 参数面板    |  画布 (缩放平移 + 点编辑)            |
     |  深度后端   |                                     |
@@ -12,8 +14,14 @@
     |  配色方案   |                                     |
     |  滑块...    |                                     |
     +------------+-------------------------------------+
-    | 状态栏: 点数 / 缩放 / 耗时 / 提示                  |
+    | 状态栏: 点数 / 缩放 / 视图 / 耗时 / 提示           |
     +--------------------------------------------------+
+
+视图模式 (视图栏单选):
+- 效果图: 波点渲染结果 (默认)
+- 原图:   输入原图
+- 深度图: 深度 INFERNO 伪彩 (未算深度时即时亮度伪深度预览)
+- 叠加:   原图 × 效果图按「叠加不透明度」混合 (对照点与图像对位)
 
 编辑工具:
 - 选择/移动 (V): 点击选中, 拖拽移动, 选中后滚轮或拖柄改半径, Delete 删除
@@ -45,6 +53,7 @@ from .polka_document import (
     ACTIVATIONS,
     FEATURES,
     FILTERS,
+    STRUCTURE_SOURCES,
 )
 from ..ops.depth import DEPTH_PALETTES
 
@@ -129,14 +138,14 @@ class CanvasView(tk.Canvas):
         self.refresh()
 
     def refresh(self):
-        """重绘底图 (文档渲染结果) + 编辑覆盖层."""
+        """重绘底图 (按视图模式合成) + 编辑覆盖层."""
         doc = self.app.doc
         self.delete("all")
         self._overlay_ids.clear()
         if doc.image is None:
             return
-        # 底图 (缓存: app.render_cache)
-        arr = self.app.get_render()
+        # 底图: 视图合成 (效果/原图/深度/叠加), 点渲染走 app 缓存
+        arr = self.app.get_view()
         rgb = arr if arr is not None else np.zeros((10, 10, 3), np.uint8)
         h, w = rgb.shape[:2]
         pil = Image.fromarray(rgb)
@@ -383,6 +392,27 @@ class PolkaApp(tk.Tk):
         ttk.Spinbox(bar, from_=0.5, to=60, increment=0.5, width=5,
                     textvariable=self.brush_radius).pack(side="left")
 
+        # --- 视图切换栏: 效果图 / 原图 / 深度图 / 叠加 ---
+        vbar = ttk.Frame(self)
+        vbar.pack(side="top", fill="x", padx=4, pady=(0, 3))
+        ttk.Label(vbar, text="视图:").pack(side="left")
+        self.view_mode = tk.StringVar(value="result")
+        self._VIEW_LABELS = (("result", "效果图"), ("original", "原图"),
+                             ("depth", "深度图"), ("overlay", "叠加"))
+        for key, label in self._VIEW_LABELS:
+            ttk.Radiobutton(vbar, text=label, value=key,
+                            variable=self.view_mode,
+                            command=lambda: self.canvas.refresh()).pack(
+                                side="left", padx=2)
+        ttk.Label(vbar, text="叠加不透明度:").pack(side="left", padx=(16, 2))
+        self.overlay_alpha = tk.DoubleVar(value=0.65)
+        ttk.Scale(vbar, from_=0.0, to=1.0, variable=self.overlay_alpha,
+                  length=140,
+                  command=lambda _v: self.canvas.refresh()).pack(side="left")
+        ttk.Button(vbar, text="适应窗口",
+                   command=lambda: self.canvas.fit_image()).pack(
+                       side="right", padx=2)
+
         # --- 主区域: 左参数面板 + 右画布 ---
         main = ttk.Frame(self)
         main.pack(side="top", fill="both", expand=True)
@@ -413,7 +443,7 @@ class PolkaApp(tk.Tk):
             ttk.Radiobutton(panel, text=desc, value=key,
                             variable=self.depth_backend).pack(anchor="w", **pad)
 
-        ttk.Label(panel, text="— 尺寸映射函数 (10 种) —").pack(anchor="w", padx=6, pady=(8, 0))
+        ttk.Label(panel, text="— 尺寸映射函数 (11 种) —").pack(anchor="w", padx=6, pady=(8, 0))
         self.activation = tk.StringVar(value="power")
         self._act_combo = ttk.Combobox(panel, state="readonly",
                                        values=list(ACTIVATIONS.keys()),
@@ -422,7 +452,7 @@ class PolkaApp(tk.Tk):
         ttk.Label(panel, textvariable=self._act_desc_var(),
                   wraplength=260, foreground="#666").pack(anchor="w", **pad)
 
-        ttk.Label(panel, text="— 映射特征通道 (6 种) —").pack(anchor="w", padx=6, pady=(8, 0))
+        ttk.Label(panel, text="— 映射特征通道 (9 种) —").pack(anchor="w", padx=6, pady=(8, 0))
         self.feature = tk.StringVar(value="depth")
         feat_combo = ttk.Combobox(panel, state="readonly",
                                   values=list(FEATURES.keys()),
@@ -454,6 +484,8 @@ class PolkaApp(tk.Tk):
                 ("alpha", "深度衰减 α", 0.2, 3.0, 1.5),
                 ("sigma", "半径噪声 σ", 0.0, 0.4, 0.15),
                 ("r_max", "最大半径 (px)", 4.0, 30.0, 14.0),
+                ("mod_period", "取余周期 m", 0.02, 0.5, 0.125),
+                ("extrema_window", "极值窗口 w", 3.0, 31.0, 9.0),
                 ("prune_gap", "滤除间距 gap", 0.0, 8.0, 1.5),
                 ("bg_spacing", "背景点间距", 8.0, 60.0, 20.0)):
             row = ttk.Frame(panel)
@@ -469,9 +501,47 @@ class PolkaApp(tk.Tk):
         self.edge_dots = tk.BooleanVar(value=True)
         self.bg_fill = tk.BooleanVar(value=True)
         self.semantic_aware = tk.BooleanVar(value=True)
+        self.flow_dots = tk.BooleanVar(value=False)
         ttk.Checkbutton(panel, text="边缘增强点", variable=self.edge_dots).pack(anchor="w", **pad)
         ttk.Checkbutton(panel, text="Horror-vacui 背景填充", variable=self.bg_fill).pack(anchor="w", **pad)
         ttk.Checkbutton(panel, text="语义感知 (前景/背景双色)", variable=self.semantic_aware).pack(anchor="w", **pad)
+        # 纹理流线布点: 位置随表面纹理走向 (结构张量流线)
+        ttk.Label(panel, text="— 纹理流线布点 —",
+                  foreground="#484").pack(anchor="w", padx=6, pady=(6, 0))
+        ttk.Checkbutton(panel, text="沿纹理走向布点 (流线追踪)",
+                        variable=self.flow_dots).pack(anchor="w", **pad)
+        for key, label, lo, hi, default in (
+                ("flow_spacing", "流线点间距", 3.0, 30.0, 8.0),
+                ("flow_min_coherence", "一致性阈值", 0.05, 0.9, 0.3)):
+            row = ttk.Frame(panel)
+            row.pack(fill="x", **pad)
+            ttk.Label(row, text=label, width=12).pack(side="left")
+            var = tk.DoubleVar(value=default)
+            self._sliders[key] = var
+            ttk.Scale(row, from_=lo, to=hi, variable=var,
+                      length=120).pack(side="left", fill="x", expand=True)
+            ttk.Label(row, width=5,
+                      textvariable=self._fmt_var(var, hi)).pack(side="left")
+        # 结构曲线布点: 脊线/谷线/坡折线 (位置贴结构曲线)
+        ttk.Label(panel, text="— 结构曲线布点 —",
+                  foreground="#446").pack(anchor="w", padx=6, pady=(6, 0))
+        self.structure_lines = tk.StringVar(value="none")
+        struct_combo = ttk.Combobox(
+            panel, state="readonly",
+            values=list(STRUCTURE_SOURCES.keys()),
+            textvariable=self.structure_lines)
+        struct_combo.pack(fill="x", **pad)
+        ttk.Label(panel, textvariable=self._struct_desc_var(),
+                  wraplength=260, foreground="#666").pack(anchor="w", **pad)
+        row = ttk.Frame(panel)
+        row.pack(fill="x", **pad)
+        ttk.Label(row, text="结构线点间距", width=12).pack(side="left")
+        var = tk.DoubleVar(value=8.0)
+        self._sliders["line_spacing"] = var
+        ttk.Scale(row, from_=3.0, to=30.0, variable=var,
+                  length=120).pack(side="left", fill="x", expand=True)
+        ttk.Label(row, width=5,
+                  textvariable=self._fmt_var(var, 30.0)).pack(side="left")
         # seed
         row = ttk.Frame(panel)
         row.pack(fill="x", **pad)
@@ -502,6 +572,14 @@ class PolkaApp(tk.Tk):
         def update(*_):
             var.set(FEATURES.get(self.feature.get(), ""))
         self.feature.trace_add("write", update)
+        update()
+        return var
+
+    def _struct_desc_var(self):
+        var = tk.StringVar()
+        def update(*_):
+            var.set(STRUCTURE_SOURCES.get(self.structure_lines.get(), ""))
+        self.structure_lines.trace_add("write", update)
         update()
         return var
 
@@ -570,6 +648,8 @@ class PolkaApp(tk.Tk):
                 r_max=self._sliders["r_max"].get(),
                 alpha=self._sliders["alpha"].get(),
                 sigma=self._sliders["sigma"].get(),
+                mod_period=self._sliders["mod_period"].get(),
+                extrema_window=int(self._sliders["extrema_window"].get()),
                 region=region,
                 seed=seed)
         except Exception as e:
@@ -618,6 +698,13 @@ class PolkaApp(tk.Tk):
             "feature": self.feature.get(),
             "prune": self.prune.get(),
             "prune_gap": self._sliders["prune_gap"].get(),
+            "mod_period": self._sliders["mod_period"].get(),
+            "extrema_window": int(self._sliders["extrema_window"].get()),
+            "flow_dots": self.flow_dots.get(),
+            "flow_spacing": self._sliders["flow_spacing"].get(),
+            "flow_min_coherence": self._sliders["flow_min_coherence"].get(),
+            "structure_lines": self.structure_lines.get(),
+            "line_spacing": self._sliders["line_spacing"].get(),
             "edge_dots": self.edge_dots.get(),
             "bg_fill": self.bg_fill.get(),
             "bg_spacing": self._sliders["bg_spacing"].get(),
@@ -664,6 +751,13 @@ class PolkaApp(tk.Tk):
                 feature=params["feature"],
                 prune=params["prune"],
                 prune_gap=params["prune_gap"],
+                mod_period=params["mod_period"],
+                extrema_window=params["extrema_window"],
+                flow_dots=params["flow_dots"],
+                flow_spacing=params["flow_spacing"],
+                flow_min_coherence=params["flow_min_coherence"],
+                structure_lines=params["structure_lines"],
+                line_spacing=params["line_spacing"],
                 edge_dots=params["edge_dots"],
                 bg_fill=params["bg_fill"],
                 bg_spacing=params["bg_spacing"],
@@ -678,9 +772,14 @@ class PolkaApp(tk.Tk):
         self.selected_dot = None
         self.invalidate_render()
         self.canvas.refresh()
+        extra = ""
+        if stats.get('n_flow'):
+            extra += f" flow={stats['n_flow']}"
+        if stats.get('n_line'):
+            extra += f" line={stats['n_line']}"
         self.update_status(
             f"{stats['n_dots']} 点 (fg={stats['n_fg']} bg={stats['n_bg']} "
-            f"edge={stats['n_edge']}), 半径 {stats['r_min']:.1f}-{stats['r_max']:.1f}px, "
+            f"edge={stats['n_edge']}{extra}), 半径 {stats['r_min']:.1f}-{stats['r_max']:.1f}px, "
             f"{dt:.1f}s")
 
     # ------------------------------------------------------------------
@@ -698,6 +797,37 @@ class PolkaApp(tk.Tk):
             self._render_cache = self.doc.render(palette=self.palette.get())
             self._render_dirty = False
         return self._render_cache
+
+    def get_view(self) -> np.ndarray | None:
+        """按当前视图模式合成画布底图 (效果/原图/深度/叠加).
+
+        - original: 原图
+        - depth:    深度图 INFERNO 伪彩 (无深度结果时用亮度伪深度
+                    即时预览, 不改动文档状态)
+        - overlay:  原图 × 效果图按「叠加不透明度」alpha 混合
+        - result:   效果图 (默认)
+        """
+        if self.doc.image is None:
+            return None
+        mode = self.view_mode.get()
+        if mode == "original":
+            return self.doc.image
+        if mode == "depth":
+            d = self.doc.d_norm
+            if d is None:
+                from ..ops.depth import normalize_depth
+                d = normalize_depth(self.doc.gray.astype(np.float32) / 255.0)
+            vis = cv2.applyColorMap(
+                (np.clip(d, 0.0, 1.0) * 255).astype(np.uint8),
+                cv2.COLORMAP_INFERNO)
+            return cv2.cvtColor(vis, cv2.COLOR_BGR2RGB)
+        result = self.get_render()
+        if result is None:
+            return self.doc.image
+        if mode == "overlay":
+            a = float(np.clip(self.overlay_alpha.get(), 0.0, 1.0))
+            return cv2.addWeighted(self.doc.image, 1.0 - a, result, a, 0.0)
+        return result
 
     def after_edit(self):
         self.canvas.refresh()
@@ -728,9 +858,12 @@ class PolkaApp(tk.Tk):
         if msg:
             self.status_var.set(msg)
         else:
+            view_label = dict(self._VIEW_LABELS).get(
+                self.view_mode.get(), "?")
             self.status_var.set(
                 f"缩放 {self.canvas.zoom:.0%} | "
                 f"{len(self.doc.dots)} 点 | "
+                f"视图: {view_label} | "
                 f"工具: {self.tool.get()}")
 
 

@@ -4,6 +4,8 @@
  * 一支"笔"沿曲线渐次描画, 完成后驻留、淡出, 再生成新纹样; 点击立即换新。
  */
 
+import { i18n, t } from '../i18n.js'
+
 export class PatternDemo {
   constructor(canvas) {
     this.canvas = canvas
@@ -130,7 +132,8 @@ export class PatternDemo {
     ctx.fillStyle = 'rgba(242,226,220,0.6)'
     ctx.font = '11px "Cascadia Code", Consolas, monospace'
     ctx.textAlign = 'center'
-    ctx.fillText(`${this.folds}-fold · ${this.harmonics.length} harmonics`, cx, h - 12)
+    ctx.direction = i18n.lang === 'ar' ? 'rtl' : 'ltr'
+    ctx.fillText(t('demo.pattern.summary', { folds: this.folds, count: this.harmonics.length }), cx, h - 12)
   }
 
   start() {

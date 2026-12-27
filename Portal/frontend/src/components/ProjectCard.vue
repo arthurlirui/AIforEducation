@@ -2,6 +2,7 @@
 /** ProjectCard — one tonal material surface, shared by the home and collection grids. */
 import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { localized } from '../locale.js'
 
 const props = defineProps({
   project: { type: Object, required: true },
@@ -10,7 +11,9 @@ const props = defineProps({
 })
 
 const { t, locale } = useI18n()
-const name = computed(() => locale.value === 'zh' ? props.project.name_zh : props.project.name_en)
+const name = computed(() => localized(props.project, 'name', locale.value))
+const tagline = computed(() => localized(props.project, 'tagline', locale.value))
+const showTechnicalName = computed(() => name.value !== props.project.name_en)
 </script>
 
 <template>
@@ -29,7 +32,8 @@ const name = computed(() => locale.value === 'zh' ? props.project.name_zh : prop
       <span class="idx">{{ String(index + 1).padStart(2, '0') }}</span>
     </span>
     <span class="name">{{ name }}</span>
-    <span class="tagline">{{ locale === 'zh' ? project.tagline_zh : project.tagline_en }}</span>
+    <span v-if="showTechnicalName" class="technical-name">{{ project.name_en }}</span>
+    <span class="tagline">{{ tagline }}</span>
     <span class="card-foot">
       <span class="cat">{{ t(`projects.${project.category}`) }}</span>
       <span class="go" aria-hidden="true">
@@ -62,7 +66,7 @@ const name = computed(() => locale.value === 'zh' ? props.project.name_zh : prop
 }
 .cell:hover { transform: translateY(-4px); background: var(--surface-high); box-shadow: var(--shadow-hover); text-decoration: none; }
 .cell:hover::before { opacity: 1; }
-.card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 23px; }
+.card-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 23px; }
 .glyph {
   display: inline-flex; align-items: center; justify-content: center;
   width: 46px; height: 46px; flex-shrink: 0;
@@ -72,14 +76,25 @@ const name = computed(() => locale.value === 'zh' ? props.project.name_zh : prop
 }
 .glyph svg { width: 25px; height: 25px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
 .idx { color: var(--text-faint); font-family: var(--font-mono); font-size: 11px; letter-spacing: 0.05em; }
-.name { margin-bottom: 9px; font-family: var(--font-display); font-size: 23px; font-weight: 600; letter-spacing: -0.035em; line-height: 1.3; }
+.name { margin-bottom: 4px; font-family: var(--font-display); font-size: 25px; font-weight: 600; letter-spacing: -0.03em; line-height: 1.3; overflow-wrap: anywhere; }
+.technical-name {
+  margin-bottom: 11px;
+  color: var(--text-faint);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
 .tagline { color: var(--text-dim); font-size: 13px; line-height: 1.75; }
 .card-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: auto; padding-top: 24px; }
 .cat { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: var(--surface-highest); color: var(--text-dim); font-size: 11px; font-weight: 500; }
 .go { display: inline-flex; align-items: center; gap: 5px; color: var(--primary); font-size: 12px; font-weight: 600; }
-.go svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--duration-short); }
+.go svg { width: 18px; height: 18px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--duration-short); }
 .cell:hover .go svg { transform: translate(2px, -2px); }
 .cell.big .name { font-size: 28px; }
+:dir(rtl) .cell:hover .go svg { transform: translate(-2px, -2px); }
+:dir(rtl) .technical-name { direction: ltr; text-align: end; }
 @media (max-width: 480px) {
   .cell { min-height: 248px; padding: 21px; border-radius: 24px; }
   .go > span { font-size: 11px; }
