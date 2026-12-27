@@ -224,7 +224,7 @@ class WirelessSource(ContentSource):
             Section(
                 title="无线信道模型",
                 body_md="多径效应导致信号经不同路径到达接收端，产生时延扩展和衰落。信道冲激响应描述这一特性。",
-                formula=r"h(t) = \sum_{i} \\alpha_i\, \\delta(t - \\tau_i)",
+                formula=r"h(t) = \sum_{i} \alpha_i\, \delta(t - \tau_i)",
                 code_blocks=[{"lang": "python", "src":
                     "import numpy as np\n# 多径信道：3条路径，不同时延和增益\npaths = [(0, 1.0), (3, 0.5), (6, 0.2)]\nh = np.zeros(10)\nfor delay, gain in paths:\n    h[delay] = gain\nprint(h)"}],
             ),
