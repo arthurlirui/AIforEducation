@@ -274,7 +274,7 @@ async function cancelPayment() {
     } else if (current.kind === 'order') {
       await marketApi.cancelOrder(current.id)
     }
-  } catch { /* pending states expire automatically */ }
+  } catch { /* 后端对超时未支付的展位/订单有 30 分钟 TTL 自动过期（market.py _expire_stale），此处取消失败可安全忽略 */ }
   await store.refresh()
   syncScene()
   await loadMine()

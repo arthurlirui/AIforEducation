@@ -205,6 +205,15 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         CREATE INDEX IF NOT EXISTS idx_installations_slot ON installations(slot_id, status);
         CREATE INDEX IF NOT EXISTS idx_orders_installation ON orders(installation_id, status);
         CREATE INDEX IF NOT EXISTS idx_derivatives_created ON derivatives(created_at);
+        -- 并发防护（Bug 2）：FastAPI 同步路由走线程池，"先查后插"在并发下会同时通过检查。
+        -- 这里用部分唯一索引在写入层兜底：同一展位最多一条"占用中"记录（待付租金/展出中/已售），
+        -- 业务层捕获 IntegrityError 后返回与现有语义一致的 409。
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_installations_slot_blocking
+            ON installations(slot_id) WHERE status IN ('pending_payment','active','sold');
+        -- 同理：同一作品最多一笔"未取消"订单（待支付/已支付/已发货/已收货），
+        -- 杜绝并发下同作品双订单、双"支付"。
+        CREATE UNIQUE INDEX IF NOT EXISTS ux_orders_installation_open
+            ON orders(installation_id) WHERE status != 'cancelled';
         """
     )
 
@@ -340,9 +349,23 @@ def _expire_stale(conn: sqlite3.Connection, now: datetime) -> None:
                 "UPDATE rent_orders SET status='cancelled' WHERE id=? AND status='pending_payment'",
                 (row["rent_order_id"],),
             )
+    # Bug 1 修复：作品的待支付订单与展位租金共用同一个 TTL（PENDING_TTL_MINUTES）。
+    # 买家创建订单后放弃支付时，超时订单自动取消，作品重新回到可购买状态，
+    # 避免 pending_payment 订单永久占住作品。取消后同时释放部分唯一索引的占用位。
+    stale_orders = conn.execute(
+        "SELECT id FROM orders WHERE status='pending_payment' AND created_at <= ?",
+        (cutoff,),
+    ).fetchall()
+    for row in stale_orders:
+        conn.execute(
+            "UPDATE orders SET status='cancelled', cancelled_at=? WHERE id=? AND status='pending_payment'",
+            (_iso(now), row["id"]),
+        )
+    # 展出结束（active）让出展位；售出（sold）的作品在租金到期后同样让位
+    # （Bug 3 兜底：订单仍继续履约，只是展位回到可租状态，避免 sold 永久占坑）。
     conn.execute(
         "UPDATE installations SET status='expired', updated_at=? "
-        "WHERE status='active' AND ends_at IS NOT NULL AND ends_at <= ?",
+        "WHERE status IN ('active','sold') AND ends_at IS NOT NULL AND ends_at <= ?",
         (_iso(now), _iso(now)),
     )
 
@@ -507,15 +530,20 @@ def create_installation(user: dict, payload: dict) -> dict:
             _expire_stale(conn, now)
             if _blocking_installation(conn, slot["id"]):
                 raise ConflictError("该展位已被占用，请选择其他展位")
-            conn.execute(
-                "INSERT INTO installations(id, slot_id, user_id, title, description, image_file, width_cm, height_cm, "
-                "price_cents, currency, status, rent_order_id, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
-                (
-                    installation_id, slot["id"], user["id"], payload["title"], payload["description"], image_file,
-                    payload.get("width_cm"), payload.get("height_cm"), payload["price_cents"], CURRENCY,
-                    "pending_payment", rent_order_id, created, created,
-                ),
-            )
+            try:
+                conn.execute(
+                    "INSERT INTO installations(id, slot_id, user_id, title, description, image_file, width_cm, height_cm, "
+                    "price_cents, currency, status, rent_order_id, created_at, updated_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                    (
+                        installation_id, slot["id"], user["id"], payload["title"], payload["description"], image_file,
+                        payload.get("width_cm"), payload.get("height_cm"), payload["price_cents"], CURRENCY,
+                        "pending_payment", rent_order_id, created, created,
+                    ),
+                )
+            except sqlite3.IntegrityError as exc:
+                # 并发兜底：检查与写入之间展位被其他请求抢先占用时，
+                # 由部分唯一索引 ux_installations_slot_blocking 拦下，返回与上方一致的 409。
+                raise ConflictError("该展位已被占用，请选择其他展位") from exc
             conn.execute(
                 "INSERT INTO rent_orders(id, installation_id, slot_id, user_id, days, amount_cents, currency, status, created_at) "
                 "VALUES(?,?,?,?,?,?,?,?,?)",
@@ -543,10 +571,14 @@ def pay_rent(user: dict, rent_order_id: str) -> dict:
         starts_at = now
         ends_at = now + timedelta(days=rent["days"])
         ref = _sandbox_ref("rent")
-        conn.execute(
-            "UPDATE rent_orders SET status='paid', payment_ref=?, paid_at=?, starts_at=?, ends_at=? WHERE id=?",
+        paid = conn.execute(
+            "UPDATE rent_orders SET status='paid', payment_ref=?, paid_at=?, starts_at=?, ends_at=? "
+            "WHERE id=? AND status='pending_payment'",
             (ref, _iso(now), _iso(starts_at), _iso(ends_at), rent_order_id),
         )
+        # 并发兜底：两个请求同时通过上方检查时，只有第一个 UPDATE 生效，第二个在此返回 409。
+        if paid.rowcount != 1:
+            raise ConflictError("该租金订单当前不可支付")
         conn.execute(
             "UPDATE installations SET status='active', starts_at=?, ends_at=?, updated_at=? WHERE id=?",
             (_iso(starts_at), _iso(ends_at), _iso(now), rent["installation_id"]),
@@ -621,14 +653,19 @@ def create_order(user: dict, payload: dict) -> dict:
             raise ConflictError("已有买家正在支付该作品，请稍后再试")
         order_id = uuid4().hex
         created = _iso(now)
-        conn.execute(
-            "INSERT INTO orders(id, installation_id, buyer_id, seller_id, amount_cents, currency, status, "
-            "shipping_name, shipping_phone, shipping_address, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
-            (
-                order_id, inst["id"], user["id"], inst["user_id"], inst["price_cents"], inst["currency"],
-                "pending_payment", payload["shipping_name"], payload["shipping_phone"], payload["shipping_address"], created,
-            ),
-        )
+        try:
+            conn.execute(
+                "INSERT INTO orders(id, installation_id, buyer_id, seller_id, amount_cents, currency, status, "
+                "shipping_name, shipping_phone, shipping_address, created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?)",
+                (
+                    order_id, inst["id"], user["id"], inst["user_id"], inst["price_cents"], inst["currency"],
+                    "pending_payment", payload["shipping_name"], payload["shipping_phone"], payload["shipping_address"], created,
+                ),
+            )
+        except sqlite3.IntegrityError as exc:
+            # 并发兜底：检查与写入之间已有其他买家下单时，
+            # 由部分唯一索引 ux_orders_installation_open 拦下，返回与上方一致的 409。
+            raise ConflictError("已有买家正在支付该作品，请稍后再试") from exc
         row = conn.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
         return {"order": _order_public(row, conn, user["id"])}
 
@@ -645,10 +682,13 @@ def pay_order(user: dict, order_id: str) -> dict:
         if row["status"] != "pending_payment":
             raise ConflictError("该订单当前不可支付")
         ref = _sandbox_ref("order")
-        conn.execute(
-            "UPDATE orders SET status='paid', payment_ref=?, paid_at=? WHERE id=?",
+        paid = conn.execute(
+            "UPDATE orders SET status='paid', payment_ref=?, paid_at=? WHERE id=? AND status='pending_payment'",
             (ref, _iso(now), order_id),
         )
+        # 并发兜底：同时到达的两笔支付只有一笔生效，避免同一订单被"双支付"。
+        if paid.rowcount != 1:
+            raise ConflictError("该订单当前不可支付")
         conn.execute(
             "UPDATE installations SET status='sold', updated_at=? WHERE id=?",
             (_iso(now), row["installation_id"]),
@@ -667,10 +707,13 @@ def ship_order(user: dict, order_id: str, carrier: str, tracking_no: str) -> dic
             raise ForbiddenError("只有卖家可以填写发货信息")
         if row["status"] != "paid":
             raise ConflictError("订单尚未付款或已发货")
-        conn.execute(
-            "UPDATE orders SET status='shipped', carrier=?, tracking_no=?, shipped_at=? WHERE id=?",
+        shipped = conn.execute(
+            "UPDATE orders SET status='shipped', carrier=?, tracking_no=?, shipped_at=? WHERE id=? AND status='paid'",
             (carrier, tracking_no, _iso(now), order_id),
         )
+        # 并发兜底：重复发货请求只有第一次生效。
+        if shipped.rowcount != 1:
+            raise ConflictError("订单尚未付款或已发货")
         updated = conn.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
         return {"order": _order_public(updated, conn, user["id"])}
 
@@ -685,9 +728,19 @@ def deliver_order(user: dict, order_id: str) -> dict:
             raise ForbiddenError("只有买家可以确认收货")
         if row["status"] != "shipped":
             raise ConflictError("卖家尚未发货，无法确认收货")
-        conn.execute(
-            "UPDATE orders SET status='delivered', delivered_at=? WHERE id=?",
+        delivered = conn.execute(
+            "UPDATE orders SET status='delivered', delivered_at=? WHERE id=? AND status='shipped'",
             (_iso(now), order_id),
+        )
+        # 并发兜底：重复确认收货只有第一次生效。
+        if delivered.rowcount != 1:
+            raise ConflictError("卖家尚未发货，无法确认收货")
+        # Bug 3 修复：交易闭环后释放展位。产品语义是"已发货作品即离墙"
+        # （gallery 在 shipped/delivered 后不再展示），确认收货意味着交易彻底结束，
+        # sold 展位没有任何继续占用的理由——让展位回到可租状态，展位池不再单调减少。
+        conn.execute(
+            "UPDATE installations SET status='expired', updated_at=? WHERE id=? AND status='sold'",
+            (_iso(now), row["installation_id"]),
         )
         updated = conn.execute("SELECT * FROM orders WHERE id=?", (order_id,)).fetchone()
         return {"order": _order_public(updated, conn, user["id"])}
@@ -705,10 +758,13 @@ def cancel_order(user: dict, order_id: str) -> dict:
         if row["status"] not in {"pending_payment", "paid"}:
             raise ConflictError("订单已发货或已结束，无法取消")
         was_paid = row["status"] == "paid"
-        conn.execute(
-            "UPDATE orders SET status='cancelled', cancelled_at=? WHERE id=?",
+        cancelled = conn.execute(
+            "UPDATE orders SET status='cancelled', cancelled_at=? WHERE id=? AND status IN ('pending_payment','paid')",
             (_iso(now), order_id),
         )
+        # 并发兜底：与支付并发时只有一方的状态迁移生效。
+        if cancelled.rowcount != 1:
+            raise ConflictError("订单已发货或已结束，无法取消")
         if was_paid:
             inst = conn.execute("SELECT * FROM installations WHERE id=?", (row["installation_id"],)).fetchone()
             next_status = "active" if inst and inst["ends_at"] and inst["ends_at"] > _iso(now) else "expired"

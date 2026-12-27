@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import base64
+import threading
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -9,6 +11,7 @@ from fastapi.testclient import TestClient
 
 from app import config
 from app.main import create_app
+from app.services import market as market_service
 
 PNG_BYTES = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
 WEBM_BYTES = b"\x1a\x45\xdf\xa3" + b"\x00" * 48
@@ -195,6 +198,159 @@ def test_paid_order_cancellation_returns_work_to_sale(client):
     assert cancelled.json()["order"]["status"] == "cancelled"
     gallery = client.get("/api/market/gallery").json()
     assert len(gallery) == 1 and gallery[0]["status"] == "active"
+
+
+# ---------- 回归测试：待支付订单 TTL / 并发占用 / sold 展位释放 ----------
+
+def _run_concurrently(count, attempt):
+    """真并发：启动 count 个线程，用 Barrier 对齐起跑线后同时执行 attempt(i)，收集各自结果。"""
+    barrier = threading.Barrier(count)
+    outcomes = [None] * count
+
+    def runner(index):
+        barrier.wait()
+        try:
+            outcomes[index] = attempt(index)
+        except Exception as exc:  # pragma: no cover - 出现意外错误时保留类型便于定位
+            outcomes[index] = f"unexpected:{type(exc).__name__}:{exc}"
+
+    threads = [threading.Thread(target=runner, args=(index,)) for index in range(count)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join(timeout=60)
+    return outcomes
+
+
+def test_stale_pending_orders_expire_and_release_artwork(client, monkeypatch):
+    """Bug 1：pending_payment 订单超过 TTL 自动取消，作品重新可被其他买家购买。"""
+    seller = register(client, "ttl-seller@example.com", "Seller")
+    buyer = register(client, "ttl-buyer@example.com", "Buyer")
+    rival = register(client, "ttl-rival@example.com", "Rival")
+    installed = rent_booth(client, seller["token"], "booth-04", 7)["installation"]
+    shipping = {"installation_id": installed["id"], "shipping_name": "Collector", "shipping_phone": "13800000000", "shipping_address": "上海市徐汇区某某路 100 号"}
+    created = client.post("/api/market/orders", headers=auth(buyer["token"]), json=shipping).json()["order"]
+
+    # TTL 内：作品仍被待支付订单占用，其他买家被拒（既有语义不变）。
+    assert client.post("/api/market/orders", headers=auth(rival["token"]), json=shipping).status_code == 409
+
+    # 超过 TTL（与展位租金共用 PENDING_TTL_MINUTES）：下一次请求自动取消旧订单并放行新买家。
+    real_now = market_service._now
+    monkeypatch.setattr(market_service, "_now", lambda: real_now() + timedelta(minutes=market_service.PENDING_TTL_MINUTES + 1))
+    fresh = client.post("/api/market/orders", headers=auth(rival["token"]), json=shipping)
+    assert fresh.status_code == 200, fresh.text
+
+    # 原买家的订单已被标记为取消（带 cancelled_at），而不是永远卡在待支付。
+    mine = client.get("/api/market/me/orders", headers=auth(buyer["token"])).json()["orders"]
+    by_id = {order["id"]: order for order in mine}
+    assert by_id[created["id"]]["status"] == "cancelled"
+    assert by_id[created["id"]]["cancelled_at"]
+
+
+def test_concurrent_booth_claims_yield_single_installation(client):
+    """Bug 2：并发抢租同一展位，只有 1 个请求成功，其余收到 409 语义的 ConflictError。"""
+    users = [register(client, f"racer-{index}@example.com", f"Racer {index}")["user"] for index in range(6)]
+    payload = {
+        "slot_id": "booth-05",
+        "title": "并发抢位测试",
+        "description": "同一展位的并发下单必须只成功一次。",
+        "price_cents": 9900,
+        "days": 7,
+        "image": data_url(PNG_BYTES),
+    }
+
+    def attempt(index):
+        try:
+            market_service.create_installation(users[index], payload)
+            return "created"
+        except market_service.ConflictError:
+            return "conflict"
+
+    outcomes = _run_concurrently(len(users), attempt)
+    assert outcomes.count("created") == 1, outcomes
+    assert outcomes.count("conflict") == len(users) - 1, outcomes
+
+    # API 视角：展位被唯一赢家占用（ConflictError 在路由层映射为 409）。
+    slots = {slot["id"]: slot for slot in client.get("/api/market/slots").json()["slots"]}
+    assert not slots["booth-05"]["available"]
+    assert slots["booth-05"]["installation"]["title"] == "并发抢位测试"
+
+
+def test_concurrent_orders_yield_single_open_order(client):
+    """Bug 2：并发购买同一作品，只有 1 笔订单成立，其余收到 409 语义的 ConflictError。"""
+    seller = register(client, "speed-seller@example.com", "Seller")
+    buyers = [register(client, f"speed-{index}@example.com", f"Speed {index}")["user"] for index in range(6)]
+    installed = rent_booth(client, seller["token"], "booth-07", 7)["installation"]
+
+    def attempt(index):
+        try:
+            market_service.create_order(buyers[index], {
+                "installation_id": installed["id"],
+                "shipping_name": f"买家 {index}",
+                "shipping_phone": "",
+                "shipping_address": "北京市朝阳区某某路 8 号",
+            })
+            return "created"
+        except market_service.ConflictError:
+            return "conflict"
+
+    outcomes = _run_concurrently(len(buyers), attempt)
+    assert outcomes.count("created") == 1, outcomes
+    assert outcomes.count("conflict") == len(buyers) - 1, outcomes
+
+    # 卖家视角只有一笔待支付订单，不存在"同作品双订单"。
+    seller_orders = client.get("/api/market/me/orders", headers=auth(seller["token"])).json()["orders"]
+    assert len(seller_orders) == 1 and seller_orders[0]["status"] == "pending_payment"
+
+
+def test_delivery_releases_booth_for_new_rental(client):
+    """Bug 3：确认收货后 sold 展位释放，展位池不再单调减少，新艺术家可立即租用。"""
+    seller = register(client, "deal-seller@example.com", "Seller")
+    buyer = register(client, "deal-buyer@example.com", "Buyer")
+    installed = rent_booth(client, seller["token"], "booth-03", 7)["installation"]
+    order = client.post("/api/market/orders", headers=auth(buyer["token"]), json={"installation_id": installed["id"], "shipping_name": "Collector", "shipping_address": "上海市某某路 100 号"}).json()["order"]
+    assert client.post(f"/api/market/orders/{order['id']}/pay", headers=auth(buyer["token"])).status_code == 200
+
+    # 售出但未发货：作品仍"在展"（sold 占用展位，gallery 显示已售标签）——既有语义保留。
+    slots = {slot["id"]: slot for slot in client.get("/api/market/slots").json()["slots"]}
+    assert not slots["booth-03"]["available"]
+    assert slots["booth-03"]["installation"]["status"] == "sold"
+    assert [item["status"] for item in client.get("/api/market/gallery").json()] == ["sold"]
+
+    assert client.post(f"/api/market/orders/{order['id']}/ship", headers=auth(seller["token"]), json={"carrier": "顺丰速运", "tracking_no": "SF123456789"}).status_code == 200
+    assert client.post(f"/api/market/orders/{order['id']}/deliver", headers=auth(buyer["token"])).status_code == 200
+
+    # 确认收货后：展位回到可租状态，gallery 清空，交易记录保留。
+    slots = {slot["id"]: slot for slot in client.get("/api/market/slots").json()["slots"]}
+    assert slots["booth-03"]["available"] and slots["booth-03"]["installation"] is None
+    assert client.get("/api/market/gallery").json() == []
+    mine = client.get("/api/market/me/installations", headers=auth(seller["token"])).json()["installations"]
+    assert mine[0]["status"] == "expired" and mine[0]["sale_order"]["status"] == "delivered"
+
+    # 展位被释放后可立即被新艺术家租下。
+    newcomer = register(client, "deal-new@example.com", "Newcomer")
+    assert rent_booth(client, newcomer["token"], "booth-03", 7)["installation"]["status"] == "active"
+
+
+def test_sold_booth_released_when_rent_period_ends(client, monkeypatch):
+    """Bug 3 兜底：售出后长期未确认收货，租金到期时 sold 展位同样让位（订单履约不受影响）。"""
+    seller = register(client, "hold-seller@example.com", "Seller")
+    buyer = register(client, "hold-buyer@example.com", "Buyer")
+    installed = rent_booth(client, seller["token"], "booth-08", 7)["installation"]
+    order = client.post("/api/market/orders", headers=auth(buyer["token"]), json={"installation_id": installed["id"], "shipping_name": "Collector", "shipping_address": "上海市某某路 100 号"}).json()["order"]
+    assert client.post(f"/api/market/orders/{order['id']}/pay", headers=auth(buyer["token"])).status_code == 200
+
+    # 租期（7 天）结束后：下一次请求让 sold 展位过期释放。
+    real_now = market_service._now
+    monkeypatch.setattr(market_service, "_now", lambda: real_now() + timedelta(days=8))
+    slots = {slot["id"]: slot for slot in client.get("/api/market/slots").json()["slots"]}
+    assert slots["booth-08"]["available"]
+
+    # 订单本身不受展位释放影响：仍是已支付待发货，且可以继续完成发货 / 确认收货。
+    orders = client.get("/api/market/me/orders", headers=auth(buyer["token"])).json()["orders"]
+    assert orders[0]["status"] == "paid" and orders[0]["can_pay"] is False
+    assert client.post(f"/api/market/orders/{order['id']}/ship", headers=auth(seller["token"]), json={"carrier": "顺丰速运", "tracking_no": "SF987654321"}).status_code == 200
+    assert client.post(f"/api/market/orders/{order['id']}/deliver", headers=auth(buyer["token"])).status_code == 200
 
 
 def test_remix_derivatives_and_publication_audit(client):
