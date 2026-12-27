@@ -67,3 +67,5 @@ OilPaintingStudio/tests/_tmp_projects/
 # Portal runtime commerce data (SQLite + uploaded artworks/assets)
 Portal/backend/.e2e-data/
 Portal/backend/app/data/uploads/
+/.tmp_check
+/.zcode/plans
