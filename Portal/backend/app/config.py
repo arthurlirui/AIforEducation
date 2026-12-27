@@ -108,3 +108,24 @@ def seedance_model_label(model_id: str) -> str:
 def repo_root() -> Path:
     """仓库根目录 (env PORTAL_REPO_ROOT 可覆盖, 测试用)。"""
     return Path(os.environ.get("PORTAL_REPO_ROOT", str(_PORTAL_DIR.parent))).resolve()
+
+
+# ---------------- 波点生成实验台 (DotArtKit 通道) ----------------
+DOTART_OUT_DIR_DEFAULT = _PORTAL_DIR / "backend" / "generated" / "dotart"
+
+
+def dotart_out_dir() -> Path:
+    """波点生成任务 (输入图 + 成品 + 元数据) 的落盘目录 (默认 gitignore)。"""
+    return Path(os.environ.get("PORTAL_DOTART_OUT_DIR", str(DOTART_OUT_DIR_DEFAULT))).resolve()
+
+
+def dotartkit_dir() -> Path:
+    """DotArtKit 包目录 (默认仓库根下兄弟目录; env 可覆盖指向别处)。"""
+    return Path(os.environ.get(
+        "PORTAL_DOTARTKIT_PATH", str(repo_root() / "DotArtKit"),
+    )).resolve()
+
+
+def dotart_device() -> str:
+    """kusama_depth 的推理设备 (ultralytics 设备串, 如 "0" / "cpu")。"""
+    return os.environ.get("PORTAL_DOTART_DEVICE", "0").strip() or "0"

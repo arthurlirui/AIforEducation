@@ -23,10 +23,11 @@ Portal/
 │   ├── app/services/            content (JSON 加载/查询/统计) + media (探测/白名单)
 │   │   ├── video_providers.py   图生视频引擎适配: Seedance (Ark) + ComfyUI
 │   │   ├── video_jobs.py        任务校验/落盘/提交/轮询与超时
+│   │   ├── dotart.py            波点生成通道: DotArtKit 懒加载/能力探测/同步生成落盘
 │   │   └── video_templates/     内置 LTX / Wan 图生视频 API 工作流模板
-│   ├── app/routers/             health / content / media / video (图生视频)
+│   ├── app/routers/             health / content / media / video (图生视频) / dotart (波点)
 │   ├── app/main.py              create_app + SPA history fallback
-│   └── tests/                   pytest + TestClient (30 测)
+│   └── tests/                   pytest + TestClient (39 测)
 ├── docs/screenshots/            v1 演示页截图 + v2/ 全路由截图 (双主题)
 └── frontend/                    Vue 3 + Vite (dev 5175)
     └── src/
@@ -34,7 +35,7 @@ Portal/
         ├── stores/              pinia: content (全站数据) + ui (主题)
         ├── i18n.js              vue-i18n (默认英语, localStorage 优先), v1 兼容导出
         ├── styles/              tokens.css Material 3 双主题令牌 + base.css 版式 + demos.css 演示工具条
-        ├── three/ demos/        ★ 六个交互演示引擎 (v1 原样保留)
+        ├── three/ demos/        ★ 七个交互演示引擎 (v1 原样保留 + DotSculptDemo 3D 波点)
         ├── components/          VideoMotionLab (首页图生视频实验台) + 导航/卡片/媒体组件
         ├── composables/         useVisible 可见性三通道
         ├── data/showcase.js     灵感展廊数据 (16 条精选外部 demo, 双语, 纯前端静态)
@@ -45,7 +46,7 @@ Portal/
 
 | 项目 | 演示 | 说明 |
 |------|------|------|
-| DotArtKit | Canvas 交互波点生成器 | 5 流派 × 4 配色可切换, 指针扰动, 深度即半径 |
+| DotArtKit | **三标签在线实验台**: 2D Canvas 波点 / 3D 波点雕塑 / 云端高清生成 | 2D: 5 流派 × 4 配色; 3D: 浮雕/球面叶序/体波点云/无限镜屋, 拖拽环绕 + 指针扰动; 云端: 上传图片 → 后端真跑 DotArtKit 7 流派 → 下载 PNG |
 | OilPaintingStudio | Three.js 多层视差油画 + 真实视频/帧序列 | 视频与 121 帧来自 `bak/OilPaintingRevive` 真实管线产物 |
 | ArtRealm3D | Three.js 博物馆墙面 + 画框变体 | 程序化画层, 零图片依赖 |
 | HistorySandbox | Three.js 程序化地形沙盘 | 顶点着色高度场 + 雾 + 山巅旗帜, 拖拽环绕 |
@@ -106,6 +107,30 @@ URL 参数支持 `?theme=light|dark` 与 `?lang=zh|en`（分享指定外观的�
 | GET | `/api/video/jobs/{id}/video` | 成品视频（支持 Range） |
 | GET | `/api/video/jobs/{id}/input` | 输入图预览（也用作视频 poster） |
 
+## 波点艺术实验台（DotArtKit Lab）
+
+DotArtKit 演示页（`/demo/dotartkit`）为三标签实验台：**2D 画布**（浏览器内 5 流派 × 4 配色实时生成）、**3D 雕塑**（Three.js 四模式：2.5D 浮雕 / 球面 Fibonacci 叶序 / 体波点云 / 无限镜屋，拖拽环绕 + 指针射线扰动）、**高清生成**（上传图片 → 后端真跑 DotArtKit → 展示/下载 PNG，含最近生成历史）。
+
+后端把兄弟目录 `DotArtKit/` 懒加载为算法引擎（平台启动零依赖）：能力探测报告各流派可用性与缺依赖原因，参数走白名单校验（越界截断、未知键 400），生成经 `asyncio.to_thread` 防阻塞，任务 JSON + 输入图 + 成品落盘（重启不丢）。`kusama_depth` 需 ultralytics + YOLO26 权重（`conda activate polkadot-art` 启动后端即可点亮），缺依赖时前端自动隐藏该流派并显示原因。
+
+### 引擎配置（环境变量）
+
+| 变量 | 说明 | 默认 |
+|------|------|------|
+| `PORTAL_DOTARTKIT_PATH` | DotArtKit 包目录 | `<repo>/DotArtKit` |
+| `PORTAL_DOTART_DEVICE` | `kusama_depth` 推理设备（ultralytics 设备串） | `0` |
+| `PORTAL_DOTART_OUT_DIR` | 任务 JSON / 输入图 / 成品落盘目录（已 gitignore） | `Portal/backend/generated/dotart` |
+
+### API
+
+| 方法 | 路径 | 说明 |
+|------|------|------|
+| GET | `/api/dotart/status` | 引擎可用性、7 流派可用性与离线原因、双色板列表 |
+| POST | `/api/dotart/generate` | JSON：`image`(data URL ≤30MB)、`mode`、`options`(白名单参数) → 同步生成并返回任务 |
+| GET | `/api/dotart/jobs?limit=12` | 最近生成记录 |
+| GET | `/api/dotart/jobs/{id}/image` | 成品 PNG |
+| GET | `/api/dotart/jobs/{id}/input` | 输入图预览 |
+
 ## 实现要点
 
 - **SPA history fallback**（仓库首例）：vue-router history 模式的深链接（`/project/x`）直刷由后端 catch-all 回 `index.html`；`/api|/media|/pdf|/assets` 前缀与静态文件请求保持自身 404 语义，专项测试覆盖。
@@ -122,6 +147,7 @@ URL 参数支持 `?theme=light|dark` 与 `?lang=zh|en`（分享指定外观的�
 
 ```bash
 cd Portal/backend && py -m pytest  # Windows Python Launcher（其他环境也可直接 pytest）
-# 30 测: 内容结构/项目详情/统计/媒体探测(tmp)/白名单/history fallback
+# 39 测: 内容结构/项目详情/统计/媒体探测(tmp)/白名单/history fallback
 #       + 图生视频 (providers 可用性/Seedance 与 ComfyUI 协议 MockTransport/任务流程与失败/超时/重启恢复/校验)
+#       + 波点生成 (状态探测/模式门控/参数白名单/失败记录/404/重启持久化, 全离线 fake dotartkit)
 ```

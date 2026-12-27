@@ -18,7 +18,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import config
-from .routers import content, health, media, video
+from .routers import content, dotart, health, media, video
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logger = logging.getLogger("portal")
@@ -43,6 +43,7 @@ def create_app() -> FastAPI:
     app.include_router(content.router)
     app.include_router(media.router)
     app.include_router(video.router)
+    app.include_router(dotart.router)
 
     dist = config.DIST_DIR
     index_html = dist / "index.html"

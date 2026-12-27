@@ -4,9 +4,9 @@
  * + 深度即半径映射; 呼吸动画 + 指针扰动。
  */
 
-const STYLES = ['seurat', 'stipple', 'vogel', 'benday', 'polka']
+export const STYLES = ['seurat', 'stipple', 'vogel', 'benday', 'polka']
 
-const PALETTES = [
+export const PALETTES = [
   { id: 'night', bg: '#0d1022', dots: ['#e8b04b', '#f2d27a'], hi: '#f7f0d8', name: '星夜金' },
   { id: 'red', bg: '#0e0a0a', dots: ['#d4403a', '#e87a56'], hi: '#f2e6dc', name: '朱砂' },
   { id: 'teal', bg: '#08131a', dots: ['#4ecdc4', '#8fd8c9'], hi: '#e6f4f1', name: '青瓷' },
@@ -24,7 +24,7 @@ const BLOBS = [
   { x: 0.80, y: 0.20, rx: 0.075, ry: 0.075, w: 1.2, kind: 'moon' },
 ]
 
-function fieldAt(nx, ny) {
+export function fieldAt(nx, ny) {
   // 返回 {inside, depth}: inside 判定 + 深度 (0 远景..1 近景, 用于半径映射)
   let sum = 0
   let isPumpkin = 0

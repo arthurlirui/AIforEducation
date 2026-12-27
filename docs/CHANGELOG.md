@@ -6,6 +6,30 @@
 
 ---
 
+## [1.3.0] — 2026-12-27
+
+Portal 新增**波点艺术在线实验台**：DotArtKit 演示页升级为三标签（2D 画布 / 3D 雕塑 / 云端高清生成），波点艺术首次在浏览器内可玩、可三维、可真算导出。
+
+### 新增
+
+- **Portal backend 波点生成通道**（`/api/dotart/*`）：DotArtKit 懒加载（兄弟目录 import，平台启动零依赖）、能力探测（`GET /status` 报告 7 流派可用性与缺依赖原因）、同步生成落盘（`POST /generate`，data URL 输入 + 参数白名单校验 + 长边 2048 保护，`asyncio.to_thread` 防阻塞）、历史与成品直供（与图生视频实验台同构的 JSON 任务持久化，重启不丢）；`kusama_depth` 自动探测 ultralytics + YOLO26 权重，缺则隐藏并给出原因（`PORTAL_DOTARTKIT_PATH` / `PORTAL_DOTART_DEVICE` / `PORTAL_DOTART_OUT_DIR` 可覆盖）
+- **3D 波点雕塑引擎**（`three/DotSculptDemo.js`，四模式 × 4 配色，InstancedMesh + 拖拽环绕 + 指针射线扰动 + 呼吸脉动）：
+  - `relief` 2.5D 浮雕 — 深度即抬升（复用 2D 密度场 `fieldAt`）
+  - `sphere` 球面 Fibonacci 叶序 — Vogel 螺线的球面版 + 草间双峰半径
+  - `cloud` 体波点云 — 球体均匀采样 + additive 混合 + 射线-点距离斥力
+  - `room` 无限镜屋 — Canvas 程序化波点壁纸五面 + Reflector 镜面背墙 + 悬浮波点镜像倍增
+- **前端三标签实验台**（`DemoDotArt.vue` 重构 + `DemoDotSculpt.vue` + `DotArtCloudPanel.vue`）：2D 画布（原有）/ 3D 雕塑 / 云端高清生成（拖拽上传、流派×双色板×密度×种子、生成轮询、下载 PNG、最近生成缩略图；引擎离线时优雅降级为说明文字）；i18n 中英词条 30+
+- DotArtDemo 导出 `STYLES`/`PALETTES`/`fieldAt` 供 3D 引擎复用
+
+### 验证记录（全部实跑通过）
+
+- 后端 pytest 39 测全绿（新增 `test_dotart.py` 9 测：离线探测/模式门控/白名单截断/参数拒绝/内部错误记录失败任务/404/重启持久化，全离线 fake dotartkit，无 numpy/PIL 依赖）
+- 前端 `npm run build` 通过（three chunk +Reflector 正常打包）
+- 真实 E2E：gs5090 环境启动后端，`kusama_basic` 流派生成 `inputs/cat.jpg` → 21s 出 93KB PNG，历史/下载/输入图直供全通
+- 浏览器 E2E（IAB）：三标签渲染正常，3D 四模式切换零 JS 错误，模拟拖入图片 → 点击生成 → 结果图 890×790 加载成功、历史缩略图就位、全程零 JS 错误
+
+---
+
 ## [1.2.1] — 2026-11-08（第二轮：功能完整性验证）
 
 七个子项目**实启动/实跑功能级验证**（不止单测）：Web 后端逐端点实打、studio/调度器实跑、revive mock 全链路出片、桌面回退逻辑、GestureCoach v2 ingest→diagnose 闭环。全部通过。同日覆盖 DotArtKit 波点再编辑 commit（14c3dd3）。

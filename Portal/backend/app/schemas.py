@@ -111,3 +111,40 @@ class VideoJob(BaseModel):
     created_at: str
     updated_at: str
     completed_at: Optional[str] = None
+
+
+# ---------- 波点生成实验台 ----------
+
+
+class DotArtModeInfo(BaseModel):
+    id: str
+    name: str
+    desc: str
+    deps: list[str]
+    available: bool
+    reason: str = ""
+
+
+class DotArtStatus(BaseModel):
+    available: bool
+    reason: str = ""
+    modes: list[DotArtModeInfo]
+    palettes: list[str]
+
+
+class DotArtGenerateRequest(BaseModel):
+    image: str  # data:image/(png|jpeg|webp);base64,... (前端缩放后)
+    mode: str
+    options: dict = Field(default_factory=dict)
+
+
+class DotArtJob(BaseModel):
+    id: str
+    mode: str
+    options: dict = Field(default_factory=dict)
+    status: Literal["succeeded", "failed"]
+    image_url: Optional[str] = None
+    input_url: Optional[str] = None
+    error: Optional[str] = None
+    elapsed_ms: Optional[int] = None
+    created_at: str
