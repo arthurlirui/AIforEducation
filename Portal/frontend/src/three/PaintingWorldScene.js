@@ -11,6 +11,18 @@ const VIEWS = {
   expanded: { pos: [34, 19, 30], target: [4, 7, -21] },
 }
 
+// 可选键盘漫游: WASD/方向键平移, E/Q 升降 (options.keyboard 开启, 监听在容器上)
+const KEY_MOVES = {
+  KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
+  KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
+  KeyE: 'up', KeyQ: 'down',
+}
+const KEY_SPEED = 24 // 单位/秒
+const _dir = new THREE.Vector3()
+const _right = new THREE.Vector3()
+const _move = new THREE.Vector3()
+const _up = new THREE.Vector3(0, 1, 0)
+
 /** Same Blender world for free exploration and curated camera paths. */
 export class PaintingWorldScene extends ThreeDemo {
   constructor(container, options = {}) { super(container, options) }
@@ -39,7 +51,48 @@ export class PaintingWorldScene extends ThreeDemo {
     this.controls.target.fromArray(VIEWS.overview.target)
     this.controls.addEventListener('start', () => { this.flight = null })
     this.controls.update()
+    this.keys = new Set()
+    if (this.options.keyboard) this._bindKeyboard()
     this.load()
+  }
+
+  _bindKeyboard() {
+    // 容器由调用方设 tabindex=0 聚焦; 未聚焦时不响应, 不劫持页面滚动
+    this._onKeyDown = (event) => {
+      if (!KEY_MOVES[event.code]) return
+      event.preventDefault()
+      this.keys.add(event.code)
+      this.flight = null // 手动移动立即打断镜头飞行
+    }
+    this._onKeyUp = (event) => this.keys.delete(event.code)
+    this._onBlur = () => this.keys.clear()
+    this.container.addEventListener('keydown', this._onKeyDown)
+    this.container.addEventListener('keyup', this._onKeyUp)
+    this.container.addEventListener('blur', this._onBlur)
+  }
+
+  _applyKeyboard(dt) {
+    if (!this.keys?.size) return
+    this.camera.getWorldDirection(_dir)
+    _dir.y = 0
+    if (!_dir.lengthSq()) _dir.set(0, 0, -1)
+    _dir.normalize()
+    _right.crossVectors(_dir, _up).normalize()
+    _move.set(0, 0, 0)
+    for (const code of this.keys) {
+      const move = KEY_MOVES[code]
+      if (move === 'forward') _move.add(_dir)
+      else if (move === 'back') _move.sub(_dir)
+      else if (move === 'right') _move.add(_right)
+      else if (move === 'left') _move.sub(_right)
+      else if (move === 'up') _move.y += 1
+      else if (move === 'down') _move.y -= 1
+    }
+    if (!_move.lengthSq()) return
+    // 相机与目标同向平移: 保持轨道距离, 不与 controls 的 min/max 冲突
+    _move.normalize().multiplyScalar(KEY_SPEED * dt)
+    this.camera.position.add(_move)
+    this.controls.target.add(_move)
   }
 
   async load() {
@@ -93,10 +146,16 @@ export class PaintingWorldScene extends ThreeDemo {
       this.controls.target.lerpVectors(f.targetFrom, f.targetTo, e)
       if (t === 1) this.flight = null
     }
+    this._applyKeyboard(dt)
     this.controls.update()
   }
 
   dispose() {
+    if (this._onKeyDown) {
+      this.container.removeEventListener('keydown', this._onKeyDown)
+      this.container.removeEventListener('keyup', this._onKeyUp)
+      this.container.removeEventListener('blur', this._onBlur)
+    }
     this.controls?.dispose()
     super.dispose()
   }

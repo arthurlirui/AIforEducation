@@ -4,6 +4,8 @@ import { useI18n } from 'vue-i18n'
 import { artilusText } from '../artilus/text.js'
 import { artistLabel, artworkLabel, loadCurated } from '../artilus/content.js'
 import VideoMotionLab from '../components/VideoMotionLab.vue'
+import HomeWorldDemo from '../components/artilus/HomeWorldDemo.vue'
+import { REDUCED_MOTION } from '../three/engine.js'
 
 const { locale } = useI18n()
 const text = computed(() => artilusText[locale.value] || artilusText.en)
@@ -25,11 +27,13 @@ const featuredArtworks = computed(() => {
   const ids = ['starry-night', 'mona-lisa', 'lady-ermine']
   return ids.map(id => catalog.value?.artworks.find(art => art.id === id)).filter(Boolean)
 })
+// kind: link 静态海报跳转 / world 内嵌三维交互演示 / video 内嵌真实渲染 flyover 视频
 const experiences = computed(() => [
-  { step: '01', label: text.value.galleryStep, title: locale.value === 'zh' ? '步入展厅，走近名作' : 'Enter the museum. Meet the work.', body: locale.value === 'zh' ? '自由漫游、聚焦作品、完成观察任务。在一座可编辑的 Blender 美术馆中，观看有了方向和节奏。' : 'Walk through a real Blender museum, focus on a work and discover the questions within its composition.', image: '/artilus/assets/gallery-poster.png', url: '/experience/gallery', action: text.value.gallery, note: 'WASD · RAYCAST · GUIDED TOUR' },
-  { step: '02', label: text.value.reimagineStep, title: locale.value === 'zh' ? '穿过画框，探索画境' : 'Step through the canvas.', body: locale.value === 'zh' ? '从二维名作到可探索的三维世界，沿着丝柏、村庄和星空，重新读懂空间与层次。' : 'Explore the spatial language of The Starry Night through cypress, village and sky, beyond the original frame.', image: '/artilus/assets/world-expanded.png', url: '/experience/reimagine', action: text.value.reimagine, note: 'BLENDER GLB · 3D EXPLORATION' },
-  { step: '03', label: text.value.animationStep, title: locale.value === 'zh' ? '让油画世界，开始讲故事' : 'Let the painted world tell its story.', body: locale.value === 'zh' ? '沿镜头穿行于同一画境，把一幅幅静止的观看变成有节奏的叙事。你的创作，可以继续下载与再编辑。' : 'Move through the same world with a cinematic camera, then download the actual render and editable source.', image: '/artilus/assets/world-sky.png', url: '/experience/animation', action: text.value.animation, note: 'REAL RENDER · SOURCE DOWNLOAD' },
+  { step: '01', kind: 'link', label: text.value.galleryStep, title: locale.value === 'zh' ? '步入展厅，走近名作' : 'Enter the museum. Meet the work.', body: locale.value === 'zh' ? '自由漫游、聚焦作品、完成观察任务。在一座可编辑的 Blender 美术馆中，观看有了方向和节奏。' : 'Walk through a real Blender museum, focus on a work and discover the questions within its composition.', image: '/artilus/assets/gallery-poster.png', url: '/experience/gallery', action: text.value.gallery, note: 'WASD · RAYCAST · GUIDED TOUR' },
+  { step: '02', kind: 'world', label: text.value.reimagineStep, title: locale.value === 'zh' ? '穿过画框，探索画境' : 'Step through the canvas.', body: locale.value === 'zh' ? '从二维名作到可探索的三维世界，沿着丝柏、村庄和星空，重新读懂空间与层次。' : 'Explore the spatial language of The Starry Night through cypress, village and sky, beyond the original frame.', image: '/artilus/assets/world-expanded.png', url: '/experience/reimagine', action: text.value.reimagine, note: 'BLENDER GLB · LIVE 3D DEMO' },
+  { step: '03', kind: 'video', label: text.value.animationStep, title: locale.value === 'zh' ? '让油画世界，开始讲故事' : 'Let the painted world tell its story.', body: locale.value === 'zh' ? '沿镜头穿行于同一画境，把一幅幅静止的观看变成有节奏的叙事。你的创作，可以继续下载与再编辑。' : 'Move through the same world with a cinematic camera, then download the actual render and editable source.', image: '/artilus/assets/world-sky.png', url: '/experience/animation', action: text.value.animation, note: 'REAL RENDER · SOURCE DOWNLOAD' },
 ])
+const reducedMotion = REDUCED_MOTION
 const methods = computed(() => [
   { number: '01', label: 'OBSERVE / 观察', title: locale.value === 'zh' ? '停下来，找一找。' : 'Pause and look closely.', body: locale.value === 'zh' ? '构图如何引导视线？颜色如何形成情绪？从一个具体的问题出发。' : 'How do composition and color guide the eye and evoke emotion? Begin with one concrete question.' },
   { number: '02', label: 'EXPLORE / 探索', title: locale.value === 'zh' ? '走几步，换个视角。' : 'Move and change your viewpoint.', body: locale.value === 'zh' ? '在作品中移动、聚焦，从不同位置理解空间中的关系。' : 'Move through the work, focus on details and understand their relationships in space.' },
@@ -98,10 +102,15 @@ onMounted(async () => {
         <div class="experience-list">
           <article v-for="(exp, index) in experiences" :key="exp.step" class="experience-item" :class="{ reverse: index % 2 }">
             <figure class="experience-visual">
-              <router-link :to="exp.url" :aria-label="`${exp.action}: ${exp.title}`">
+              <HomeWorldDemo v-if="exp.kind === 'world'" :model="catalog?.scenes.world.model || '/artilus/assets/world.glb'" :poster="catalog?.scenes.world.poster || exp.image" />
+              <video v-else-if="exp.kind === 'video'" class="experience-video" :poster="exp.image" :aria-label="exp.title" muted loop playsinline controls preload="metadata" :autoplay="!reducedMotion">
+                <source :src="catalog?.scenes.world.webm || '/artilus/assets/starry-world.webm'" type="video/webm" />
+                <source :src="catalog?.scenes.world.video || '/artilus/assets/starry-world.mp4'" type="video/mp4" />
+              </video>
+              <router-link v-else :to="exp.url" :aria-label="`${exp.action}: ${exp.title}`">
                 <img :src="experienceImage(exp)" :alt="experienceAlt(exp)" width="1600" height="900" loading="lazy" decoding="async" />
               </router-link>
-              <figcaption><span>{{ exp.note }}</span><span>{{ locale === 'zh' ? '交互体验' : 'Interactive experience' }}</span></figcaption>
+              <figcaption><span>{{ exp.note }}</span><span>{{ locale === 'zh' ? (exp.kind === 'video' ? '真实渲染示例' : '交互体验') : (exp.kind === 'video' ? 'Real render example' : 'Interactive experience') }}</span></figcaption>
             </figure>
             <div class="experience-copy">
               <p class="chapter-number">{{ exp.step }}</p>
@@ -281,6 +290,7 @@ onMounted(async () => {
 .experience-visual > a { display: block; overflow: hidden; background: var(--surface-low); }
 .experience-visual img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; object-fit: cover; transition: transform .35s ease; }
 .experience-visual > a:hover img { transform: scale(1.018); }
+.experience-video { display: block; width: 100%; aspect-ratio: 16 / 10; object-fit: cover; background: var(--surface-low); }
 .experience-visual figcaption { display: flex; justify-content: space-between; gap: 20px; padding: 13px 0 0; color: var(--text-faint); font-size: 11px; }
 .experience-copy { max-width: 490px; }
 .chapter-number { margin: 0 0 17px; color: var(--secondary); font-family: var(--font-editorial); font-size: 44px; line-height: 1; }
