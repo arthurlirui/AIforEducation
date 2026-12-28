@@ -12,7 +12,7 @@ const ui = useUiStore()
 const route = useRoute()
 const menuOpen = ref(false)
 const text = computed(() => artilusText[locale.value] || artilusText.en)
-const logoSrc = computed(() => ui.theme === 'dark' ? '/artilus/artilus-logo-reversed.svg' : '/artilus/artilus-logo.svg')
+const logoSrc = computed(() => ui.theme === 'dark' ? '/artilus/artilus-oil-word-reversed.svg' : '/artilus/artilus-oil-word.svg')
 const links = computed(() => [
   { key: 'home', to: '/' }, { key: 'gallery', to: '/experience/gallery' },
   { key: 'scan', to: '/experience/scan' },
@@ -28,7 +28,7 @@ function onLanguageChange(event) { setLocale(event.target.value) }
   <nav class="nav" :aria-label="t('nav.main')" @keydown.esc="menuOpen = false">
     <div class="inner container">
       <router-link class="brand" to="/" aria-label="Artilus home">
-        <img class="brand-logo" :src="logoSrc" width="484" height="144" alt="Artilus · Art Inspires Learning" />
+        <img class="brand-logo" :src="logoSrc" width="1430" height="430" alt="Artilus · Art Inspires Learning" />
       </router-link>
       <div id="portal-navigation" class="links" :class="{ open: menuOpen }">
         <router-link v-for="link in links" :key="link.to" :to="link.to" class="nav-link"

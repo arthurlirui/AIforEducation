@@ -26,10 +26,14 @@ def main() -> None:
         if not source.is_file():
             raise FileNotFoundError(f"Brand asset missing: {source}")
         (repo / "Portal" / "frontend" / "public" / "artilus" / name).write_bytes(source.read_bytes())
-    wordmark_source = repo / "Artilus" / "brand" / "artilus-oil-wordmark.png"
-    if not wordmark_source.is_file():
-        raise FileNotFoundError(f"Brand asset missing: {wordmark_source}")
-    (repo / "Portal" / "frontend" / "public" / "artilus" / wordmark_source.name).write_bytes(wordmark_source.read_bytes())
+    public_brand = repo / "Portal" / "frontend" / "public" / "artilus"
+    wordmark_source = repo / "Artilus" / "brand" / "artilus-oil-wordmark.svg"
+    for name in ("artilus-oil-wordmark.svg", "artilus-oil-mark.svg",
+                 "artilus-oil-word.svg", "artilus-oil-word-reversed.svg"):
+        source = repo / "Artilus" / "brand" / name
+        if not source.is_file():
+            raise FileNotFoundError(f"Brand asset missing: {source}")
+        (public_brand / name).write_bytes(source.read_bytes())
     commands = [
         [args.python, "-X", "utf8", str(scripts / "export_content.py"), "--repo", str(repo)],
         [args.python, "-X", "utf8", str(scripts / "prepare_images.py"), "--repo", str(repo)],

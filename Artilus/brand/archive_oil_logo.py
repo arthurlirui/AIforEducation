@@ -8,14 +8,14 @@ Requires Python and Pillow. Run from any working directory, for example:
 
 The JPEG lockup and transparent mark are byte-for-byte copies. The wordmark is
 extracted from the original lockup with a hand-drawn spatial mask and white-to-
-alpha conversion; no font is rendered. Its SVG embeds that extracted raster PNG
-and is explicitly identified as a raster-embedded SVG, not vector tracing.
+alpha conversion; no font is rendered. The current SVG family is produced by
+build_oil_svg.py and contains genuine vector paths, not embedded raster images;
+this archival script no longer overwrites those SVG outputs.
 """
 
 from __future__ import annotations
 
 import argparse
-import base64
 import hashlib
 import xml.etree.ElementTree as ET
 from html.parser import HTMLParser
@@ -170,33 +170,13 @@ def extract_wordmark() -> tuple[int, int]:
     return result.size
 
 
-def write_raster_embedded_svg() -> None:
-    """Wrap the actual extracted PNG; do not claim this is traced vector art."""
-    png_bytes = OUTPUTS["wordmark"].read_bytes()
-    with Image.open(OUTPUTS["wordmark"]) as image:
-        width, height = image.size
-    encoded = base64.b64encode(png_bytes).decode("ascii")
-    svg = f'''<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg"
-     width="{width}" height="{height}" viewBox="0 0 {width} {height}"
-     role="img" aria-labelledby="title description"
-     data-format="raster-embedded-svg">
-  <title id="title">Artilus oil-painted handwritten wordmark</title>
-  <desc id="description">Raster-embedded SVG. Contains the transparent PNG extracted from artilus-lockup.jpg; this is not vector-traced artwork and uses no font.</desc>
-  <image width="{width}" height="{height}"
-         href="data:image/png;base64,{encoded}"/>
-</svg>
-'''
-    OUTPUTS["svg"].write_text(svg, encoding="utf-8", newline="\n")
-
-
 def build_assets() -> None:
     before = source_hashes()
     # Byte-for-byte copies preserve the actual JPEG and the original alpha PNG.
     OUTPUTS["lockup"].write_bytes(SOURCES["lockup"].read_bytes())
     OUTPUTS["mark"].write_bytes(SOURCES["mark"].read_bytes())
     size = extract_wordmark()
-    write_raster_embedded_svg()
+    # SVG outputs belong to build_oil_svg.py and remain untouched here.
     after = source_hashes()
     if before != after:
         raise RuntimeError("a read-only source changed while assets were generated")
@@ -265,18 +245,14 @@ def verify_assets() -> None:
 
     tree = ET.parse(OUTPUTS["svg"])
     root = tree.getroot()
-    if root.attrib.get("data-format") != "raster-embedded-svg":
-        raise RuntimeError("SVG is not labelled raster-embedded-svg")
-    image_nodes = root.findall("{http://www.w3.org/2000/svg}image")
-    if len(image_nodes) != 1:
-        raise RuntimeError("SVG must contain exactly one embedded raster image")
-    encoded = image_nodes[0].attrib["href"].removeprefix("data:image/png;base64,")
-    if base64.b64decode(encoded) != OUTPUTS["wordmark"].read_bytes():
-        raise RuntimeError("SVG raster payload differs from wordmark PNG")
-    print(
-        f"PASS artilus-oil-wordmark.svg: readable XML, raster-embedded label, "
-        f"embedded PNG matches {OUTPUTS['wordmark'].name}"
-    )
+    if root.attrib.get("data-format") != "vector-redesign":
+        raise RuntimeError("SVG is not labelled as the current vector redesign")
+    if root.findall("{http://www.w3.org/2000/svg}image"):
+        raise RuntimeError("SVG contains an embedded raster image")
+    paths = root.findall(".//{http://www.w3.org/2000/svg}path")
+    if not paths or sum(len(path.attrib.get("d", "")) for path in paths) < 100:
+        raise RuntimeError("SVG must contain hand-editable vector path data")
+    print("PASS artilus-oil-wordmark.svg: genuine vector paths, no embedded raster")
     for name, path in SOURCES.items():
         with Image.open(path) as source_image:
             source_image.load()
@@ -288,9 +264,13 @@ def verify_assets() -> None:
     missing = [src for src in parser.sources if not (BRAND_DIR / src).is_file()]
     if missing:
         raise RuntimeError(f"preview has missing image files: {missing}")
-    oil_references = {path.name for path in OUTPUTS.values() if path.suffix != ".svg"}
+    oil_references = {
+        "artilus-oil-lockup.svg",
+        "artilus-oil-mark.svg",
+        "artilus-oil-wordmark.svg",
+    }
     if not oil_references.issubset(set(parser.sources)):
-        raise RuntimeError("preview does not reference every archived raster image")
+        raise RuntimeError("preview does not reference every current SVG logo")
     print(f"PASS artilus-preview.html: all {len(parser.sources)} local image references resolve")
     print("PASS all source files remain readable and source outputs match originals")
 
