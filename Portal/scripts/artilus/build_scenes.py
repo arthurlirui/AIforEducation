@@ -83,6 +83,25 @@ def material(name, color, roughness=.6, metallic=0., emission=0., texture=None):
     return m
 
 
+def textured_material(name, image_path, roughness=.5, metallic=0.,
+                      color=(1., 1., 1.), specular=.34):
+    """Principled material driven by an embedded CC0 surface texture (no emission)."""
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    bsdf = m.node_tree.nodes.get("Principled BSDF")
+    bsdf.inputs["Base Color"].default_value = (*color, 1)
+    bsdf.inputs["Roughness"].default_value = roughness
+    bsdf.inputs["Metallic"].default_value = metallic
+    if "Specular IOR Level" in bsdf.inputs:
+        bsdf.inputs["Specular IOR Level"].default_value = specular
+    tex = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(str(image_path), check_existing=True)
+    tex.extension = "REPEAT"
+    m.node_tree.links.new(tex.outputs["Color"], bsdf.inputs["Base Color"])
+    m.diffuse_color = (*color, 1)
+    return m
+
+
 def mesh_obj(name, verts, faces, mat, uvs=None):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
@@ -298,6 +317,126 @@ def arch_points(x, y, z, radius, rise, plane="XZ", steps=36):
     return [(x + radius*math.cos(t*math.pi/steps), y, z + rise*math.sin(t*math.pi/steps)) for t in range(steps+1)]
 
 
+def circle_points(radius, z, steps=80):
+    return [(radius*math.cos(i*math.tau/steps), radius*math.sin(i*math.tau/steps), z) for i in range(steps+1)]
+
+
+def crystal_prism(verts, faces, x, y, z, height, width):
+    """Append one faceted crystal drop (an elongated bipyramid) to a batch mesh."""
+    base = len(verts)
+    half = height/2
+    verts.extend([
+        (x, y, z + half),
+        (x + width, y, z),
+        (x, y + width, z),
+        (x - width, y, z),
+        (x, y - width, z),
+        (x, y, z - half),
+    ])
+    for i in range(4):
+        a = 1 + i
+        b = 1 + (i + 1) % 4
+        faces.append((base, base + a, base + b))
+        faces.append((base + 5, base + b, base + a))
+
+
+def build_chandelier(gold, ivory, teal_enamel, crystal_mat, core_mat, flame_mat):
+    """A three-tier gilded crystal chandelier with a glowing lantern core.
+
+    The first object named Chandelier_Core is looked up by MuseumScene.js so the
+    Three.js scene can place its real point light and additive halo at the core.
+    """
+    # Carved ceiling rose and radiating gilt rays replace the former flat oculus.
+    cylinder("Chandelier ceiling rose", (0, 0, 9.20), 1.35, .07, teal_enamel, 64)
+    for r, z in ((1.37, 9.155), (1.20, 9.148), (.98, 9.142)):
+        tube("Chandelier rose ring", circle_points(r, z), .032, gold, cyclic=True)
+    for i in range(32):
+        a = math.tau*i/32
+        reach = 1.31 if i % 2 == 0 else 1.13
+        tube("Chandelier rose ray", [
+            (.76*math.cos(a), .76*math.sin(a), 9.135),
+            (reach*math.cos(a), reach*math.sin(a), 9.135),
+        ], .028, gold)
+    cylinder("Chandelier rose boss", (0, 0, 9.12), .47, .14, gold, 48)
+    cylinder("Chandelier suspension stem", (0, 0, 8.54), .055, 1.02, gold, 24)
+    for z, rad in ((8.98, .095), (8.62, .075)):
+        sphere("Chandelier stem knot", (0, 0, z), (rad, rad, .10), gold)
+    cylinder("Chandelier crown collar", (0, 0, 8.02), .36, .10, gold, 40)
+    tube("Chandelier crown ring", circle_points(.39, 8.02), .03, gold, cyclic=True)
+
+    # Central glowing lantern: collars, gilt ribs and faceted crystal cage.
+    cylinder("Chandelier lantern top collar", (0, 0, 7.92), .32, .09, gold, 40)
+    cylinder("Chandelier lantern bottom collar", (0, 0, 6.58), .29, .09, gold, 40)
+    sphere("Chandelier_Core", (0, 0, 7.25), (.29, .29, .46), core_mat)
+    for i in range(8):
+        a = math.tau*i/8
+        rib = []
+        for s in range(11):
+            t = s/10
+            radius = .27 + .25*math.sin(math.pi*t)**.85
+            rib.append((radius*math.cos(a), radius*math.sin(a), 7.88 - 1.26*t))
+        tube("Chandelier lantern rib", rib, .023, gold)
+    cylinder("Chandelier lower stem", (0, 0, 6.25), .07, .58, gold, 24)
+    sphere("Chandelier lower finial", (0, 0, 5.98), (.12, .12, .17), gold)
+
+    crystal_verts, crystal_faces = [], []
+    for i in range(16):
+        a = math.tau*i/16
+        crystal_prism(crystal_verts, crystal_faces,
+                      .47*math.cos(a), .47*math.sin(a), 7.25, .82, .055)
+    for i in range(24):
+        a = math.tau*i/24
+        crystal_prism(crystal_verts, crystal_faces,
+                      1.06*math.cos(a), 1.06*math.sin(a), 9.09, .12, .05)
+    crystal_prism(crystal_verts, crystal_faces, 0, 0, 5.62, .64, .13)
+
+    # Three staggered tiers: sweeping arms, candle flames and crystal swags.
+    tiers = (
+        (8, 0.98, 8.12, 0.42, 0.20, 0.0),
+        (12, 1.56, 7.28, 0.54, 0.26, math.pi/36),
+        (16, 2.02, 6.45, 0.68, 0.32, 0.0),
+    )
+    for count, radius, z, drop_len, sag, offset in tiers:
+        tube("Chandelier gold tier ring", circle_points(radius, z), .048, gold, cyclic=True)
+        tube("Chandelier tier fillet", circle_points(radius - .11, z + .07), .018, gold, cyclic=True)
+        for i in range(count):
+            a = math.tau*i/count + offset
+            arm = []
+            for s in range(11):
+                t = s/10
+                rr = .34 + (radius - .05 - .34)*t
+                zz = (z + .36) + ((z + .10) - (z + .36))*t - sag*math.sin(math.pi*t)
+                arm.append((rr*math.cos(a), rr*math.sin(a), zz))
+            tube("Chandelier arm", arm, .042, gold)
+            cx, cy = radius*math.cos(a), radius*math.sin(a)
+            cylinder("Chandelier bobeche", (cx, cy, z + .16), .095, .03, gold, 24)
+            cylinder("Chandelier candle", (cx, cy, z + .27), .033, .18, ivory, 12)
+            sphere("Chandelier flame", (cx, cy, z + .40), (.048, .048, .085), flame_mat)
+            crystal_prism(crystal_verts, crystal_faces,
+                          radius*.99*math.cos(a), radius*.99*math.sin(a),
+                          z - .12 - drop_len/2, drop_len, .085)
+        for i in range(count):
+            a0 = math.tau*i/count + offset
+            a1 = math.tau*(i + 1)/count + offset
+            for j in range(1, 7):
+                t = j/7
+                a = a0 + (a1 - a0)*t
+                zz = z - .10 - sag*.65*math.sin(math.pi*t)
+                crystal_prism(crystal_verts, crystal_faces,
+                              radius*math.cos(a), radius*math.sin(a), zz, .095, .054)
+    mesh_obj("Chandelier crystal prisms", crystal_verts, crystal_faces, crystal_mat)
+
+    # Blender-only rendering lights (GLB omits lights; MuseumScene.js adds the
+    # corresponding real point light and halo at Chandelier_Core).
+    for name, z, power, size in (
+        ("Chandelier core warm light", 7.25, 360, 1.15),
+        ("Chandelier upper crystal light", 8.15, 100, .9),
+        ("Chandelier lower crystal light", 6.45, 160, 1.35),
+    ):
+        lamp = light(name, (0, 0, z), power, "FFD39B", size, kind="POINT")
+        lamp.data.use_shadow = False
+
+
 def build_gallery():
     # Blender coordinates: +Y is the far end wall, -Y the entrance wall.
     # The hall is 28 m x 40 m (twice the 20 m x 28 m floor of the first build).
@@ -306,6 +445,7 @@ def build_gallery():
     art_x = wall_x - .32     # side-wall picture plane
     end_y = D - .34          # far end-wall picture plane
     entrance_y = -D + .34    # entrance-wall picture plane
+    textures = SOURCE / "textures"
     teal = material("Petrol-blue wall silk", "183D43", .74)
     ivory = material("Warm limestone", "D3C7A9", .5)
     pale = material("Carved ivory capitals", "F0DEB5", .42)
@@ -313,28 +453,34 @@ def build_gallery():
     bronze = material("Dark antique gilt", "60503B", .32, .54)
     dark = material("Walnut frame", "221D1A", .4)
     marble_a = material("Honed cream marble", "D7CCB3", .29)
-    marble_b = material("Deep teal marble", "243E43", .26)
-    tile_dark = material("Parquet dark walnut", "493E2E", .32)
-    tile_light = material("Parquet light walnut", "907A58", .35)
+    floor_mat = textured_material("Grand teal-and-cream marble floor", textures / "GrandFloorTiles.jpg", .17, .04)
+    border_mat = material("Deep green-black marble border", "182C31", .2, .06)
+    wall_mat = textured_material("Petrol-blue damask silk wall", textures / "TealDamaskWall.jpg", .56, .04)
+    dado_mat = textured_material("Honed cream marble dado", textures / "WainscotCreamMarble.jpg", .26)
     roof = material("Barrel vault blue", "24444C", .75)
-    window = material("Oculus light", "92C7D1", .45, emission=.6)
     box("Marble foundation", (0,0,-.22), (2*W+.6,2*D+.6,.4), marble_a)
-    # A patterned, richly bordered floor with shallow real geometry.
-    box_batch("Marble inlay", [
-        ((x,y,.008),(.965,.965,.024), int((x+y)%2 == 0))
-        for x in range(int(-W+1), int(W)) for y in range(int(-D+1), int(D))
-    ], [marble_a, marble_b])
-    border_x, border_y = W - .64, D - 1.2
-    def border_seq(start, stop):
-        count = int(round((stop - start) / .48)) + 1
-        return [start + i*.48 for i in range(count)]
-    box_batch("Walnut gallery border", [
-        ((x,y,.028),(.94,.44,.032), int(round((x+y)/.48))%2)
-        for x in border_seq(-border_x, border_x) for y in (-border_y,border_y)
-    ] + [
-        ((x,y,.028),(.44,.94,.032), int(round((x+y)/.48))%2)
-        for x in (-border_x,border_x) for y in border_seq(-(border_y-.8), border_y-.8)
-    ], [tile_dark,tile_light])
+    # CC0 Tiles081 marble quatrefoil field, framed by dark stone and brass inlay.
+    inset = .85
+    fx0, fx1, fy0, fy1 = -W + inset, W - inset, -D + inset, D - inset
+    floor_tile = 5.0
+    mesh_obj("Grand checkered marble floor", [
+        (fx0, fy0, .012), (fx1, fy0, .012), (fx1, fy1, .012), (fx0, fy1, .012),
+    ], [(0, 1, 2, 3)], floor_mat, [
+        (fx0 / floor_tile + .125, fy0 / floor_tile + .125),
+        (fx1 / floor_tile + .125, fy0 / floor_tile + .125),
+        (fx1 / floor_tile + .125, fy1 / floor_tile + .125),
+        (fx0 / floor_tile + .125, fy1 / floor_tile + .125),
+    ])
+    box_batch("Deep marble floor border", [
+        ((0, (fy1 + D) / 2, -.004), (2*W, inset, .036), 0),
+        ((0, -(fy1 + D) / 2, -.004), (2*W, inset, .036), 0),
+        (((fx1 + W) / 2, 0, -.004), (inset, 2*fy1, .036), 0),
+        ((-(fx1 + W) / 2, 0, -.004), (inset, 2*fy1, .036), 0),
+    ], [border_mat])
+    for x in (-fx1, fx1):
+        box("Floor brass border inlay", (x, 0, .016), (.075, 2*fy1, .012), gold)
+    for y in (-fy1, fy1):
+        box("Floor brass border inlay", (0, y, .016), (2*fx1, .075, .012), gold)
     for x in (-wall_x,wall_x):
         box("Wall dado", (x,0,.65), (.56,2*D,1.3), ivory)
         box("High gallery wall", (x,0,2.9), (.4,2*D,3.5), teal)
@@ -344,6 +490,42 @@ def build_gallery():
     box("Entrance shadow wall", (0,-D,2.7), (2*W,.45,5.4), teal)
     box("End wall dado", (0,D-.3,.65), (2*W,.36,1.3), ivory)
     box("Entrance wall dado", (0,-D+.3,.65), (2*W,.36,1.3), ivory)
+    # CC0 damask silk upper walls and cream marble dado panels (UVs repeat in metres).
+    damask_tile, marble_tile = 3.5, 1.3
+    dado_x = wall_x - .56/2 - .012
+    high_x = wall_x - .4/2 - .012
+    def textured_wall(name, verts, mat, u_repeat, v_repeat):
+        return mesh_obj(name, verts, [(0, 1, 2, 3)], mat, [
+            (0, 0), (u_repeat, 0), (u_repeat, v_repeat), (0, v_repeat),
+        ])
+    textured_wall("Left marble dado panels", [
+        (-dado_x, -D, 0), (-dado_x, D, 0), (-dado_x, D, 1.3), (-dado_x, -D, 1.3),
+    ], dado_mat, 2*D/marble_tile, 1.3/marble_tile)
+    textured_wall("Right marble dado panels", [
+        (dado_x, D, 0), (dado_x, -D, 0), (dado_x, -D, 1.3), (dado_x, D, 1.3),
+    ], dado_mat, 2*D/marble_tile, 1.3/marble_tile)
+    textured_wall("Left damask wall silk", [
+        (-high_x, -D, 1.3), (-high_x, D, 1.3), (-high_x, D, 4.65), (-high_x, -D, 4.65),
+    ], wall_mat, 2*D/damask_tile, 3.35/damask_tile)
+    textured_wall("Right damask wall silk", [
+        (high_x, D, 1.3), (high_x, -D, 1.3), (high_x, -D, 4.65), (high_x, D, 4.65),
+    ], wall_mat, 2*D/damask_tile, 3.35/damask_tile)
+    textured_wall("End marble dado panels", [
+        (-13.4, D - .3 - .18 - .012, 0), (13.4, D - .3 - .18 - .012, 0),
+        (13.4, D - .3 - .18 - .012, 1.3), (-13.4, D - .3 - .18 - .012, 1.3),
+    ], dado_mat, 26.8/marble_tile, 1.3/marble_tile)
+    textured_wall("Entrance marble dado panels", [
+        (13.4, -D + .3 + .18 + .012, 0), (-13.4, -D + .3 + .18 + .012, 0),
+        (-13.4, -D + .3 + .18 + .012, 1.3), (13.4, -D + .3 + .18 + .012, 1.3),
+    ], dado_mat, 26.8/marble_tile, 1.3/marble_tile)
+    textured_wall("End damask wall silk", [
+        (-13.4, D - .45/2 - .012, 1.3), (13.4, D - .45/2 - .012, 1.3),
+        (13.4, D - .45/2 - .012, 4.8), (-13.4, D - .45/2 - .012, 4.8),
+    ], wall_mat, 26.8/damask_tile, 3.5/damask_tile)
+    textured_wall("Entrance damask wall silk", [
+        (13.4, -D + .45/2 + .012, 1.3), (-13.4, -D + .45/2 + .012, 1.3),
+        (-13.4, -D + .45/2 + .012, 4.8), (13.4, -D + .45/2 + .012, 4.8),
+    ], wall_mat, 26.8/damask_tile, 3.5/damask_tile)
     # Barrel vault, overlaid with measured ribs and gilded inner arch bands.
     verts, faces, uvs = [], [], []
     for y in (-D,D):
@@ -371,46 +553,46 @@ def build_gallery():
             box("Pilaster base", (x-side*.02,y,1.2), (.64,.75,.24), pale, .035)
             box("Corinthian capital", (x-side*.03,y,4.46), (.77,.87,.24), pale, .025)
             box("Capital gilded detail", (x-side*.05,y,4.61), (.82,.92,.055), gold)
-    # 18 framed works: five on the far wall, five on each side wall and one
-    # monumental altarpiece on the entrance wall, spaced around the rentable
-    # booth positions defined in backend/app/data/market.json.
+    # 18 framed works spaced in equal gaps inside the eleven-metre bays between
+    # fitting rooms, pilasters and rentable booth positions (market.json).
     exhibits = [
-        # Far end wall (y = +19.66)
+        # Far end wall: equal gaps around the symmetric Starry Night frame.
         ("StarryNight", "Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg", (0,end_y,3.05), 4.5,3.56,(0,0,0),
          ("The Starry Night", "Vincent van Gogh", "1889")),
-        ("MonaLisa", "TheMonaLisa.jpg", (-5.65,end_y,3.05), 2.65,3.93,(0,0,0),
+        ("MonaLisa", "TheMonaLisa.jpg", (-5.68,end_y,3.05), 2.65,3.93,(0,0,0),
          ("Mona Lisa", "Leonardo da Vinci", "1503–1519")),
-        ("PissarroGarden", "GardenOfLesMathurinsAtPontoise.jpg", (5.65,end_y,3.05), 4.1,3.15,(0,0,0),
+        ("PissarroGarden", "GardenOfLesMathurinsAtPontoise.jpg", (5.86,end_y,3.05), 4.1,3.15,(0,0,0),
          ("The Garden at Pontoise", "Camille Pissarro", "1877")),
-        ("GinevraDeBenci", "Ginevra de ’ Benci.jpg", (-10.45,end_y,3.0), 2.2,2.34,(0,0,0),
+        ("GinevraDeBenci", "Ginevra de ’ Benci.jpg", (-10.22,end_y,3.0), 2.2,2.34,(0,0,0),
          ("Ginevra de' Benci", "Leonardo da Vinci", "c. 1474–1478")),
-        ("MadonnaCarnation", "Madonna mit der Nelke.jpg", (10.55,end_y,3.05), 2.4,3.13,(0,0,0),
+        ("MadonnaCarnation", "Madonna mit der Nelke.jpg", (10.67,end_y,3.05), 2.4,3.13,(0,0,0),
          ("Madonna of the Carnation", "Leonardo da Vinci", "c. 1478–1480")),
-        # Left wall (x = -13.38)
-        ("BridgeAtMoret", "TheBridgeAtMoret.jpg", (-art_x,-17.45,3.0), 3.4,2.68,(0,0,math.pi/2),
+        # Left wall (x = -13.38): one work in the entrance bay, one between the
+        # two left booths, two in the central bay, two in the far bay.
+        ("BridgeAtMoret", "TheBridgeAtMoret.jpg", (-art_x,-15.93,3.0), 3.4,2.68,(0,0,math.pi/2),
          ("The Bridge at Moret", "Alfred Sisley", "1893")),
-        ("LeonardoSelfPortrait", "Self Portrait.jpg", (-art_x,-13.85,3.0), 1.9,2.57,(0,0,math.pi/2),
+        ("LeonardoSelfPortrait", "Self Portrait.jpg", (-art_x,14.18,3.0), 1.9,2.57,(0,0,math.pi/2),
          ("Self Portrait", "Attributed to Leonardo da Vinci", "c. 1505–1510")),
-        ("Annunciation", "Annunciation.jpg", (-art_x,-5.6,3.0), 3.6,4.05,(0,0,math.pi/2),
+        ("Annunciation", "Annunciation.jpg", (-art_x,-5.78,3.0), 3.6,4.05,(0,0,math.pi/2),
          ("Annunciation", "Leonardo da Vinci", "1472–1476")),
-        ("LastSupper", "LastSupper.jpg", (-art_x,4.8,3.0), 5.5,2.75,(0,0,math.pi/2),
+        ("LastSupper", "LastSupper.jpg", (-art_x,4.19,3.0), 5.5,2.75,(0,0,math.pi/2),
          ("The Last Supper", "Leonardo da Vinci", "1495–1498")),
-        ("ProphetJoel", "Joel.jpg", (-art_x,14.5,3.0), 2.4,2.82,(0,0,math.pi/2),
+        ("ProphetJoel", "Joel.jpg", (-art_x,17.43,3.0), 2.4,2.82,(0,0,math.pi/2),
          ("The Prophet Joel", "Michelangelo", "c. 1508–1512")),
-        ("ProphetJeremiah", "Jeremiah.jpg", (-art_x,18.05,3.05), 2.3,3.2,(0,0,math.pi/2),
+        ("ProphetJeremiah", "Jeremiah.jpg", (-art_x,9.41,3.05), 2.3,3.2,(0,0,math.pi/2),
          ("The Prophet Jeremiah", "Michelangelo", "c. 1511–1512")),
-        # Right wall (x = +13.38)
-        ("TitianPortrait", "Portrait of a Man.jpg", (art_x,-14.05,3.05), 2.3,2.56,(0,0,-math.pi/2),
+        # Right wall (x = +13.38): mirrors the left bays and booth clearance.
+        ("TitianPortrait", "Portrait of a Man.jpg", (art_x,-15.93,3.05), 2.3,2.56,(0,0,-math.pi/2),
          ("Portrait of a Man", "Titian", "c. 1512")),
-        ("BouguereauRest", "Rest.jpg", (art_x,-17.5,2.95), 2.55,3.6,(0,0,-math.pi/2),
+        ("BouguereauRest", "Rest.jpg", (art_x,3.58,2.95), 2.55,3.6,(0,0,-math.pi/2),
          ("Rest", "William-Adolphe Bouguereau", "1879")),
-        ("LadyErmine", "Lady with an Ermine.jpg", (art_x,4.8,3.0), 2.65,3.8,(0,0,-math.pi/2),
+        ("LadyErmine", "Lady with an Ermine.jpg", (art_x,8.37,3.0), 2.65,3.8,(0,0,-math.pi/2),
          ("Lady with an Ermine", "Leonardo da Vinci", "1489–1491")),
-        ("PortraitMusician", "Portrait of a Musician.jpg", (art_x,-5.6,3.0), 2.85,3.65,(0,0,-math.pi/2),
+        ("PortraitMusician", "Portrait of a Musician.jpg", (art_x,-5.725,3.0), 2.85,3.65,(0,0,-math.pi/2),
          ("Portrait of a Musician", "Leonardo da Vinci", "1483–1487")),
-        ("BelliniYoungMan", "Portrait of a Young Man.jpg", (art_x,14.0,3.05), 2.2,2.8,(0,0,-math.pi/2),
+        ("BelliniYoungMan", "Portrait of a Young Man.jpg", (art_x,14.225,3.05), 2.2,2.8,(0,0,-math.pi/2),
          ("Portrait of a Young Man", "Giovanni Bellini", "c. 1480")),
-        ("TormentOfSaintAnthony", "TheTormentOfSaintAnthony.jpg", (art_x,17.55,3.05), 2.4,3.3,(0,0,-math.pi/2),
+        ("TormentOfSaintAnthony", "TheTormentOfSaintAnthony.jpg", (art_x,17.525,3.05), 2.4,3.3,(0,0,-math.pi/2),
          ("The Torment of Saint Anthony", "Michelangelo", "c. 1487–1488")),
         # Entrance wall (y = -19.66)
         ("CastelfrancoMadonna", "Madonna Enthroned with the Child between St. Francis and St. Libera.jpg", (0,entrance_y,3.05), 2.5,3.45,(0,0,math.pi),
@@ -434,13 +616,14 @@ def build_gallery():
             box("Walnut gallery bench", (x,y,.59), (1.05,3.4,.18), dark, .08)
             for foot_y in (y-1.2,y+1.2):
                 box("Bench limestone foot", (x,foot_y,.29), (.7,.32,.58), ivory, .025)
-    # Oculus and a sunburst at the vault apex.
-    for r in (1.55,1.66,1.75):
-        tube("Oculus gilt rings", [(r*math.cos(i*math.tau/80),r*math.sin(i*math.tau/80),9.28) for i in range(81)], .035, gold)
-    cylinder("Luminous oculus", (0,0,9.26), 1.51,.035,window,64)
-    for i in range(24):
-        a = math.tau*i/24
-        tube("Oculus sunburst", [(1.83*math.cos(a),1.83*math.sin(a),9.18),(2.38*math.cos(a),2.38*math.sin(a),9.13)], .04, gold)
+    # Cast ceiling rose and three-tier crystal chandelier with an inner lantern.
+    chandelier_gold = material("Chandelier gilded brass", "B8893A", .22, .88)
+    crystal_mat = material("Chandelier faceted crystal", "A8D6FA", .08, metallic=.12, emission=.14)
+    core_mat = material("Chandelier inner warm light", "FFD591", .2, emission=4.0)
+    flame_mat = material("Chandelier candle flame", "FFC266", .25, emission=2.2)
+    teal_enamel = material("Ceiling rose deep teal enamel", "10343B", .4, .3)
+    ivory_candle = material("Chandelier ivory candle sleeve", "EADFC5", .45)
+    build_chandelier(chandelier_gold, ivory_candle, teal_enamel, crystal_mat, core_mat, flame_mat)
     # Keep the end-wall arch clear of the artwork focal area.
     light("Soft ambient gallery", (0,0,8.9), 3600, "E2F1F1",16, (0,0,0))
     light("Entrance warm bounce", (0,-14.5,5.6), 2100, "FFDCAA",9, (0,-6,3))

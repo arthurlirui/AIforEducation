@@ -12,6 +12,7 @@ const ui = useUiStore()
 const route = useRoute()
 const menuOpen = ref(false)
 const text = computed(() => artilusText[locale.value] || artilusText.en)
+const logoSrc = computed(() => ui.theme === 'dark' ? '/artilus/artilus-logo-reversed.svg' : '/artilus/artilus-logo.svg')
 const links = computed(() => [
   { key: 'home', to: '/' }, { key: 'gallery', to: '/experience/gallery' },
   { key: 'scan', to: '/experience/scan' },
@@ -27,8 +28,7 @@ function onLanguageChange(event) { setLocale(event.target.value) }
   <nav class="nav" :aria-label="t('nav.main')" @keydown.esc="menuOpen = false">
     <div class="inner container">
       <router-link class="brand" to="/" aria-label="Artilus home">
-        <img class="brand-mark" src="/artilus/artilus-mark.png" width="38" height="38" alt="" />
-        <span class="brand-copy"><strong>Artilus</strong><small>AI for Art and Education</small></span>
+        <img class="brand-logo" :src="logoSrc" width="484" height="144" alt="Artilus · Art Inspires Learning" />
       </router-link>
       <div id="portal-navigation" class="links" :class="{ open: menuOpen }">
         <router-link v-for="link in links" :key="link.to" :to="link.to" class="nav-link"
@@ -61,11 +61,8 @@ function onLanguageChange(event) { setLocale(event.target.value) }
 <style scoped>
 .nav { position: fixed; inset: 18px 0 auto; z-index: 100; }
 .inner { position: relative; display: flex; align-items: center; gap: 18px; height: 70px; padding: 0 12px 0 24px; border: 1px solid var(--line-soft); border-radius: 19px; background: var(--nav-bg); -webkit-backdrop-filter: blur(22px); backdrop-filter: blur(22px); box-shadow: var(--shadow); }
-.brand { display: inline-flex; align-items: center; gap: 9px; flex-shrink: 0; }
-.brand-mark { display: block; width: 34px; height: 34px; object-fit: contain; }
-.brand-copy { display: flex; flex-direction: column; gap: 2px; }
-.brand-copy strong { color: var(--text); font-family: var(--font-display); font-size: 19px; font-weight: 650; letter-spacing: -.035em; line-height: 1; }
-.brand-copy small { color: var(--text-faint); font-size: 9px; font-weight: 500; letter-spacing: .01em; line-height: 1.15; white-space: nowrap; }
+.brand { display: inline-flex; align-items: center; flex-shrink: 0; }
+.brand-logo { display: block; height: 44px; width: auto; border-radius: 8px; }
 .brand:hover { text-decoration: none; }
 .links { display: flex; align-items: center; gap: 3px; margin-left: auto; }
 .nav-link { padding: 9px 13px; border-radius: 10px; color: var(--text-dim); font-size: 13px; font-weight: 500; white-space: nowrap; }
@@ -80,7 +77,7 @@ function onLanguageChange(event) { setLocale(event.target.value) }
 .lang-select { height: 32px; max-width: 96px; padding: 0 2px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-family: inherit; font-size: 12px; font-weight: 600; cursor: pointer; }
 .lang-select option { background: var(--surface-low); color: var(--text); }
 .burger { display: none; }
-@media (max-width: 1180px) { .inner { gap: 10px; padding-left: 15px; } .nav-link { padding-inline: 8px; font-size: 11px; } .brand-copy small { display: none; } .lang-caption { display: none; } .lang-field { padding-inline-start: 8px; } }
+@media (max-width: 1180px) { .inner { gap: 10px; padding-left: 15px; } .nav-link { padding-inline: 8px; font-size: 11px; } .brand-logo { height: 40px; } .lang-caption { display: none; } .lang-field { padding-inline-start: 8px; } }
 @media (max-width: 880px) {
   .inner { height: 60px; }
   .links { display: none; }
@@ -89,5 +86,5 @@ function onLanguageChange(event) { setLocale(event.target.value) }
   .tools { margin-left: auto; }
   .burger { display: inline-flex; }
 }
-@media (max-width: 480px) { .inner { width: calc(100% - 28px); padding-left: 13px; } .brand-mark { width: 31px; height: 31px; } .lang-select { max-width: 78px; font-size: 11px; } }
+@media (max-width: 480px) { .inner { width: calc(100% - 28px); padding-left: 13px; } .brand-logo { height: 34px; } .lang-select { max-width: 78px; font-size: 11px; } }
 </style>

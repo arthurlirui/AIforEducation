@@ -21,9 +21,8 @@ test('Artilus homepage and museum are genuinely interactive', async ({ page }) =
   await expect(homeTitle.locator('img')).toHaveCSS('filter', 'brightness(0) invert(1)')
   await expect(page.locator('.hero-tagline')).toContainText('从观看一幅画')
   await expect(page.locator('.eyebrow-line')).toContainText('AI FOR ART AND EDUCATION')
-  await expect(page.locator('.brand-copy strong')).toHaveText('Artilus')
-  await expect(page.locator('.brand-copy small')).toHaveText('AI for Art and Education')
-  await expect(page.locator('.brand-mark')).toHaveAttribute('src', '/artilus/artilus-mark.png')
+  await expect(page.locator('.brand-logo')).toHaveAttribute('src', '/artilus/artilus-logo-reversed.svg')
+  await expect.poll(() => page.locator('.brand-logo').evaluate(image => image.naturalWidth)).toBeGreaterThan(0)
   await expect(page.locator('.footer-brand-copy strong')).toHaveText('Artilus')
   await expect(page.locator('.footer-brand-copy small')).toHaveText('AI for Art and Education')
   await expect(page.locator('.closing-brand img')).toHaveAttribute('src', '/artilus/artilus-mark.png')
@@ -35,7 +34,6 @@ test('Artilus homepage and museum are genuinely interactive', async ({ page }) =
   expect(mark.ok()).toBe(true)
   expect(createHash('sha256').update(await favicon.body()).digest('hex')).toBe('356197e2b3a7e3954d0488933074b3d51e5763d46ff35087f463800fbbe65fee')
   expect(createHash('sha256').update(await mark.body()).digest('hex')).toBe('9091ec9e5b025a62555f97dcfcf6f718b89049d8cdb7fbb3c3102ff8d00dfe4a')
-  expect(await page.locator('.brand-mark').evaluate(image => image.naturalWidth)).toBe(1024)
   await expect(page.locator('.hero-visual img')).toBeVisible()
   await record(page, 'home')
   await expect(page.locator('#journey')).toHaveCount(1)
@@ -89,7 +87,10 @@ test('all eighteen artworks have real frames and complete bilingual appreciation
   const model = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'))
   const names = model.nodes.map(node => node.name || '')
   expect(catalog.artworks).toHaveLength(18)
-  expect(model.images).toHaveLength(catalog.artworks.length)
+  // 18 painting textures plus the CC0 floor, damask wall and marble dado maps.
+  expect(model.images).toHaveLength(catalog.artworks.length + 3)
+  expect(names).toContain('Grand checkered marble floor')
+  expect(names).toContain('Chandelier_Core')
 
   for (const art of catalog.artworks) {
     expect(names).toContain(`${art.mesh}_Artwork`)

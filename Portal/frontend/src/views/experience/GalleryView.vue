@@ -26,6 +26,8 @@ const booths = ref([])
 const selectedInstallation = ref(null)
 const appreciationOpen = ref(false)
 const activeQuiz = ref(false)
+const freeMoveActive = ref(false)
+const freeMoveMode = ref('')
 const quizIndex = ref(0)
 const answer = ref(null)
 let scene
@@ -82,6 +84,8 @@ function returnEntrance() {
 }
 async function initScene() {
   if (scene) { scene.dispose(); scene = null }
+  freeMoveActive.value = false
+  freeMoveMode.value = ''
   if (!catalog.value || !stage.value) return
   try {
     scene = new MuseumScene(stage.value, {
@@ -93,6 +97,10 @@ async function initScene() {
       onStatus: statusChanged,
       onSelect: (art, context) => chooseArtwork(art, false, context?.source === 'appreciation'),
       onSelectInstallation: (installation, slot) => chooseBooth({ ...installation, slot: installation.slot || slot }, false),
+      onFreeMoveChange: state => {
+        freeMoveActive.value = Boolean(state?.active)
+        freeMoveMode.value = state?.mode || ''
+      },
     })
     scene.start()
   } catch (error) { statusChanged('error', error.message) }
@@ -139,10 +147,18 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
             </div>
           </div>
           <div class="scene-toolbar">
-            <div class="hint"><span class="drag-icon" aria-hidden="true">⌘</span>{{ text.controlsDetail }}</div>
+            <div class="hint">
+              <span class="drag-icon" aria-hidden="true">⌘</span>
+              {{ freeMoveMode === 'drag' ? text.controlsDragFallback : text.controlsDetail }}
+            </div>
             <div class="buttons">
               <button class="button-tonal" :disabled="status !== 'ready'" @click="returnEntrance">{{ text.returnView }}</button>
-              <button class="button-tonal" :disabled="status !== 'ready'" @click="scene?.togglePointerLock()">{{ text.controls }}</button>
+              <button
+                class="button-tonal" :class="{ active: freeMoveActive }" :aria-pressed="freeMoveActive"
+                :disabled="status !== 'ready'" @click="scene?.togglePointerLock()"
+              >
+                {{ freeMoveActive ? text.exitControls : text.controls }}
+              </button>
               <button class="button-primary" :disabled="status !== 'ready'" @click="startTour">{{ text.tour }}</button>
             </div>
           </div>
@@ -263,6 +279,7 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
 .drag-icon { width: 24px; height: 24px; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--line-soft); border-radius: 6px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
 .buttons button { min-height: 38px; padding: 7px 13px; font-size: 11px; }
+.buttons .button-tonal.active { border-color: var(--primary); background: var(--primary-soft); color: var(--primary); }
 .mobile-hint { color: var(--text-faint); font-size: 10px; }
 .visitor-panel { padding-left: 3px; }
 .panel-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 13px; color: var(--text-faint); font-size: 10px; letter-spacing: .1em; }

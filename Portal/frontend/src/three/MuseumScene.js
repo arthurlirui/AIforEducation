@@ -2,6 +2,22 @@ import * as THREE from 'three'
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js'
 import { ThreeDemo, REDUCED_MOTION, disposeObject } from './engine.js'
 
+function chandelierGlowTexture() {
+  const canvas = document.createElement('canvas')
+  canvas.width = canvas.height = 256
+  const ctx = canvas.getContext('2d')
+  const gradient = ctx.createRadialGradient(128, 128, 0, 128, 128, 128)
+  gradient.addColorStop(0, 'rgba(255,250,230,1)')
+  gradient.addColorStop(.18, 'rgba(255,228,172,.85)')
+  gradient.addColorStop(.46, 'rgba(255,190,112,.3)')
+  gradient.addColorStop(1, 'rgba(255,170,80,0)')
+  ctx.fillStyle = gradient
+  ctx.fillRect(0, 0, 256, 256)
+  const texture = new THREE.CanvasTexture(canvas)
+  texture.colorSpace = THREE.SRGBColorSpace
+  return texture
+}
+
 function slotNormal(slot) {
   const ry = slot?.rotation_y || 0
   return new THREE.Vector3(Math.sin(ry), 0, Math.cos(ry))
@@ -53,10 +69,16 @@ export class MuseumScene extends ThreeDemo {
 
   setup() {
     const o = this.options
+    // Manual WASD / drag-look stays interactive under reduced motion; only
+    // automatic motion (fly-to duration, light flicker) is suppressed.
+    o.keepInteractiveRendering = true
     this.onStatus = o.onStatus || (() => {})
     this.onSelect = o.onSelect || (() => {})
     this.onSelectInstallation = o.onSelectInstallation || (() => {})
     this.onSelectSlot = o.onSelectSlot || (() => {})
+    this.onFreeMoveChange = o.onFreeMoveChange || (() => {})
+    this.pointerLocked = false
+    this.freeMoveFallback = false
     this.bounds = o.bounds || { x: 8.65, z: 12.45 }
     this.benches = o.benches || []
     this.slots = o.slots || []
@@ -254,16 +276,29 @@ export class MuseumScene extends ThreeDemo {
       this.model.traverse(obj => {
         if (!obj.isMesh) return
         const materials = Array.isArray(obj.material) ? obj.material : [obj.material]
+        const isArtwork = obj.name?.endsWith('_Artwork')
         for (const mat of materials) {
-          if (!mat?.map) continue
-          mat.map.colorSpace = THREE.SRGBColorSpace
-          mat.emissiveMap = mat.map
-          mat.emissive.set('#ffffff')
-          mat.emissiveIntensity = .16
-          mat.needsUpdate = true
+          if (!mat) continue
+          const name = mat.name || ''
+          if (mat.map && mat.map.colorSpace !== THREE.SRGBColorSpace) mat.map.colorSpace = THREE.SRGBColorSpace
+          if (isArtwork && mat.map) {
+            mat.emissiveMap = mat.map
+            mat.emissive.set('#ffffff')
+            mat.emissiveIntensity = .16
+            mat.needsUpdate = true
+          }
+          if (/crystal/i.test(name)) {
+            mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 1, .65)
+            if ('roughness' in mat) mat.roughness = Math.min(mat.roughness, .1)
+            mat.needsUpdate = true
+          } else if (/inner warm light/i.test(name)) {
+            mat.emissiveIntensity = Math.max(mat.emissiveIntensity || 1, 2.4)
+            mat.needsUpdate = true
+          }
         }
       })
       this.scene.add(this.model)
+      this.addChandelierGlow()
       this.buildSlotMarkers()
       if ((this.installations || []).length) this.buildInstallations()
       this.updateLook()
@@ -273,6 +308,34 @@ export class MuseumScene extends ThreeDemo {
     } catch (error) {
       if (!this.disposed) this.onStatus('error', error.message)
     }
+  }
+
+  addChandelierGlow() {
+    const core = this.model?.getObjectByName('Chandelier_Core')
+    const position = new THREE.Vector3(0, 7.25, 0)
+    if (core) core.getWorldPosition(position)
+    // Visible inner light source: the GLB carries the emissive crystal lantern
+    // core and candle flames; this adds the real warm point light and halo.
+    const lamp = new THREE.PointLight(0xffe0aa, 130, 34, 1.6)
+    lamp.position.copy(position)
+    lamp.name = 'ChandelierWarmLight'
+    this.chandelierBaseIntensity = lamp.intensity
+    this.chandelierPhase = 0
+    this.chandelierLight = lamp
+    this.scene.add(lamp)
+    const halo = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: chandelierGlowTexture(),
+      color: 0xffe7bf,
+      transparent: true,
+      opacity: .76,
+      blending: THREE.AdditiveBlending,
+      depthWrite: false,
+    }))
+    halo.position.copy(position)
+    halo.scale.set(4.4, 4.4, 1)
+    halo.name = 'ChandelierGlow'
+    this.chandelierGlow = halo
+    this.scene.add(halo)
   }
 
   bindControls() {
@@ -286,10 +349,13 @@ export class MuseumScene extends ThreeDemo {
     }
     listen(canvas, 'pointerdown', event => {
       if (event.button !== 0) return
-      canvas.focus()
-      this.drag = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY }
-      canvas.setPointerCapture(event.pointerId)
+      // Pointer lock already routes look motion through movementX/Y; don't start
+      // a drag/click-selection or request pointer capture on the locked canvas.
+      if (document.pointerLockElement === canvas) return
+      canvas.focus?.({ preventScroll: true })
       this.flight = null
+      this.drag = { x: event.clientX, y: event.clientY, startX: event.clientX, startY: event.clientY }
+      try { canvas.setPointerCapture?.(event.pointerId) } catch { /* capture unsupported */ }
     })
     listen(canvas, 'pointermove', event => {
       if (document.pointerLockElement === canvas) {
@@ -302,15 +368,22 @@ export class MuseumScene extends ThreeDemo {
       this.drag.y = event.clientY
     })
     listen(canvas, 'pointerup', event => {
+      if (document.pointerLockElement === canvas) return
       if (this.drag) {
         const distance = Math.hypot(event.clientX - this.drag.startX, event.clientY - this.drag.startY)
         this.drag = null
         if (distance < 8) this.pickArtwork(event)
       }
-      if (canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
+      try {
+        if (canvas.hasPointerCapture?.(event.pointerId)) canvas.releasePointerCapture(event.pointerId)
+      } catch { /* capture unsupported */ }
     })
     listen(canvas, 'pointercancel', () => { this.drag = null })
     listen(window, 'keydown', event => {
+      if (event.code === 'Escape' && this.freeMoveFallback) {
+        this.exitDragLookFallback()
+        return
+      }
       if (event.target?.matches('input,textarea,select') || event.ctrlKey || event.metaKey || event.altKey) return
       const key = this.keyName(event.code)
       if (!key) return
@@ -322,7 +395,15 @@ export class MuseumScene extends ThreeDemo {
       if (this.keyName(event.code)) this.keys.delete(this.keyName(event.code))
     })
     listen(window, 'blur', () => { this.keys.clear(); this.drag = null })
-    listen(document, 'pointerlockchange', () => { this.drag = null })
+    listen(document, 'pointerlockchange', () => {
+      this.drag = null
+      const locked = document.pointerLockElement === canvas
+      if (locked) canvas.focus?.({ preventScroll: true })
+      this.pointerLocked = locked
+      this.freeMoveFallback = false
+      this.onFreeMoveChange(locked ? { active: true, mode: 'pointer-lock' } : { active: false, mode: '' })
+    })
+    listen(document, 'pointerlockerror', () => this.useDragLookFallback())
     listen(document, 'visibilitychange', () => { if (document.hidden) this.keys.clear() })
   }
 
@@ -332,7 +413,8 @@ export class MuseumScene extends ThreeDemo {
   }
 
   look(dx, dy) {
-    if (REDUCED_MOTION) return
+    // Direct, user-driven camera look stays available even under reduced motion;
+    // only automatic camera flights are shortened elsewhere.
     this.flight = null
     this.yaw += dx * .0034
     this.pitch = THREE.MathUtils.clamp(this.pitch - dy * .0031, -1.26, 1.26)
@@ -344,9 +426,43 @@ export class MuseumScene extends ThreeDemo {
     this.camera.lookAt(this.camera.position.clone().add(direction))
   }
 
+  useDragLookFallback() {
+    if (this.disposed || this.freeMoveFallback) return
+    this.freeMoveFallback = true
+    this.pointerLocked = false
+    this.renderer.domElement.focus?.({ preventScroll: true })
+    this.onFreeMoveChange({ active: true, mode: 'drag' })
+  }
+
+  exitDragLookFallback() {
+    if (!this.freeMoveFallback) return
+    this.freeMoveFallback = false
+    this.onFreeMoveChange({ active: false, mode: '' })
+  }
+
   togglePointerLock() {
-    if (document.pointerLockElement) document.exitPointerLock()
-    else this.renderer.domElement.requestPointerLock?.()
+    const canvas = this.renderer.domElement
+    if (document.pointerLockElement === canvas) {
+      document.exitPointerLock?.()
+      return
+    }
+    if (this.freeMoveFallback) {
+      this.exitDragLookFallback()
+      return
+    }
+    canvas.focus?.({ preventScroll: true })
+    if (typeof canvas.requestPointerLock !== 'function') {
+      this.useDragLookFallback()
+      return
+    }
+    try {
+      const pending = canvas.requestPointerLock()
+      if (pending && typeof pending.catch === 'function') {
+        pending.catch(() => this.useDragLookFallback())
+      }
+    } catch {
+      this.useDragLookFallback()
+    }
   }
 
   setWalk(key, pressed) {
@@ -462,12 +578,24 @@ export class MuseumScene extends ThreeDemo {
       this.updateLook()
       if (t === 1) this.flight = null
     }
+    if (!REDUCED_MOTION && this.chandelierLight) {
+      this.chandelierPhase = (this.chandelierPhase || 0) + (Number.isFinite(dt) ? dt : 0)
+      const pulse = 1 + Math.sin(this.chandelierPhase * 2.1) * .025 + Math.sin(this.chandelierPhase * 5.3) * .012
+      this.chandelierLight.intensity = this.chandelierBaseIntensity * pulse
+      if (this.chandelierGlow) this.chandelierGlow.material.opacity = .74 + Math.sin(this.chandelierPhase * 2.1) * .05
+    }
   }
 
   dispose() {
     this.marketGeneration++
+    if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock?.()
+    this.freeMoveFallback = false
+    this.pointerLocked = false
+    this.onFreeMoveChange?.({ active: false, mode: '' })
     this.listeners?.forEach(remove => remove())
     this.keys.clear()
+    this.chandelierLight = null
+    this.chandelierGlow = null
     super.dispose()
   }
 }

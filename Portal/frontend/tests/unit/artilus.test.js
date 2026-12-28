@@ -42,6 +42,26 @@ describe('museum visitor movement', () => {
     expect(scene.keys.has('forward')).toBe(false)
   })
 
+  it('falls back to drag-look when pointer lock is unavailable', async () => {
+    const scene = controller()
+    scene.disposed = false
+    scene.freeMoveFallback = false
+    const events = []
+    scene.onFreeMoveChange = state => events.push(state)
+    scene.renderer = {
+      domElement: {
+        focus: vi.fn(),
+        requestPointerLock: () => Promise.reject(new Error('blocked')),
+      },
+    }
+    scene.togglePointerLock()
+    await Promise.resolve()
+    await Promise.resolve()
+    expect(events.at(-1)).toEqual({ active: true, mode: 'drag' })
+    scene.togglePointerLock()
+    expect(events.at(-1)).toEqual({ active: false, mode: '' })
+  })
+
   it('maps catalog camera targets to actual flights', () => {
     const target = controller()
     const flyTo = vi.fn()
