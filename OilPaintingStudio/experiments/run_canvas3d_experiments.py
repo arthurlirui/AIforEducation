@@ -170,7 +170,7 @@ def run_stroke_ablation(root: Path) -> dict:
     labels = np.array([1, 1, 2, 2])
     initial = np.array([[0.0], [0.25], [0.8], [0.95]])
     before, _ = stroke_coherence_loss(initial, points, labels)
-    optimized, history = optimize_stroke_colors(points, labels, initial, steps=60, learning_rate=0.1)
+    optimized, history = optimize_stroke_colors(initial_colors=initial, positions=points, labels=labels, steps=60, learning_rate=0.1)
     after, _ = stroke_coherence_loss(optimized, points, labels)
     with (root / "stroke_loss.csv").open("w", newline="", encoding="utf-8") as handle:
         writer = csv.writer(handle)

@@ -137,9 +137,9 @@ def stroke_coherence_loss(
 
 
 def optimize_stroke_colors(
-    points: np.ndarray,
-    labels: np.ndarray,
     initial_colors: np.ndarray,
+    positions: np.ndarray,
+    labels: np.ndarray,
     *,
     steps: int = 100,
     learning_rate: float = 0.02,
@@ -153,13 +153,13 @@ def optimize_stroke_colors(
     history = []
     for _ in range(steps):
         loss, gradient = stroke_coherence_loss(
-            colors, points, labels,
+            colors, positions, labels,
             intra_weight=intra_weight, inter_weight=inter_weight,
         )
         history.append(loss)
         colors = np.clip(colors - learning_rate * gradient, -2, 2)
     final_loss, _ = stroke_coherence_loss(
-        colors, points, labels, intra_weight=intra_weight, inter_weight=inter_weight,
+        colors, positions, labels, intra_weight=intra_weight, inter_weight=inter_weight,
     )
     history.append(final_loss)
     return colors, history

@@ -1,0 +1,15 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Results on one actual historical oil painting (The Starry Night, 1889), evaluated under the author's Blender camera frames 1, 48 and 96. Values are means across those three viewpoints. This is a real-input feasibility check, not an automatic-reconstruction or neural-video benchmark.}
+\label{tab:real_painting_validation}
+\begin{tabular*}{\columnwidth}{@{\extracolsep{\fill}}lccr@{}}
+\toprule
+Variant & Base detail & Final detail & Unsafe UV \\
+\midrule
+Without Source-UV & 0.033781 & 0.033781 & 0 \\
+Source-UV refinement & 0.033781 & 0.021006 & 0 \\
+Naive UV (negative control) & 0.033781 & 0.020861 & 294099 \\
+\bottomrule
+\end{tabular*}
+\end{table}

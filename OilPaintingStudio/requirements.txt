@@ -23,3 +23,6 @@ opencv-python-headless>=4.8
 # 开发 / 测试
 pytest>=8.0
 pytest-asyncio>=0.23
+
+# 可编辑论文框图生成
+python-pptx>=1.0.2

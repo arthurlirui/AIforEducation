@@ -39,13 +39,15 @@ mesh2video = [
 # Revive 真实模型推理 (GS / 深度 / 分割)
 torch = ["torch>=2.1", "torchvision"]
 gs = ["plyfile>=0.9", "tqdm>=4.65"]
+# 可编辑论文框图生成
+presentations = ["python-pptx>=1.0.2"]
 # 开发 / 测试
-dev = ["pytest>=8.0", "pytest-asyncio>=0.23"]
+dev = ["pytest>=8.0", "pytest-asyncio>=0.23", "python-pptx>=1.0.2"]
 # 全部可选依赖
 all = [
     "trimesh>=4.0", "imageio>=2.31", "imageio-ffmpeg>=0.4",
     "torch>=2.1", "torchvision", "plyfile>=0.9", "tqdm>=4.65",
-    "pytest>=8.0", "pytest-asyncio>=0.23",
+    "pytest>=8.0", "pytest-asyncio>=0.23", "python-pptx>=1.0.2",
 ]
 
 [project.scripts]

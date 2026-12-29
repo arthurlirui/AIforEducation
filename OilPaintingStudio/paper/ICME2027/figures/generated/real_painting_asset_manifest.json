@@ -1,0 +1,21 @@
+{
+  "report_sha256": "7cff4bfe95681b5e60486049f74b68774bc5d70aa312de24c4a0580d92362a2a",
+  "input_image_sha256": "dbca2f16b195f6e83feb98d44c0d98eb0b39f560314efbedfedab9e45caa8a2f",
+  "geometry_sha256": "37abda26c97dc0dc7363b3e97539109fd1e13afd33031f27bc1b95fdc68fbca7",
+  "controlled_only": false,
+  "real_historical_oil_painting": true,
+  "geometry_type": "artist_authored_recreation",
+  "video_inference": false,
+  "camera_frames": [
+    1,
+    48,
+    96
+  ],
+  "rights_status": "original_public_domain_digital_source_pending",
+  "distribution_scope": "local_demo_not_unverified_open_license",
+  "aggregate": {
+    "base_error_without_uv": 0.033781133838770364,
+    "error_with_source_uv": 0.021006393473605153,
+    "naive_unsafe_pixels": 294099
+  }
+}

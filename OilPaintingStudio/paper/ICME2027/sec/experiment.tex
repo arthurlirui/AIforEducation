@@ -106,9 +106,85 @@ The channel verification compares source-embedded UVs and confidence with
 the reference geometry; only a finite-field Blender renderer and CPU
 comparison are involved in this validation.
 
+\subsection{Real-Oil-Painting Multiview Validation}
+\label{sec:experiment:real_starry}
+
+\paragraph{Dataset and provenance.}
+The real case uses the historical oil painting \emph{The Starry Night}
+(Vincent van Gogh, 1889), not a synthetic color field. Its input JPEG has
+size $1920\times1520$ and a source-image digest verified against
+\texttt{dbca2f16b195f6e83} (prefix; full digest in the run manifest).
+All fields and refinement experiments read that file, downsampled by a
+factor of five to $384\times304$; no procedural image is substituted.
+The corresponding local registry lists the work in the Museum of Modern
+Art collection and retains a pending reproduction-authorization status
+for this digital copy. We therefore keep this experiment as a local
+demonstration, with the full status string preserved in the run manifest,
+and do not claim an independently established open redistribution license.
+
+The paired scene is an artist-curated Blender recreation with 328 mesh
+objects, 65,504 triangles and an author-defined camera, not a result
+from automatic single-image 3D inference or accurate metric surveying.
+We evaluate full camera frames $1$, $48$ and $96$ from the original
+Blender asset, not interpolated convenient viewpoints. The complete
+328-mesh asset is exported to native float buffers rather than a few
+proxy planes. Although this demonstrates real editable geometry and
+real-painting input, the scene is not demonstrated to be an accurate
+metric reconstruction of the painting.
+
+\input{figures/generated/real_starry_validation}
+
+\paragraph{Multiview ablation.}
+For each author-defined camera, we compare the same deterministic base
+appearance without Source-UV, with Source-UV refinement, and with blind
+UV projection. Table~\ref{tab:real_painting_validation} means all three
+posture-conditioned observations rather than only one original camera.
+Across all three poses, the mean residual error decreases from $0.033781$
+to $0.021006$ after Source-UV correction. At source frame $1$, PV-$L_1$
+also decreases from $0.039245$ to $0.004599$. Held-out neural video
+is not substituted for this deterministic ablation.
+
+The safety result is equally important. The verified source-visible
+fraction of mesh-covered pixels is low: $17.4\%$, $13.6\%$ and
+$12.3\%$ respectively in the three authored views. This is an explicit
+registration confidence limit, not an anomaly to hide. Blind UV copying
+produces an attractive residual metric on already visible regions but
+assigns untrusted projection to $294{,}099$ surface pixels across the
+three views. The proposed Source-UV weights do not copy blindly. This
+negative control indicates why local texture error alone cannot resolve
+novel-surface reliability.
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/generated/real_starry_multiview.png}
+\caption{Real-input case: the author clay view, plus Source-UV refinement
+at authored camera frames 1, 48 and 96. The authored Blender scene and
+painting are related by curated composition, not demonstrated automatic
+3D recovery. The displayed colored results come from deterministic base
+appearance plus visibility-gated detail correction, not Wan/LTX AI
+synthesis.}
+\label{fig:real_starry_multiview}
+\end{figure*}
+
+\input{figures/generated/real_starry_camera_validation}
+\input{figures/generated/real_stroke_optimization}
+
+\paragraph{Observed stroke optimization.}
+Figure~\ref{fig:real_starry_multiview} visualizes the real mesh and
+appearance outcomes. They show why source-to-mesh registration cannot
+be inferred from photograph and texture source alone. For the
+appearance-only optimizer, we take 64 observed surface samples with
+nonzero marked regions and preserve their spatial positions. The sampled
+RGB optimizer deliberately exposes only a practical stopping loss,
+reported in Table~\ref{tab:real_stroke_optimization}; it decreases from
+$0.00236380$ to $0.00235653$ over 60 iterations. It is not used as a
+claim that the full video or source reconstruction quality improves
+proportionally, nor does this small example replace a user study.
+
+
+
 \subsection{Protocol for Feed-Forward Reconstruction}
 \label{sec:experiment:reconstruction}
-
 Feed-forward evaluation must use a real model/checkpoint and preserve
 original model names, versions, preprocessing, and canonical-to-scene
 transforms. A manually specified triplane/ICP pipeline is at most an

@@ -65,14 +65,14 @@ linear depth, camera-basis normals, object identifiers, and
 into source-visible, disoccluded, and never-observed regions so that
 unknown surfaces do not inherit arbitrary source texels. Spatially
 local stroke coherence and a painting-view anchor further regularize
-appearance without moving the geometry. We validate the representation
-with a real Blender export and controlled scenes: across four views,
-Source-UV refinement reduces the mean anchored residual error from
-0.015966 to 0.007561, while fixed-geometry stroke optimization reduces
-its loss by 70.1\%. These measurements are controlled validation of the
-geometry--art components, not yet an evaluation on real paintings with
-neural video generation; the complete protocol separates those required
-future experiments from the verified components.
+appearance without moving the geometry. We validate actual Blender
+exports on controlled scenes and on the real oil painting \emph{The
+Starry Night} using three author-defined camera poses. Mean anchored
+detail error decreases from $0.015966$ to $0.007561$ in the controlled
+case, and from $0.033781$ to $0.021006$ in the real-input case. This is
+not claimed as a complete neural-video evaluation: only 12.3--17.4\% of
+visible real-scene surfaces have verified source evidence, so unsupported
+projections remain an explicit limitation rather than a hidden benefit.
 \end{abstract}
 
 % =====================================================================

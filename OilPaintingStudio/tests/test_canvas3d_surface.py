@@ -184,11 +184,19 @@ def test_color_optimization_preserves_positions_and_reduces_loss():
     before = initial.copy()
     before_points = points.copy()
     before_loss, _ = stroke_coherence_loss(initial, points, labels, margin=0.0)
-    optimized, history = optimize_stroke_colors(points, labels, initial, steps=60, learning_rate=0.2)
+    optimized, history = optimize_stroke_colors(initial_colors=initial, positions=points, labels=labels, steps=60, learning_rate=0.2)
     after_loss, _ = stroke_coherence_loss(optimized, points, labels, margin=0.0)
     assert after_loss < before_loss
     assert history[-1] < history[0]
     assert np.array_equal(points, before_points)
+
+
+def test_old_coordinate_first_optimizer_call_fails_closed():
+    points = np.array([[0., 0., 0.], [1., 0., 0.]])
+    labels = np.array([1, 1])
+    colors = np.array([[0.0], [0.3]])
+    with pytest.raises(ValueError, match="colors"):
+        optimize_stroke_colors(points, labels, colors, steps=0)
 
 
 def test_float_gbuffer_round_trip(tmp_path):

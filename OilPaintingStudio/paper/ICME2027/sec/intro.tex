@@ -49,6 +49,7 @@ rather than relying only on appearance similarity.
 
 \smallskip
 \noindent\textbf{Contributions and evidence.} This work makes three
+contributions.
 contributions:
 \begin{enumerate}
     \item A dual geometry--art scene representation that connects
@@ -64,14 +65,16 @@ contributions:
     from future real-painting, neural-generation, and user-study results.
 \end{enumerate}
 
-Our present measurements concern the controlled components, not a full
-real-painting benchmark. Across four known-geometry views, the proposed
-Source-UV correction lowers the mean source-anchored high-frequency
-residual error from $0.015966$ to $0.007561$. Fixed-geometry appearance
-optimization lowers the controlled stroke-coherence loss from
-$0.0021250$ to $0.0006362$, a $70.1\%$ relative decrease.
-These values are generated from executable experiment artifacts. Real
-neural video generation on paintings is evaluated separately before
-making broader claims.
+Our present evidence has two tiers. Across four controlled geometry
+views, Source-UV lowers the mean anchored residual error from $0.015966$
+to $0.007561$. On the real oil painting \emph{The Starry Night}, three
+author-defined camera poses yield a mean decrease from $0.033781$ to
+$0.021006$. The latter uses the real historical painting, but also an
+authored Blender scene rather than a real-model 3D reconstruction. Only
+$12.3$--$17.4\%$ of its visible mesh pixels are trusted by current source
+registration, so these results are a real-input feasibility check, not a
+completed real-painting benchmark. Every metric is generated from
+executable experiment artifacts; neural reconstruction and video
+backends remain separate evaluation stages.
 
 \input{figures/fig01_overview}

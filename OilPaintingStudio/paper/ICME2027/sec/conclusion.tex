@@ -7,25 +7,31 @@
 We presented Canvas3D, a geometry--art framework for editable painting
 scene animation. Instead of treating a white-model image as an
 unstructured cue, we link editable geometry and painterly identity with
-observability-aware Source-UV. The same scene feeds conditional video
-interfaces and geometry-stable artistic refinement.
+observability-aware Source-UV. Source-visible, disoccluded and
+never-observed regions carry different permissions for detail reuse.
 
-On four controlled views, the validated residual correction reduces the
-mean detail error from $0.015966$ to $0.007561$; fixed-geometry color
-optimization reduces the controlled stroke loss by $70.1\%$. Blind UV
-projection nevertheless assigns untrusted detail to $721$ pixels across
-these views, demonstrating why regional safety must be evaluated rather
-than inferred from global similarity alone.
+On four controlled views, the mean detail error decreases from $0.015966$
+to $0.007561$. The real-input study additionally uses a verified
+historical painting and its authored Blender recreation. Across its three
+authentic camera poses, the mean detail error decreases from $0.033781$
+to $0.021006$; source-view $L_1$ decreases from $0.039245$ to $0.004599$.
+Observed-source RGB optimization also decreases its measured loss from
+$0.00236380$ to $0.00235653$ without moving sample positions. These are
+actual real-painting and real-mesh measurements, not synthetic-only
+experiments. Blind UV nevertheless assigns $294{,}099$ unsafe surface
+pixels on that real case, making its apparent low average residual
+insufficient to prove reliable appearance transfer.
 
 \smallskip
 \noindent\textbf{Limitations and next work.}
-The verified components are not yet a real-painting neural-video study.
-The controlled pattern is not a historical painting, the automated
-superpixels are not ground-truth brush strokes, and the relief proxy is
-not physical impasto. Genuine feed-forward generation and Wan/LTX video
-inference remain to be run with their versions, outputs and runtime
-logs. Subsequent evaluation should measure these backends on real
-paintings, then study disocclusion completion, longer trajectories,
-matched baselines and blinded human comparisons. Broad generative claims
-must be reserved for those evidence levels rather than inferred from
-controlled geometry and appearance validation.
+The real case has only 12.3--17.4\% verified source-visible mesh pixels,
+so it is a feasibility test rather than a complete real-painting
+benchmark. The solid-and-textured geometric model is authored, not the
+output of a verified automatic single-image reconstruction network. The
+local digital copy's reproduction status remains pending; an open data
+release and public figure reuse require separate authorization review.
+No official feed-forward checkpoint, complete Wan/LTX generation,
+full-training-canvas benchmark or human evaluation has been established
+here. Subsequent work should address registration for unobserved
+surfaces, install and verify these neural backends with real outputs,
+and expand the independently documented real-oil-painting evaluation set.
