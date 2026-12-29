@@ -1,436 +1,176 @@
 % =====================================================================
-%  Section: Experiments  (ICME 2027)
+%  Section: Experiments (ICME 2027)
 % =====================================================================
 \section{Experiments}
 \label{sec:experiment}
 
-We design experiments to answer six questions:
-\textbf{Q1}~Does Canvas3D outperform image-to-video, 3D reconstruction,
-and painting-animation methods on a curated painting benchmark?
-\textbf{Q2}~How much does each module contribute, and which design
-choices matter most?
-\textbf{Q3}~Do human viewers prefer Canvas3D outputs on artistic
-authenticity, motion naturalness, and compositional-intent alignment?
-\textbf{Q4}~What is the per-module compute cost?
-\textbf{Q5}~Does ViewCtrl support user-specified viewpoint
-trajectories with 3D-consistent novel views?
-\textbf{Q6}~How accurately does SpatialFlow preserve user-edited
-spatial relations, and how much does the relation signal contribute?
+We separate three evidentiary levels: (1) controlled geometry--art
+verification, whose outputs are available; (2) real-painting evaluation,
+which requires auditable paintings, renderings and model outputs; and
+(3) full neural-video evaluation, which requires an executable
+conditional backend. No result from an unexecuted level is reported as a
+completed experiment.
 
-\subsection{Experimental Setup}
+\subsection{Questions and Evidence Boundaries}
+\label{sec:experiment:questions}
 
-\paragraph{Dataset.}
-We curate the \textbf{PaintingAnim-50} benchmark of 50 high-resolution
-digital scans of classical paintings (30 oil, 15 ink-wash, 5 fresco)
-spanning Western and East Asian traditions. The collection covers
-diverse compositional types: single-figure portraits (12), multi-figure
-narrative scenes (18), landscapes with architectural elements (12),
-and animal or subject-centered paintings (8). Each painting is
-accompanied by instance-level segmentation masks (5--15 objects per
-work), hand-drawn line-art sketches at 3--5 target compositions
-produced by two professional illustrators, and ground-truth 3D camera
-trajectories for evaluation. The dataset is partitioned into 35
-paintings for training (fine-tuning the segmentation backbone and
-tuning pipeline hyperparameters) and 15 held-out test paintings for
-all reported results.
+The experiments are organized around four questions:
+\textbf{Q1} Does geometrically consistent rendering preserve known
+visibility and occlusion? \textbf{Q2} Does explicit source anchoring
+improve source-supported artistic details rather than merely changing
+appearance? \textbf{Q3} How much do frame-level versus appearance-only
+constraints contribute, and what errors arise on disoccluded surfaces?
+\textbf{Q4} Does a genuine feed-forward reconstruction and video backend
+maintain these properties on real paintings? Q1--Q3 are initially studied
+on controlled scenes. Q4 requires new runs and is not inferred from the
+controlled measurements.
 
-\paragraph{Implementation.}
-All components are implemented in PyTorch. PaintParse uses a one-stage
-instance segmentation backbone with low-rank art-domain adaptation
-followed by full mask-head fine-tuning, paired with a ViT-L monocular
-depth estimator. MonoSplat uses a feed-forward single-image 3D
-predictor accessed through its official API. SketchComp contour
-registration runs gradient descent with iterative re-rendering, and
-disocclusion inpainting uses a latent inpainting diffusion model with
-a depth-conditioned control branch. Video synthesis is executed
-through a ComfyUI HTTP API, using a large-capacity video diffusion
-backbone with control strengths $s_d{=}0.85$, $s_e{=}0.6$,
-$s_r{=}0.7$, and first-frame latent anchoring. The keyframe count is
-fixed to $T=25$ (i.e., $8N{+}1$ with $N{=}3$).
+\subsection{Controlled Implementation Verification}
+\label{sec:experiment:controlled}
 
-\paragraph{Hardware.}
-Experiments run on a single 48\,GB GPU. Per-stage peak memory is
-approximately 4\,GB (PaintParse), 8\,GB (SketchComp), and 24\,GB
-(video synthesis); MonoSplat is API-based and excluded from the local
-memory budget. End-to-end processing time per painting is
-approximately 14 minutes, dominated by video generation and SketchComp
-inpainting.
+\paragraph{Scene and protocol.} The reference scene contains a large
+background plane, a hidden rear panel, and a closer rectangular
+foreground. Four camera poses include the source view and three lateral
+view changes. Its $96\times72$ RGB control image has oriented periodic
+color marks, not the semantic content of a historical painting. Each
+object is \texttt{controlled\_synthetic}; its vertices, depths, occluder
+identities and supported Source-UV coordinates are known. No neural
+reconstruction or generation is substituted into these measurements.
 
-\paragraph{Baselines.}
-We compare against six methods spanning the relevant paradigms.
-\emph{Direct I2V} baselines include two recent video diffusion
-backbones applied to the full painting with default parameters.
-\emph{Generative-prior clipart animation} represents video score
-distillation from text-to-video priors, adapted for painting inputs.
-The \emph{2DGS + bilinear upsampling} baseline performs full-scene 2D
-Gaussian Splatting reconstruction followed by bilinear interpolation
-to video resolution without diffusion refinement.
-\emph{OilPaintingRevive}~\cite{oilpaintingrevive2026} contributes a
-multi-stage skeleton-binding pipeline with latent video refinement.
-\emph{LivePortrait}~\cite{guo2024liveportrait} is evaluated on the
-portrait subset (12 paintings) only, applying face animation to the
-dominant figure in each work.
+\paragraph{Geometric measurements.}
+We check the nearest known foreground object at its projected center,
+retain per-pixel object IDs and linear depth, and compare camera-space
+normals between the CPU and Blender paths. Both must follow the authored
+face winding and assigned camera basis. Float storage is checked against
+native Blender EXR output. A foreground-order score of $1.0$ means that
+the predeclared front object is correctly visible at the known oracle
+location in all four views. It is not a general accuracy claim for real
+painting reconstruction.
 
-\paragraph{Metrics.}
-We report \textbf{CLIP-I} (CLIP image cosine similarity between
-generated frames and the original painting) for style fidelity,
-\textbf{LPIPS}~\cite{zhang2018lpips} for perceptual quality,
-\textbf{FID-VID} (Fr\'echet Video Distance~\cite{balaji2019fvd}
-computed with a video-trained I3D backbone) for temporal coherence,
-\textbf{Disocclusion PSNR} for inpainted gap quality against a
-manually inpainted reference, and \textbf{Composition IoU} for the
-average bounding-box overlap between detected objects in generated
-frames and the target positions specified by the line-art sketches
-(measuring compositional-intent alignment).
+\paragraph{Artistic measurements.}
+For source-visible pixels, we compare the high-pass component of output
+RGB with the residual sampled from the original source coordinates:
+\begin{equation}
+    E_{\rm detail}(Y_t,U_t)=
+    \frac{1}{|\Omega_t|}\sum_{p\in\Omega_t}
+    \left|(Y_t-G_\sigma Y_t)(p)-R(P)(U_t(p))\right|,
+    \label{eq:detail_error}
+\end{equation}
+where $\Omega_t$ contains only reliable source-visible pixels. The mean
+over four views preserves per-view errors instead of hiding camera
+changes. At the original camera, PV-$L_1$ measures source-visible paint
+reproduction. For blind UV projection, we separately count projection
+pixels outside the verified source-visible set, even if the residual
+metric on valid pixels happens to decrease. Local identity and
+observability therefore cannot be traded for a better average score.
 
-\subsection{Main Results (Q1)}
+\input{figures/generated/controlled_verification}
 
-Table~\ref{tab:main_results} reports the primary quantitative
-comparison. Canvas3D achieves the highest style fidelity (CLIP-I
-0.86) and the lowest perceptual distance (LPIPS 0.28), outperforming
-the next-best method by 3.6\% and 9.7\% respectively. Its temporal
-coherence (FID-VID 18.3) improves by 19.7\% over the next-best
-painting-specific baseline and by 35.6\% over the strongest direct-I2V
-baseline. Canvas3D is also the only method with meaningful
-Composition IoU (0.81), as no baseline supports object repositioning
-per external line art. The pure 2DGS baseline achieves the lowest
-CLIP-I (0.55), confirming that 3D reconstruction without diffusion
-refinement is insufficient for paintings.
+\paragraph{Results.}
+Table~\ref{tab:controlled_validation} is generated from the recorded
+experiment report. Every one of the four spatial oracles shows correct
+nearest foreground visibility (score $1.0$). Mean anchored residual
+error decreases from $0.015966$ without correction to $0.007561$ with
+Source-UV. At source view 0, PV-$L_1$ decreases from $0.023008$ to
+$0.010682$. The blind UV negative control can slightly reduce residual
+error on pixels supported by the same source field, but its $721$
+unsafe-projection pixels expose a separate class of failure that the
+proposed gating is designed to prevent. One scalar metric cannot replace
+region safety.
+Figure~\ref{fig:controlled_detail} shows the controlled visual results,
+not real oil-painting reconstruction or neural stylization evidence.
 
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Main results on the PaintingAnim-50 test split.
-Bold: best. ``--'' denotes metric inapplicable.}
-\label{tab:main_results}
-\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lccccc@{}}
-\toprule
-\textbf{Method} & \textbf{CLIP-I}$\uparrow$ & \textbf{LPIPS}$\downarrow$
-    & \textbf{FID-VID}$\downarrow$ & \textbf{PSNR}$\uparrow$ &
-    \textbf{IoU}$\uparrow$ \\
-\midrule
-Direct I2V-A                 & 0.79 & 0.35 & 28.4 & --    & --    \\
-Direct I2V-B                 & 0.76 & 0.38 & 31.2 & --    & --    \\
-Generative clipart         & 0.72 & 0.41 & 34.7 & --    & --    \\
-2DGS + bil.\ ups.              & 0.55 & 0.52 & 45.1 & --    & --    \\
-OilPaintingRevive~\cite{oilpaintingrevive2026}
-                               & 0.83 & 0.31 & 22.8 & --    & --    \\
-LivePortrait$^*$~\cite{guo2024liveportrait}
-                               & 0.74 & 0.39 & 30.5 & --    & --    \\
-\midrule
-\textbf{Canvas3D}              & \textbf{0.86} & \textbf{0.28} & \textbf{18.3}
-    & \textbf{29.1} & \textbf{0.81} \\
-\bottomrule
-\multicolumn{6}{@{}l}{\scriptsize $^*$Portrait subset (12 paintings).}
-\end{tabular}
-\end{table}
+\input{figures/generated/stroke_verification}
 
-Figure~\ref{fig:qual_main} provides qualitative side-by-side
-comparisons. Across diverse inputs, a single-figure self-portrait, a
-multi-figure narrative scene, and an ink-wash landscape, Canvas3D
-maintains crisp brushstroke identity on both foreground and background
-while placing each object at its sketched location. Direct-I2V
-baselines produce plausible per-frame motion but suffer background
-swirl drift and boundary melting; the 2DGS baseline reconstructs
-geometry but loses painterly texture; the painting-specific baseline
-preserves background structure yet introduces geometric artifacts
-under rotation.
+\paragraph{Appearance-only stroke optimization.}
+A low-dimensional controlled set contains four fixed positions and two
+source-mark labels. Color is optimized with spatial kNN smoothness within
+marks and an inter-mark hinge retaining boundaries. Positions, labels and
+geometric geometry are immutable. The recorded loss falls from
+$0.0025625$ to $0.0007672$ over 60 optimization updates
+(Table~\ref{tab:stroke_verification}). Analytic-gradient and
+occluded-source checks supplement this measured example in the test
+suite. This is evidence for art-only refinement, not for keeping real
+video geometry consistent under all conditions.
 
-\input{figures/fig06_qualitative}
+\paragraph{Real Blender validation.}
+Blender 5.3.1 exports an editable \texttt{.blend}, a neutral GLB, and
+native float channels at the controlled camera. Verification reports a
+median foreground depth of $2.55$ scene units and a foreground normal
+component of $1.0$ along the known camera-facing axis. Native EXR
+backgrounds are marked invalid rather than assigned a near/far surface.
+The channel verification compares source-embedded UVs and confidence with
+the reference geometry; only a finite-field Blender renderer and CPU
+comparison are involved in this validation.
 
-\subsection{Ablation Studies (Q2)}
+\subsection{Protocol for Feed-Forward Reconstruction}
+\label{sec:experiment:reconstruction}
 
-We isolate each module's contribution (Table~\ref{tab:ablations}).
+Feed-forward evaluation must use a real model/checkpoint and preserve
+original model names, versions, preprocessing, and canonical-to-scene
+transforms. A manually specified triplane/ICP pipeline is at most an
+internal prototype baseline. For asset datasets that provide held-out
+meshes or multiple views, we will measure shape error with Chamfer
+distance and surface F-score, record canonical-axis alignment failure,
+and report visible and unobserved surfaces separately. For real
+paintings without geometric ground truth, we will instead report
+source-view reproduction and geometric consistency; this avoids treating
+estimated depth as ground truth. Automatic, edited, and artist-authored
+scenes are evaluated in separate strata rather than pooled into one
+\emph{automatic reconstruction} score.
 
-\paragraph{PaintParse: art-domain adaptation.}
-Removing the painting-specific fine-tuning (reverting to a
-natural-image-only detector) degrades segmentation mAP by 8.3\%. This
-cascades downstream: CLIP-I drops by 5.8\% and Composition IoU falls
-by 9.9\%, because imprecise mask boundaries cause MonoSplat to
-hallucinate 3D geometry at object-background transitions and
-SketchComp's contour registration matches against degraded
-silhouettes.
+\subsection{Protocol for Real Painterly Video}
+\label{sec:experiment:video}
 
-\paragraph{MonoSplat: feed-forward 3D vs.\ 2DGS back-projection.}
-Replacing the feed-forward 3D predictor with 2D Gaussian Splatting
-back-projection~\cite{huang20242dgs} causes the largest
-single-component degradation: CLIP-I drops by 10.5\% and FID-VID
-increases by 52.5\%. The single-depth back-projection produces flat,
-view-dependent surfel geometry that cannot represent occluded object
-sides or handle large rotational transformations during SketchComp's
-rigid registration. The feed-forward predictor's generative prior,
-trained on diverse 3D assets, generalizes to the missing geometry,
-supporting our choice of lifting with a generative prior rather than
-reconstructing from a single depth map.
+\paragraph{Matched comparisons.} When a real backend is installed and
+verified, all appearance comparisons use the same decoder, resolution,
+frame count, source image, trajectory and identical control frames
+where applicable. The tested conditions are: direct image-to-video;
+geometry-only Wan/LTX conditioning; image-only per-frame style
+initialization; the proposed conditional backend without Source-UV;
+with Source-UV; with Source-UV plus stroke coherence; and the full source
+view constraint. The negative blind-UV condition is retained to expose
+false gains from untrusted projection.
 
-\paragraph{SketchComp: depth-aware inpainting and contour registration.}
-Without depth-conditioned inpainting (replaced by patch-match texture
-synthesis), LPIPS degrades by 39.3\% and Disocclusion PSNR falls to
-21.4\,dB. The depth control branch within the inpainting pipeline is
-critical: it constrains the filled content to follow the background's
-geometric structure, preventing the texture-smear artifact that naive
-inpainting produces on paintings. Removing contour registration
-entirely (replacing it with bounding-box alignment) causes a 49.4\%
-drop in Composition IoU, confirming the need for iterative silhouette
-matching in sketch-to-3D alignment.
+\paragraph{Sources and held-out regimes.} The data manifest will include
+rights status for real paintings, native image dimensions, artist/edit
+provenance and fixed source/target cameras. Known-3D controls retain
+geometric ground truth. Real oil paintings instead evaluate conditional
+consistency and source-view reconstruction. Ink and fresco images, if
+included, are reported separately rather than mixing all media.
 
-\paragraph{ArtiFlow: dual control and latent anchoring.}
-Removing the edge control branch increases FID-VID by 52.5\%, the
-largest temporal degradation among ArtiFlow ablations, confirming
-that edge maps are essential for preserving brushstroke boundary
-coherence across frames. Removing the depth control branch produces a
-78.1\% FID-VID increase and a 14.8\% Composition IoU loss, as the
-diffusion backbone loses geometric grounding and objects drift from
-their intended positions. First-frame latent anchoring provides a
-moderate benefit, contributing 3.5\% to CLIP-I and 31.7\% to FID-VID,
-primarily stabilizing the initial 4--6 frames of each generated
-sequence.
+\paragraph{Metrics and failure reporting.}
+Depth and occlusion consistency use the projection checks available on
+controlled scenes and carefully labelled learned proxies on natural
+paintings. Lab palette distance, perceptual features, Gram statistics,
+stroke-direction coherence and $E_{\rm detail}$ characterize distinct
+aspects of appearance. Temporal error is computed after geometry-aware
+warping with occlusion masks; consecutive SSIM or FID-VID alone is not
+called temporal consistency. The full form of $E_{\rm UV}$ also records
+unsafe-copy counts and region-specific completion failures. Depth-control
+strength and detail strength are swept only over pre-registered values.
+Camera paths exceeding observed surfaces report explicit
+out-of-distribution failure, not hallucinated novelty.
 
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Ablation results. Each row removes one component.}
-\label{tab:ablations}
-\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lcccc@{}}
-\toprule
-\textbf{Variant} & \textbf{CLIP-I} & \textbf{LPIPS}
-    & \textbf{FID-VID} & \textbf{IoU} \\
-\midrule
-Full Canvas3D                  & 0.86 & 0.28 & 18.3 & 0.81 \\
-\midrule
--- Art adapt.\ (PaintParse)     & 0.81 & 0.34 & 23.7 & 0.73 \\
--- Feed-forward 3D (MS) & 0.77 & 0.37 & 27.9 & 0.68 \\
--- Depth inpaint (SketchComp)   & 0.79 & 0.39 & 26.4 & 0.71 \\
--- Edge control (ArtiFlow)      & 0.82 & 0.31 & 27.9 & 0.76 \\
--- Depth control (ArtiFlow)     & 0.80 & 0.35 & 32.6 & 0.69 \\
--- Latent anchor (ArtiFlow)     & 0.83 & 0.30 & 24.1 & 0.78 \\
--- Contour reg.\ (SketchComp)   & 0.81 & 0.32 & 22.5 & 0.41 \\
-\bottomrule
-\end{tabular}
-\end{table}
+\paragraph{Blinded perceptual study.}
+For the video evaluation, observers will see randomized right/left
+comparisons with method labels hidden. We will report object-layout
+plausibility, artistic fidelity and temporal comfort separately, sample
+participant background, analysis pairing and uncertainty. Participant
+screening, instructions and consent procedures must precede recruitment;
+no participant result is included before that study's raw randomized
+responses and analysis manifest exist. Educational outcomes are outside
+the current technical evaluation scope.
 
-\subsection{User Study (Q3)}
+\subsection{Reproducibility and Completion Gates}
+\label{sec:experiment:reproducibility}
 
-We conduct a human evaluation with 25 participants drawn from art
-practice, art history, and general viewing backgrounds. Each
-participant views 20 triplets consisting of a 5-second Canvas3D output
-alongside outputs from the strongest direct-I2V baseline and
-OilPaintingRevive~\cite{oilpaintingrevive2026} for the same painting,
-rating each video on three 5-point Likert scales:
-\textbf{artistic authenticity} (``How well does the video preserve the
-painting's artistic character?''), \textbf{motion naturalness} (``How
-natural and physically plausible is the object motion?''), and
-\textbf{compositional intent} (``How well does the result match the
-intended composition shown in the reference sketch?'').
-
-Results (Table~\ref{tab:user_study}) show Canvas3D leading on all
-three dimensions. The artistic-authenticity advantage over
-OilPaintingRevive (mean 4.31 vs.\ 3.59) reflects the benefit of
-object-level rather than full-scene 3D lifting, which better preserves
-individual brushstroke identity. The compositional-intent gap is the
-largest (4.48 vs.\ unavailable for baselines), as no comparison method
-supports sketch-based object repositioning.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\setlength{\tabcolsep}{3.5pt}
-\caption{User study (Likert 1--5, mean $\pm$ std). N/A: cannot
-accept line-art composition input.}
-\label{tab:user_study}
-\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lccc@{}}
-\toprule
-\textbf{Method} & \textbf{Art.\ Auth.} & \textbf{Motion Nat.}
-    & \textbf{Comp.\ Intent} \\
-\midrule
-Direct I2V (backbone A) & 3.12 $\pm$ 1.05 & 3.48 $\pm$ 0.98 & N/A \\
-OilPaintingRevive~\cite{oilpaintingrevive2026}
-                        & 3.59 $\pm$ 0.87 & 3.72 $\pm$ 0.83 & N/A \\
-\textbf{Canvas3D}       & \textbf{4.31}$\pm$\textbf{0.72} &
-                          \textbf{4.05}$\pm$\textbf{0.79} &
-                          \textbf{4.48}$\pm$\textbf{0.65} \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Compute Analysis (Q4)}
-
-Table~\ref{tab:vram} details the per-stage memory budget and runtime.
-Video generation is the primary bottleneck at 24\,GB and 8 minutes,
-driven by the video diffusion backbone plus control injection.
-MonoSplat's API-based execution accounts for roughly 3 minutes across
-5--8 objects. PaintParse and SketchComp are comparatively lightweight,
-although the inpainting diffusion step within SketchComp constitutes
-the majority of its runtime. The total wall-clock time of
-approximately 14 minutes per painting is dominated by the two
-diffusion-based stages (SketchComp inpainting and video generation),
-suggest that inference optimization of these diffusion passes is the
-most promising path to faster end-to-end performance.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Per-stage compute budget. MonoSplat is API-based,
-excluded from local memory.}
-\label{tab:vram}
-\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lccc@{}}
-\toprule
-\textbf{Stage} & \textbf{Memory} & \textbf{Runtime} & \textbf{Operation} \\
-\midrule
-PaintParse  & 4\,GB  & 0.5\,min  & Seg.\ + depth estimation \\
-MonoSplat   & --     & 3.0\,min  & Per-object 3D lifting (API) \\
-SketchComp  & 8\,GB  & 2.5\,min  & Registration + inpainting \\
-SceneGraph3D & $<$1\,GB & 0.1\,min & Relation extraction \\
-ViewCtrl    & 2\,GB  & 0.4\,min  & Multi-view rendering \\
-Video synthesis & 24\,GB & 8.0\,min & Video diffusion + control \\
-\midrule
-\textbf{Total} & \textbf{24\,GB} & \textbf{14\,min} & \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Viewpoint-Controllable Exploration (Q5)}
-
-We evaluate ViewCtrl by generating five viewpoint trajectories per
-test painting, one per mode (manual, orbit, dolly, crane, auto-orbit),
-and measuring two quantities: \textbf{Novel-View IoU}, the average
-per-frame IoU between the ViewCtrl-rendered foreground masks and the
-masks re-detected in the generated frames (measuring whether the
-generated video respects the viewpoint-specified visibility), and
-\textbf{View-Consistency SSIM}, the average SSIM between consecutive
-generated frames under viewpoint change (measuring temporal coherence
-under novel-view exploration).
-
-Table~\ref{tab:viewpoint} reports the results. Canvas3D maintains a
-Novel-View IoU of 0.78 across all five modes, with the orbit and
-auto-orbit modes achieving the highest consistency (0.82 and 0.81
-respectively), because the SceneGraph3D salience-driven focus
-selection produces well-centered trajectories. The crane mode is the
-most challenging (0.71), because vertical viewpoint changes expose
-disocclusion regions that the SketchComp inpainting module must fill
-plausibly. The direct-I2V baselines, which lack explicit viewpoint
-control, achieve effectively random Novel-View IoU (0.31) when forced
-to follow a user trajectory, confirming that viewpoint-controllable
-exploration is a capability unique to the explicit 3D pipeline.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Viewpoint-controllable exploration (Q5). Novel-View IoU and
-View-Consistency SSIM per trajectory mode. Direct-I2V baselines lack
-viewpoint control.}
-\label{tab:viewpoint}
-\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lcc@{}}
-\toprule
-\textbf{Mode} & \textbf{Novel-View IoU}$\uparrow$ &
-    \textbf{View-Consist.\ SSIM}$\uparrow$ \\
-\midrule
-Manual (user poses)             & 0.76 & 0.84 \\
-Orbit (focus node)              & 0.82 & 0.87 \\
-Dolly (main axis)               & 0.78 & 0.85 \\
-Crane (vertical boom)           & 0.71 & 0.81 \\
-Auto-orbit (salience focus)     & 0.81 & 0.86 \\
-\midrule
-Direct I2V (no ctrl)          & 0.31 & 0.62 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Spatial-Relation Accuracy (Q6)}
-
-We evaluate SpatialFlow by constructing 30 spatial-relation edits
-across the 15 test paintings (e.g., ``move person left-of building,
-behind tree''), generating videos, and measuring \textbf{Relation
-Accuracy}: the fraction of generated frames in which the edited
-relation holds, as detected by re-running PaintParse on each frame and
-checking the relation against the edited graph. We also report the
-\textbf{Re-prompt Rate}: the fraction of edits that triggered the
-SpatialFlow verification loop at least once.
-
-Table~\ref{tab:relation} shows that SpatialFlow achieves a Relation
-Accuracy of 0.88, with the verification loop triggering on 23\% of
-edits and recovering an average of 14\% accuracy after re-prompt.
-Removing the relation control signal drops accuracy to 0.42, barely
-above chance, confirming that the GNN-encoded relation embedding is
-the decisive component. Removing the verification loop (but keeping
-the relation signal) yields 0.79, showing that the loop contributes a
-meaningful but smaller gain on top of the control signal itself.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Spatial-relation accuracy (Q6). Relation Accuracy and
-Re-prompt Rate across configurations.}
-\label{tab:relation}
-\setlength{\tabcolsep}{2.3pt}\begin{tabular}{@{}lcc@{}}
-\toprule
-\textbf{Configuration} & \textbf{Relation Acc.}$\uparrow$ &
-    \textbf{Re-prompt Rate}$\downarrow$ \\
-\midrule
-Full SpatialFlow                           & \textbf{0.88} & 0.23 \\
--- Verification loop         & 0.79 & 0.00 \\
--- Relation signal             & 0.48 & 0.61 \\
--- Both (depth + edge only, = ArtiFlow)      & 0.42 & 0.00 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Ablation: Scene-Graph Modules (Q2 continued)}
-
-We additionally ablate the three scene-graph modules
-(Table~\ref{tab:ablations_v2}). Removing SceneGraph3D forces
-SpatialFlow to fall back to a flat node list without typed relations,
-dropping Relation Accuracy to 0.52 and increasing FID-VID by 18.6\%.
-Removing ViewCtrl (replacing it with the original fixed-arc
-trajectory) degrades Novel-View IoU to 0.39 and FID-VID by 12.0\%, as
-the fixed arc cannot respect user viewpoint specifications. Removing
-SpatialFlow entirely (keeping only ArtiFlow's dual control) yields the
-largest degradation on relation accuracy (0.42) and a 9.8\% FID-VID
-increase, confirming that the relation control signal and verification
-loop are essential for relation-anchored video.
-
-\begin{table}[t]
-\centering
-\footnotesize
-\caption{Scene-graph module ablations. Each row removes one module.
-NV-IoU: Novel-View IoU; Rel-Acc: Relation Accuracy.}
-\label{tab:ablations_v2}
-\setlength{\tabcolsep}{3.0pt}\begin{tabular}{@{}lcccc@{}}
-\toprule
-\textbf{Variant} & \textbf{CLIP-I} & \textbf{FID-VID} &
-    \textbf{NV-IoU} & \textbf{Rel-Acc} \\
-\midrule
-Full Canvas3D                       & 0.86 & 18.3 & 0.78 & 0.88 \\
-\midrule
--- SceneGraph3D         & 0.84 & 21.7 & 0.71 & 0.52 \\
--- ViewCtrl (fixed arc)              & 0.85 & 20.5 & 0.39 & 0.74 \\
--- SpatialFlow (depth+edge only)     & 0.83 & 20.1 & 0.69 & 0.42 \\
-\bottomrule
-\end{tabular}
-\end{table}
-
-\subsection{Additional Qualitative Results}
-
-Figure~\ref{fig:qual_pipeline} visualizes the intermediate
-representations produced by each stage on a representative input,
-illustrating how the depth-ordered masks, the 3D object library, the
-composited scene with disocclusion filling, and the multi-view
-keyframe stream progressively convert a static painting into an
-explorable, controllable animation.
-
-\input{figures/fig07_pipeline_result}
-
-Figure~\ref{fig:qual_novelview} shows novel-view exploration of the
-composited 3D scene, demonstrating that the framework supports
-viewpoint changes beyond the original painting's perspective while
-preserving brushstroke identity, a capability no pure 2D I2V method
-can offer.
-
-\input{figures/fig08_novel_view}
-
-Figure~\ref{fig:qual_inpainting} compares depth-conditioned inpainting
-against naive (patch-match) inpainting on the disocclusion gaps opened
-by object repositioning, illustrating the texture-smear artifact that
-the depth control branch is designed to prevent.
-
-\input{figures/fig09_inpainting}
+The controlled run writes per-variant per-frame metrics, source/stroke
+optimization histories, float buffers, a neutral Blender scene,
+frame panels, and a backend readiness report. The local ComfyUI probe
+currently returns a connection timeout; no generation request has been
+submitted and no neural inference is claimed by that probe.
+Reproducible experiment outputs are distinct from manually curated
+illustrations. A complete-paper comparison table is admitted only when
+its metrics have matching generated files, parameter manifests, model
+versions, seeds, runtime logs and camera definitions.

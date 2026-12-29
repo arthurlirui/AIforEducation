@@ -1,0 +1,16 @@
+\begin{table}[t]
+\centering
+\footnotesize
+\caption{Measured controlled-scene validation. $E_{\rm detail}$ is the source-anchored high-frequency residual error (mean of four views); PV-$L_1$ is defined only at the source camera. Unsafe UV counts are shown for the negative control, not used by the proposed method.}
+\label{tab:controlled_validation}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lcccr@{}}
+\toprule
+Variant & $E_{\rm detail}^{\rm base}$ & $E_{\rm detail}^{\rm final}$ & PV-$L_1$ (view 0) & Unsafe UV \\
+\midrule
+Without Source-UV & 0.015966 & 0.015966 & 0.023008 & 0 \\
+\textbf{Source-UV refinement} & 0.015966 & 0.007561 & 0.010682 & 0 \\
+Naive UV (negative control) & 0.015966 & 0.007553 & 0.010682 & 721 \\
+\bottomrule
+\end{tabular}
+\end{table}

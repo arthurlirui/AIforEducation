@@ -1,0 +1,304 @@
+% !TEX program = xelatex
+% 基于三维白膜预建模的白膜驱动视频生成技术方案
+% 编译: xelatex main.tex (两遍, 交叉引用)
+\documentclass[11pt,a4paper]{ctexart}
+
+\usepackage[margin=2.6cm]{geometry}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,fit,backgrounds}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{enumitem}
+\usepackage{listings}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=teal!70!black]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\lstset{
+  basicstyle=\ttfamily\small, breaklines=true, frame=single,
+  framerule=0.3pt, rulecolor=\color{black!30},
+  backgroundcolor=\color{black!3}, columns=fullflexible,
+  xleftmargin=1em, framexleftmargin=0.5em,
+}
+
+\title{\heiti 基于三维白膜预建模的白膜驱动视频生成技术方案\\[4pt]
+\Large \songti ——面向名画动态化的结构与外观解耦方法\\[2pt]
+\normalsize \textit{White-Model Pre-Modeling Driven Video Generation for Painting Animation}}
+\author{OilPaintingStudio 技术方案}
+\date{2026 年 12 月}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+名画动态化（painting-to-video）面临一个两难：纯三维重建路线（3D Gaussian Splatting 及其生成式变体）结构可控、相机可设计，但外观僵硬、存在重建伪影；纯生成式图生视频（I2V）路线外观与笔触生动，但相机轨迹与时空结构不可控，容易出现内容漂移与穿模。本方案提出并落地一条\textbf{结构与外观解耦}的路线：先以三维\textbf{白膜}（无纹理素模）对画中世界进行\textbf{预建模}——白膜只承载几何、布局、相机与运动语义；再将白膜沿设计好的镜头轨迹渲染成多通道\textbf{结构缓冲序列}（clay / depth / normal / edge / 可见性遮罩）；最后以白膜序列作为结构条件、以原画作为风格锚点，驱动开源视频扩散模型（Wan2.1 深度控制 LoRA 与 LTX-Video 双后端）生成风格稳定、结构忠实于镜头设计的油画风格视频。本方案已在仓库内完成工程化：白膜渲染器、镜头语法、场景图关系嵌入、ComfyUI 工作流、显式回退策略与诚实边界声明均已实现并可复现。本文档给出方法的完整技术描述、模块与代码的映射关系、评估方案与实施里程碑。
+\end{abstract}
+
+\tableofcontents
+
+\section{背景与动机}
+
+\subsection{名画动态化的两条现有路线及其困境}
+
+让《星月夜》这样的经典油画``动起来''，是艺术教育与数字策展的典型需求。现有技术可归为两条路线：
+
+\begin{itemize}
+  \item \textbf{三维重建路线}：对画作做物体级三维提升（如 TripoSplat~\cite{tripo2025tritosplat} 类生成式高斯泼溅、3DGS~\cite{kerbl20233dgs}），或在分层视差平面上合成三维场景。优点是相机完全可控、结构可编辑；缺点是重建质量对输入图像敏感，单图提升存在伪影与空洞，且重建出的外观往往是``贴图式''的——笔触的厚重感与颜料的物质感在几何纹理上被压平。
+  \item \textbf{生成式视频路线}：直接以原画首帧做图生视频（Wan2.1~\cite{wan2025}、LTX-Video~\cite{ltxvideo2024} 等）。优点是外观与风格生动、笔触自然；缺点是相机轨迹与画面内容均由模型自由发挥，无法按策展意图设计``从画框走入、穿行村落、回旋至星空''这样的镜头语言，且跨帧时空一致性难以保证。
+\end{itemize}
+
+\subsection{核心洞察：结构--外观解耦}
+
+本方案的出发点是一个简单观察：观众对``名画动起来''的期待，\textbf{结构上}要求空间关系可信、镜头运动有意图；\textbf{外观上}要求笔触与色彩忠于原画。二者恰好可以由不同的组件分别承担：
+
+\begin{itemize}
+  \item \textbf{白膜预建模承担结构}：无纹理的三维素模（clay / 白膜）只编码几何、布局与运动语义，不带任何外观信息。它可由艺术家在 Blender 中按策展意图再创作，也可由单图自动提升得到，天然可编辑、可复用、可下载。
+  \item \textbf{视频扩散模型承担外观}：以白膜渲染序列为结构条件（ControlNet~\cite{zhang2023controlnet} 类深度/线稿控制），以原画为风格锚点（参考图 / IP-Adapter~\cite{ye2023ipadapter} 类机制 / 首帧），让模型在``锁定的几何骨架''上自由生成笔触与光照。
+\end{itemize}
+
+与 Canvas3D 管线（stage1--6 的物体级三维提升）相比，本方案把``从画作重建三维''替换为``预建模三维再驱动生成''：结构质量的下限由建模保证而非由重建算法赌博，外观上限由生成模型提供而非受限于纹理贴图。两条路线在仓库内并存，共享 stage7（镜头轨迹渲染）与 stage8（结构条件视频生成）的下游设施。
+
+\section{方法总览}
+
+整体流水线分为四层（图~\ref{fig:pipeline}）：
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  font=\small,
+  box/.style={draw=black!60, rounded corners=2pt, align=center, inner sep=5pt, minimum height=1.5em},
+  io/.style={draw=black!25, dashed, rounded corners=2pt, align=center, inner sep=4pt},
+  arrow/.style={-{Stealth[length=2.2mm]}, thick, black!70},
+  stage/.style={draw=none, fill=black!5, rounded corners=3pt, inner sep=7pt},
+  label/.style={font=\footnotesize\bfseries, text=black!60},
+]
+% Stage 1: 白膜预建模
+\node[box, fill=blue!8] (scene) at (0,2.6) {白膜场景建模\\{\scriptsize Blender 再创作 / 分层提升 / TripoSplat}};
+\node[box, fill=blue!8] (spec) at (0,1.0) {场景图 SceneSpec\\{\scriptsize 物体 $\cdot$ 关系 $\cdot$ 天空板 $\cdot$ 地面}};
+\node[box, fill=blue!8] (cam) at (0,-0.6) {镜头语法\\{\scriptsize orbit / dolly / crane / flythrough}};
+% Stage 2: 白膜渲染
+\node[box, fill=teal!10] (render) at (5.4,1.8) {多通道白膜渲染\\{\scriptsize clay / depth / normal / edge}};
+\node[box, fill=teal!10] (vis) at (5.4,0.2) {可见性遮罩\\{\scriptsize 逐 pose 遮挡 / 空洞 inpaint}};
+% Stage 3: 生成
+\node[box, fill=orange!12] (key) at (10.6,2.9) {风格化首帧\\{\scriptsize 原画锚定 img2img}};
+\node[box, fill=orange!12] (i2v) at (10.6,1.4) {结构条件 I2V\\{\scriptsize Wan2.1+depth LoRA / LTX+Guide}};
+\node[box, fill=orange!12] (rel) at (10.6,-0.1) {关系嵌入条件\\{\scriptsize 场景图 GNN $\rightarrow$ cross-attn}};
+% Stage 4: 后期
+\node[box, fill=black!8] (stitch) at (14.6,0.7) {跨镜头接力 $\cdot$ 拼接\\{\scriptsize 尾帧续接 / ffmpeg}};
+\node[io] (out) at (14.6,-1.1) {风格化视频\\{\scriptsize + 可下载 GLB / Blender 源文件}};
+\draw[arrow] (scene) -- (spec);
+\draw[arrow] (spec) -- (cam);
+\draw[arrow] (cam.east) -- ++(0.9,0) |- (render.west);
+\draw[arrow] (render) -- (vis);
+\draw[arrow] (vis.east) -- ++(0.7,0) |- (i2v.west);
+\draw[arrow] (key) -- (i2v);
+\draw[arrow] (i2v) -- (rel);
+\draw[arrow] (i2v.east) -- ++(0.6,0) |- (stitch.west);
+\draw[arrow] (stitch) -- (out);
+\begin{scope}[on background layer]
+  \node[stage, fit=(scene)(spec)(cam), label={[label]above:① 白膜预建模}] {};
+  \node[stage, fit=(render)(vis), label={[label]above:② 白膜视频渲染}] {};
+  \node[stage, fit=(key)(i2v)(rel), label={[label]above:③ 白膜驱动视频生成}] {};
+  \node[stage, fit=(stitch)(out), label={[label]above:④ 合成输出}] {};
+\end{scope}
+\end{tikzpicture}
+\caption{基于三维白膜预建模的白膜驱动视频生成流水线。结构（几何、布局、相机）在①②层完全确定；外观（笔触、色彩、光照）由③层的视频扩散模型在结构条件约束下生成。}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{enumerate}
+  \item \textbf{白膜预建模}：以 SceneSpec 场景图组织画中世界的物体与空间关系，产出无纹理三维白膜（GLB）与设计好的镜头关键帧。
+  \item \textbf{白膜视频渲染}：沿镜头轨迹离线渲染白膜的多通道结构缓冲序列——clay（均匀材质灰模）、度量深度、法线、边缘、以及逐 pose 的可见性遮罩。
+  \item \textbf{白膜驱动视频生成}：以风格化首帧 + 深度/线稿控制序列 + 场景图关系嵌入，驱动开源 I2V 模型分段生成风格化视频。
+  \item \textbf{合成输出}：跨镜头尾帧接力保证长视频一致性，ffmpeg 拼接输出，同时提供可下载的白膜 GLB 与 Blender 源文件。
+\end{enumerate}
+
+\section{第一层：三维白膜预建模}
+
+\subsection{建模来源的三条路线}
+
+\begin{itemize}
+  \item \textbf{艺术再创作（主路线）}：艺术家在 Blender 中参照原画构图手工再创作画中世界。仓库内已有两个完整资产：《星月夜》三维画境 \texttt{world.glb}（丝柏、村落、山丘、漩涡星空均建模为可漫游几何体）与原创美术馆 \texttt{gallery.glb}（28$\times$40\,m 展厅、18 幅馆藏、8 个可租展位）。该路线质量上限最高，且资产天然可交互漫游（Portal 首页与 /experience 页面即复用同一 GLB）。
+  \item \textbf{分层视差提升}：对单幅画作做图层切分，按深度排布为多层平面并外扩遮挡区域（ArtRealm3D 式）。成本低，适合快速给任意画作生成浅层三维感。
+  \item \textbf{单图自动提升（备选）}：以 TripoSplat 类方法对画作中的语义物体做物体级三维提升，自动获得白膜几何。适合批量处理，但提升质量不可控，仅作为白膜初稿供艺术家修正。
+\end{itemize}
+
+三条路线产出的都是\textbf{无纹理白膜}——不携带外观，因此提升伪影不会污染最终视频的观感，这是白膜方案对重建路线的关键优势。
+
+\subsection{SceneSpec 场景图}
+
+白膜之上以场景图描述结构语义：节点为语义物体（带类别、边界框、深度范围），边为空间关系（\texttt{occludes} 遮挡、\texttt{adjacent} 邻接、\texttt{inside} 包含），另含天空板与地面参数。场景图有双重用途：
+
+\begin{itemize}
+  \item \textbf{渲染期}：驱动可见性遮罩计算与空洞修复的优先级；
+  \item \textbf{生成期}：经图神经网络编码为关系嵌入向量，作为视频扩散模型的附加条件（详见 \S\ref{sec:gen}），使生成结果在语义层面遵守``丝柏遮挡村庄''``星空在远景''等关系。
+\end{itemize}
+
+\subsection{镜头语法}
+
+相机轨迹以镜头关键帧描述，支持四类基础镜头语法并可复合：
+
+\begin{itemize}
+  \item \texttt{orbit}：环绕目标，用于展示物体全貌；
+  \item \texttt{dolly}：推拉，用于``从画框走入''的进入感；
+  \item \texttt{crane}：升降，用于俯瞰与仰望（如回旋至星空）；
+  \item \texttt{flythrough}：自由漫游路径，用于长镜头叙事。
+\end{itemize}
+
+每个镜头长度不超过 8 秒（当前 I2V 模型的舒适时序窗口），镜头间以关键帧插值平滑衔接。镜头语法与 Portal 导览的六章结构对齐：一个镜头对应一个叙事节拍。
+
+\section{第二层：白膜视频渲染}
+
+\subsection{多通道结构缓冲}
+
+沿镜头轨迹对白膜逐帧渲染五类通道：
+
+\begin{table}[htbp]
+\centering
+\caption{结构缓冲通道及其用途}
+\begin{tabular}{@{}llp{7.2cm}@{}}
+\toprule
+通道 & 格式 & 用途 \\
+\midrule
+clay & 灰度 PNG / MP4 & 给生成模型的``形状提示''；也用于预览与教学演示 \\
+depth & 16-bit PNG & 主结构条件：Wan2.1 depth Control LoRA 的控制序列 \\
+normal & RGB PNG & 二级结构条件：区分朝向相近但深度不同的表面 \\
+edge & 二值 PNG & 线稿类控制（LTXVAddGuide / lineart ControlNet）\\
+visibility & 二值 PNG & 逐 pose 遮挡遮罩：标记镜头内被前景遮挡的区域，约束生成模型不``无中生有''\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{两种渲染后端}
+
+\begin{itemize}
+  \item \textbf{Blender 离线渲染}：整场景、带光照阴影，适合最终产出与长镜头；仓库的 \texttt{build\_scenes.py} 资产链即属此路线。
+  \item \textbf{WhiteMeshRenderer 软件光栅化}：纯 \texttt{numpy} 实现的针孔相机 + 三角形光栅化（clay/depth/normal 三路），无需 GPU 与 OpenGL，任意 GLB 可即时出序列，适合交互式预览与快速迭代。配套 \texttt{AnimationDriver}（Static / Morph / Callable）支持网格形变类``动态白膜''。
+\end{itemize}
+
+\subsection{空洞与遮挡处理}
+
+新视角下白膜会出现投影空洞（原建模未覆盖的区域）。处理原则：\textbf{只对可见性遮罩标记的空洞邻域做 inpaint 修复}，而非全图修复，以控制耗时；修复失败必须显式报错，不允许静默产出黑帧（本仓库 2026-12 修复轮已将该约定固化为回归测试）。
+
+\section{第三层：白膜驱动的视频生成}\label{sec:gen}
+
+\subsection{风格锚定：让生成结果``像这幅画''}
+
+\begin{itemize}
+  \item \textbf{风格参考图}：从原画裁切单张参考图，经 CLIP vision / IP-Adapter~\cite{ye2023ipadapter} 类机制锚定全局风格，跨帧、跨镜头不变。
+  \item \textbf{风格化首帧}：对白膜在镜头起始视角的渲染结果做 img2img，或直接从原画对齐区域裁切，得到该镜头的``第 0 帧''——它同时规定了风格与该视角下的内容布局，是 I2V 的锚。
+\end{itemize}
+
+\subsection{结构条件注入：让生成结果``听话''}
+
+双后端设计，按算力与需求切换：
+
+\begin{itemize}
+  \item \textbf{Wan2.1 + depth Control LoRA（主路径）}：以逐帧 depth 序列做强几何控制（默认强度 0.7），几何忠实度最高，适合结构性镜头（穿行村落、环绕丝柏）。
+  \item \textbf{LTX-Video + LTXVAddGuide（轻量路径）}：以 clay 序列作为引导图，速度快、显存友好，适合快速预览与长镜头初稿。
+\end{itemize}
+
+控制强度是关键权衡：深度控制过强会压制笔触的表现力（生成结果趋向``贴图感''），过弱则几何漂移。方案将其暴露为镜头级参数，并在评估中量化该权衡（\S\ref{sec:eval}）。
+
+\subsection{语义条件：场景图关系嵌入}
+
+场景图经 GNN 编码为逐镜头关系嵌入向量，与镜头描述文本一同注入生成模型的 cross-attention。工程实现上，关系嵌入以 base64 内嵌进 ComfyUI 工作流参数（自定义节点 \texttt{RelationEmbeddingLoader} 解码），不依赖 ComfyUI 的文件上传通道——该通道仅接受图片，曾导致真推理路径静默降级，2026-12 修复轮已改为两侧闭环并默认显式报错。
+
+\subsection{时序稳定三件套}
+
+\begin{enumerate}
+  \item 单张风格参考图锚定全局风格（风格不随帧漂移）；
+  \item depth/normal 序列锁几何（结构不随帧漂移）；
+  \item 推理加速与去抖：TeaCache（Wan）/ STG（LTX）+ Context overlap 滑窗生成，压平长序列时序抖动。
+\end{enumerate}
+
+\subsection{跨镜头一致性接力}
+
+长视频按镜头分段生成，段与段之间以\textbf{尾帧接力}衔接：上一镜头的末帧（经风格一致性校验）作为下一镜头的额外参考帧，配合同一风格参考图与固定 seed 策略，保证跨镜头的外观连续。接不上时（例如镜头间视角剧变），插入以 depth 对齐的黑场过渡或策展字幕，而不是强行生成导致跳变。
+
+\subsection{显式回退策略（工程约定）}
+
+生成服务不可用或推理失败时，系统区分两种行为：\textbf{默认显式报错终止}，绝不把插值结果冒充生成结果；仅当调用方显式传入 \texttt{allow\_mock\_fallback=True}（如纯展示模式）才降级为帧插值并在产物元数据中如实标注。这一诚实边界贯穿仓库：产物描述明确区分``Blender 实际渲染''``通用再创作''与``AI 生成''。
+
+\section{工程实现与仓库映射}
+
+本方案非纸上设计，各层均有仓库实现：
+
+\begin{table}[htbp]
+\centering
+\caption{方案层次与仓库模块映射}
+\begin{tabular}{@{}p{3.4cm}p{4.6cm}p{5.6cm}@{}}
+\toprule
+方案层次 & 仓库模块 & 说明 \\
+\midrule
+白膜预建模 & \texttt{artilus/}（Blender 场景链）、\texttt{scripts/artilus/build\_scenes.py} & \texttt{world.glb} / \texttt{gallery.glb} 白膜资产与 SceneSpec 导出 \\
+场景图 & \texttt{revive/stage6} & 语义物体与 \texttt{occludes/adjacent/inside} 关系抽取，GNN 编码 \\
+镜头渲染 & \texttt{revive/stage7}、\texttt{video/mesh2video/}（\texttt{WhiteMeshRenderer} 等） & orbit/dolly/crane 轨迹、多通道缓冲、可见性遮罩；软件光栅化轻量后端 \\
+结构条件生成 & \texttt{revive/stage8}、\texttt{common/comfy/} & Wan/LTX 双工作流模板、关系嵌入 base64 内嵌、ComfyClient HTTP 编排 \\
+合成输出 & \texttt{revive/pipeline}、Portal 前端 & 镜头拼接与导出；网页端白膜交互预览与源文件下载 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{评估方案}\label{sec:eval}
+
+\begin{itemize}
+  \item \textbf{结构保真}：生成视频逐帧提取深度（单目深度估计）与白膜 depth 序列对齐，报告深度 RMSE 与边缘 F1；可见性遮罩违反率（生成内容是否``无中生有''于遮挡区）。
+  \item \textbf{时序稳定}：帧间 CLIP 相似度曲线、FVD；跨镜头接力处的特征跳变幅度。
+  \item \textbf{风格保真}：与原画的 Gram 矩阵距离 / ArtFID 类指标；深度控制强度 $\in \{0.4, 0.7, 0.9\}$ 的扫描实验，量化``结构忠实 vs 笔触自由''权衡。
+  \item \textbf{基线对比}：无结构条件的纯 I2V；3DGS 贴图渲染；白膜帧插值。预期本方案在结构保真上显著优于纯 I2V，在风格自然度上显著优于贴图渲染。
+  \item \textbf{用户研究}：结构可信度、风格一致性、整体偏好三问卷，配合教学场景（观察任务完成度）评估。
+\end{itemize}
+
+\section{诚实边界与限制}
+
+\begin{itemize}
+  \item 白膜场景是对原画的\textbf{艺术再创作}，不是测绘级重建；网页与文档均如实标注。
+  \item 生成结果是\textbf{风格化视频}，不是原画的照片级复现；不宣称``还原梵高亲绘''。
+  \item 深度控制与笔触自由度存在此消彼长，方案以参数暴露该权衡而非掩盖。
+  \item 生成服务未配置时显式报错；mock 回退仅在显式请求时发生且产物元数据如实标注，不冒充真实推理。
+\end{itemize}
+
+\section{实施里程碑}
+
+\begin{enumerate}
+  \item \textbf{M1 渲染通道完善}：白膜渲染五通道齐备，可见性遮罩与空洞处理回归测试全绿。（已完成）
+  \item \textbf{M2 首帧风格化}：风格参考图 + img2img 首帧链路打通，镜头级风格一致性验证。（进行中）
+  \item \textbf{M3 分段生成与接力}：Wan/LTX 双后端分段生成、尾帧接力、拼接输出端到端跑通，产出《星月夜》完整 6 镜头演示片。
+  \item \textbf{M4 评估与论文素材}：完成 \S\ref{sec:eval} 全部量化实验与用户研究，为 Canvas3D 后续投稿提供``白膜驱动''章节的真实数据。
+\end{enumerate}
+
+\begin{thebibliography}{9}
+
+\bibitem{zhang2023controlnet}
+Zhang, L., Rao, A., Agrawala, M.
+\newblock Adding Conditional Control to Text-to-Image Diffusion Models.
+\newblock In \emph{ICCV}, 2023.
+
+\bibitem{kerbl20233dgs}
+Kerbl, B., Kopanas, G., Leimk\"uhler, T., Drettakis, G.
+\newblock 3D Gaussian Splatting for Real-Time Radiance Field Rendering.
+\newblock \emph{ACM Transactions on Graphics}, 42(4), 2023.
+
+\bibitem{wan2025}
+Wan Team.
+\newblock Wan: Open and Advanced Large-Scale Video Generative Models.
+\newblock \emph{arXiv preprint arXiv:2503.20314}, 2025.
+
+\bibitem{ltxvideo2024}
+Lightricks Team.
+\newblock LTX-Video: Real-Time Latent Diffusion Video Generation Model.
+\newblock \emph{arXiv preprint arXiv:2501.00103}, 2025.
+
+\bibitem{tripo2025tritosplat}
+VAST AI Research.
+\newblock TripoSplat: Generative 3D Gaussians with Learned Density Control.
+\newblock \url{https://github.com/VAST-AI-Research/TripoSplat}, 2025.
+
+\bibitem{ye2023ipadapter}
+Ye, H., Zhang, J., Liu, S., Tian, X.
+\newblock IP-Adapter: Text Compatible Image Prompt Adapter for Text-to-Image Diffusion Models.
+\newblock \emph{arXiv preprint arXiv:2308.06721}, 2023.
+
+\end{thebibliography}
+
+\end{document}

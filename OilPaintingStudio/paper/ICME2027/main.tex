@@ -1,5 +1,5 @@
-%%%% main.tex -- Canvas3D: Scene-Graph-Grounded Painting Animation
-%%%% ICME 2027 submission, based on the ieeeconf (SPS v1.1) template.
+%%%% main.tex -- Canvas3D: geometry-grounded painterly scene animation
+%%%% ICME 2027, using the supplied IEEE (SPS v1.1) template.
 
 \documentclass[10pt]{ieeeconf}
 
@@ -41,8 +41,8 @@
 % =====================================================================
 %  Title and authors
 % =====================================================================
-\title{Canvas3D: Scene-Graph-Grounded Painting Animation\\
-with Viewpoint and Spatial-Relation Control}
+\title{Canvas3D: Geometry-Grounded Clay-to-Paint Animation\\
+with Surface-Anchored Artistic Details}
 
 \addauthor{Anonymous Author(s)}{1}
 \addaffiliation{1}{Affiliation, City, Country}
@@ -52,29 +52,28 @@ with Viewpoint and Spatial-Relation Control}
 \maketitle
 
 \begin{abstract}
-Animating classical paintings into explorable videos requires both
-artistic fidelity and consistent 3D scene structure, yet existing
-methods provide only one or the other. Image-to-video diffusion models
-produce fluent motion but cannot preserve 3D structure under viewpoint
-change, while 3D reconstruction pipelines capture geometry at the cost
-of painterly texture. We present \textbf{Canvas3D}, a framework that
-factors the painting-to-video problem into seven sequentially composed
-sub-problems, each handled by an independently optimized specialist:
-perceptual grouping (\emph{PaintParse}), per-object 3D lifting
-(\emph{MonoSplat}), line-art scene composition with depth-aware
-inpainting (\emph{SketchComp}), explicit 3D scene graph construction
-(\emph{SceneGraph3D}), viewpoint-controllable rendering (\emph{ViewCtrl}),
-relation-driven video synthesis (\emph{SpatialFlow}), and
-geometry-anchored final composition (\emph{ArtiFlow}). A scene graph
-with typed, quantified spatial relations serves as an editable
-intermediate: user edits propagate to a GNN-encoded relation embedding
-injected into the video diffusion backbone alongside depth and edge
-control, and a verification loop re-prompts when generated frames
-violate the edited relations. On a benchmark of 50 classical
-paintings, Canvas3D outperforms image-to-video, reconstruction, and
-painting-specific baselines in style fidelity, perceptual quality, and
-temporal coherence, and additionally supports viewpoint exploration
-and relation editing that no baseline provides.
+Animating a painting into an explorable video requires a persistent
+correspondence between editable geometry and the artistic marks attached
+to it. Reconstruction-only pipelines preserve camera control but flatten
+painterly appearance; direct image-to-video generation supplies rich
+appearance without an explicit surface on which brush marks can remain
+stable. We present \textbf{Canvas3D}, a geometry--art factorization that
+connects feed-forward asset interfaces and editable Blender scenes to
+conditional video synthesis, and then restores source-visible artistic
+detail on the same geometry. A floating-point G-buffer carries clay,
+linear depth, camera-basis normals, object identifiers, and
+\emph{Source-UV} coordinates. Observability checks partition each render
+into source-visible, disoccluded, and never-observed regions so that
+unknown surfaces do not inherit arbitrary source texels. Spatially
+local stroke coherence and a painting-view anchor further regularize
+appearance without moving the geometry. We validate the representation
+with a real Blender export and controlled scenes: across four views,
+Source-UV refinement reduces the mean anchored residual error from
+0.01597 to 0.00756, while fixed-geometry stroke optimization reduces
+its loss by 70.1\%. These measurements are controlled validation of the
+geometry--art components, not yet an evaluation on real paintings with
+neural video generation; the complete protocol separates those required
+future experiments from the verified components.
 \end{abstract}
 
 % =====================================================================

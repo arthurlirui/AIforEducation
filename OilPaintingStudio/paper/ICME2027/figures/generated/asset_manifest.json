@@ -1,0 +1,14 @@
+{
+  "source_report": "D:\\Code\\AIforEducation\\OilPaintingStudio\\output\\canvas3d_study\\report.json",
+  "source_report_sha256": "fb29e2adfe8410a78aece5480fd31e840067d3bea7e7ef45fd9a7134f0b26837",
+  "controlled_only": true,
+  "ai_generation_claimed": false,
+  "report_created_utc": "2026-12-29T00:23:31.274595+00:00",
+  "tables_and_images": [
+    "blender_clay.png",
+    "controlled_detail.png",
+    "controlled_gbuffer.png",
+    "controlled_verification.tex",
+    "stroke_verification.tex"
+  ]
+}

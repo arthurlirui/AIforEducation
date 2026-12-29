@@ -1,0 +1,616 @@
+% =====================================================================
+%  Section: Method  (ICME 2027)
+%  Base pipeline (PaintParse, MonoSplat, SketchComp, ArtiFlow) plus the
+%  scene-graph extension (SceneGraph3D, ViewCtrl, SpatialFlow).
+% =====================================================================
+\section{Method}
+\label{sec:method}
+
+\paragraph{Design philosophy.}
+A painting-animation system must simultaneously satisfy four
+conflicting objectives: perceptual grouping of artistically rendered
+content, geometric reconstruction of objects that have no real 3D
+extent, user-specifiable composition, and temporally coherent
+stylized rendering. Jointly optimizing a single network for all four
+is ill-posed, because the gradients of style fidelity and 3D structure
+pull in opposite directions. Our design principle is therefore
+\emph{modular separation of concerns with explicit handshakes}: each
+objective is addressed by an independently optimized specialist, and
+specialists communicate only through small, interpretable intermediate
+representations, namely depth-ordered masks, a metric-scaled
+object-level 3D library, a composited 3D scene with
+disocclusion-filled background, an editable scene graph, and finally a
+multi-view keyframe stream with paired geometry, edge, and relation
+cues. This decomposition converts a conflicting joint problem into
+seven well-posed sub-problems, while the handshakes carry exactly the
+information each downstream stage needs and no more, preventing error
+compounding.
+
+\paragraph{Problem statement.}
+Given a painting scan $P \in \mathbb{R}^{H\times W \times 3}$ and a set of
+hand-drawn line-art sketches $L = \{\ell_1, \dots, \ell_K\}$ specifying
+target object positions, Canvas3D produces an animated video $V$ that
+(i) preserves the artistic style of $P$, (ii) supports user-specified
+viewpoint exploration of a 3D-composited scene, (iii) places each
+foreground object at its sketched location with geometrically
+grounded, temporally coherent motion, and (iv) respects user-edited
+spatial relations across frames. The framework comprises seven modules
+(Figure~\ref{fig:overview}): \textbf{PaintParse} (perceptual grouping
+and layer decomposition), \textbf{MonoSplat} (per-object 3D lifting
+and library assembly), \textbf{SketchComp} (line-art-guided scene
+composition with depth-aware inpainting), \textbf{SceneGraph3D}
+(explicit 3D scene graph construction,
+\S\ref{sec:method:scenegraph3d}), \textbf{ViewCtrl}
+(viewpoint-controllable novel-view rendering,
+\S\ref{sec:method:viewctrl}), \textbf{SpatialFlow}
+(relation-driven video synthesis, \S\ref{sec:method:spatialflow}),
+and \textbf{ArtiFlow} (final video composition with first-frame latent
+anchoring). The first four modules form the base pipeline; the
+remaining three build on its outputs to add explicit relational
+structure, viewpoint control, and relation-anchored synthesis.
+
+\paragraph{Notation.}
+$M_i \in \{0,1\}^{H\times W}$ denotes a binary mask for the $i$-th
+foreground object, $M_\text{bg}$ the residual background mask,
+$D_\text{mono}$ the monocular depth map, $\mathcal{G}_i$ the 3D
+representation of object $i$, $\mathcal{S}$ the composited scene,
+$\Omega_\text{gap}$ the disocclusion region, and $\{I_t, D_t, E_t\}$
+the multi-view RGB, depth, and edge keyframes.
+
+% =====================================================================
+\subsection{PaintParse: Art-Domain Perceptual Grouping and Layer Ordering}
+\label{sec:method:paintparse}
+
+\paragraph{Design rationale.}
+The downstream 3D and composition stages require two distinct outputs
+that no single head of an off-the-shelf detector provides: (i)
+foreground masks whose boundaries respect artistic intent rather than
+photographic edges, and (ii) a depth-consistent layer ordering that
+disambiguates which object lies in front of which. PaintParse
+therefore couples a domain-adapted instance segmentation backbone
+with a parallel monocular depth estimator and fuses their outputs
+through a percentile-based layer assignment. The design decouples
+semantic grouping from depth ordering: the segmentation network is
+responsible only for what is an object, the depth estimator only for
+how far away it is, and the layer-assignment logic simply reads both
+off. Neither network is asked to solve a problem it was not trained
+for.
+
+\paragraph{Instance segmentation with art-domain adaptation.}
+We adopt a one-stage instance segmentation backbone pre-trained on
+natural-image data. Direct transfer to paintings yields poor mask
+quality, because brushstroke textures produce spurious edge responses
+and depth-ambiguous compositions confound object-background
+separation. We mitigate this through a two-stage adaptation protocol:
+a low-rank adaptation of the detection backbone injects art-domain
+statistics without catastrophic forgetting, followed by full
+fine-tuning of the mask-prediction head to align boundary prediction
+with painterly edges. Given input $P$, the adapted model outputs $K$
+binary masks $\{M_i\}_{i=1}^{K}$, and the residual background mask is
+computed by pixel-wise subtraction:
+\begin{equation}
+    M_\text{bg}(p) \;=\; 1 \,-\, \max_{i\in\{1,\dots,K\}} M_i(p),
+    \quad \forall p \in [1,H]\!\times\![1,W].
+    \label{eq:bg_mask}
+\end{equation}
+
+\paragraph{Monocular depth and layer assignment.}
+In parallel, a monocular depth estimator produces a relative depth map
+$D_\text{mono}$. For each detected object $i$, we summarize its depth
+by the 10th and 90th percentiles of
+$\{D_\text{mono}(p)\mid p\in\Omega_i\}$, where
+$\Omega_i = \{p \mid M_i(p){=}1\}$, yielding a robust depth range
+$[d_i^\text{near}, d_i^\text{far}]$ that is insensitive to outlier
+pixels at mask boundaries. The layer index of each object is then
+determined by the depth percentile of its centroid, providing the
+depth-ordered layering that downstream composition requires. This
+percentile-based assignment is preferable to a per-pixel depth sort
+because it treats each object as an atomic unit, preserving its
+identity under subsequent rigid transformation.
+
+\input{figures/fig02_base_modules1}
+
+% =====================================================================
+\subsection{MonoSplat: Per-Object 3D Lifting and Library Assembly}
+\label{sec:method:monosplat}
+
+\paragraph{Design rationale.}
+A whole-scene 3D reconstruction would entangle object geometry with
+background texture, making independent repositioning impossible. We
+therefore lift each foreground object separately into a 3D
+representation and assemble a reusable library, indexed by semantic
+label and original painting coordinates. Two design choices follow.
+First, we use a feed-forward single-image 3D predictor rather than
+per-scene optimization, because per-object optimization would be
+prohibitively expensive and would overfit to a single viewpoint.
+Second, because feed-forward predictors operate in a normalized
+canonical space without metric scale, we recover metric dimensions
+from the PaintParse depth cue, so that objects from different
+paintings can later be composed in a common metric frame.
+
+\paragraph{Feed-forward lifting.}
+For each foreground object $i$, we crop the painting to its bounding
+box, $P_i = P \odot M_i$, and feed the crop into a feed-forward
+single-image 3D predictor that regresses a set of $N_i$ 3D Gaussians
+directly from one image. Each Gaussian is parameterized by a center
+$\boldsymbol{\mu}_j \in \mathbb{R}^3$, axis-aligned scales
+$\mathbf{s}_j \in \mathbb{R}^3_+$, rotation quaternion
+$\mathbf{q}_j \in \mathbb{R}^4$, opacity $\alpha_j \in [0,1]$, and
+view-dependent color coefficients. The predictor's generative prior,
+trained on diverse 3D assets, generalizes to the missing side and back
+of objects that are not visible in the painting, a capability that
+downstream rotation during composition relies on.
+
+\paragraph{Metric rescaling.}
+The predictor outputs in a normalized canonical space. We recover the
+metric scale using the depth cue from PaintParse:
+\begin{equation}
+    \lambda_i \;=\; \frac{d_i \cdot h_i^\text{px}}{f},
+    \label{eq:metric_scale}
+\end{equation}
+where $d_i$ is the median depth of object $i$, $h_i^\text{px}$ is its
+pixel height, and $f$ is the focal length in pixels. Each Gaussian
+center and scale is then rescaled by $\lambda_i$, producing a metric
+3D object. The resulting library
+$\{\mathcal{G}_1, \dots, \mathcal{G}_K\}$ is keyed by semantic label
+and original painting coordinates, enabling selective retrieval and
+cross-painting composition in future work.
+
+% =====================================================================
+\subsection{SketchComp: Line-Art-Guided 3D Scene Composition}
+\label{sec:method:sketchcomp}
+
+\paragraph{Design rationale.}
+The user's compositional intent, which object goes where, is most
+naturally expressed as a sketch, but existing diffusion-based sketch
+control treats sketches as appearance or boundary cues rather than
+spatial constraints. SketchComp inverts this convention: a sketch
+\emph{is} the target, and a 3D object is geometrically registered to
+it. Two sub-problems must then be solved: (i) finding the rigid
+transformation that aligns each 3D object's rendered silhouette with
+its sketched contour, and (ii) filling the disocclusion gaps that open
+up when an object moves away from its original position, while
+preserving the background's artistic texture. We solve the first with
+a silhouette-overlap objective that combines region IoU with boundary
+Chamfer distance, and the second with a depth-conditioned inpainting
+module whose geometric conditioning prevents the texture-smear
+artifact that naive inpainting produces on paintings.
+
+\paragraph{Contour-based rigid registration.}
+Each sketch $\ell_i$ is converted to a binary edge map via Canny
+detection, and its external contour $\Gamma_i$ is extracted. For each
+3D object $\mathcal{G}_i$, we search for the rigid transformation,
+namely rotation $\theta$, 2D translation $\mathbf{t}$, and uniform
+scale $s$, that best aligns the rendered silhouette with $\Gamma_i$:
+\begin{align}
+    (\theta_i^*,\, \mathbf{t}_i^*,\, s_i^*) &=
+      \arg\min_{\theta,\mathbf{t},s}\;
+      \mathcal{L}_\text{cont}(\theta,\mathbf{t},s), \label{eq:contour_reg}\\
+    \mathcal{L}_\text{cont} &=
+      \underbrace{1 - \text{IoU}\bigl(\mathcal{R}_i,\,\Gamma_i\bigr)}_{\text{region}}
+      + \lambda_c \,
+      \underbrace{\text{Chamfer}\bigl(\partial\mathcal{R}_i,\,\Gamma_i\bigr)}_{\text{boundary}},
+      \nonumber
+\end{align}
+where $\mathcal{R}_i = \mathcal{R}(\mathcal{G}_i;\theta,\mathbf{t},s)$
+is the silhouette rendered from the canonical camera and $\lambda_c$
+balances the two terms. The IoU term rewards global region agreement,
+while the Chamfer term penalizes boundary misalignment; their
+combination avoids the degenerate solutions that either term alone
+admits, since a small silhouette inside the contour maximizes IoU
+locally and boundary-only matching can produce topologically wrong
+regions. Optimization proceeds via gradient descent with iterative
+re-rendering, so that each step's gradient is computed against the
+current geometry rather than a stale approximation.
+
+\paragraph{Scene assembly and disocclusion inpainting.}
+Each registered object is placed at its PaintParse-derived depth
+$d_i$, and objects are rendered in depth-sorted order against a
+background layer reconstructed from the RGB-D map. Object displacement
+creates disocclusion gaps, background pixels newly visible after
+objects move, which we detect as
+\begin{equation}
+    \Omega_\text{gap} \;=\;
+    \bigl\{\,p \in M_\text{bg}^\text{orig} \;\big|\;
+        \text{no 3D surface projects to } p\,\bigr\}.
+    \label{eq:gap}
+\end{equation}
+Filling $\Omega_\text{gap}$ while preserving artistic texture
+coherence is critical. We employ a depth-conditioned inpainting
+diffusion pipeline: a masked composite (with $\Omega_\text{gap}$
+zeroed) is fed into a latent inpainting diffusion model, whose
+depth-conditioned control branch is conditioned on the composited
+depth map. The depth conditioning constrains the inpainted content to
+follow the background's geometric structure, preventing the
+texture-smear artifact that arises when an unconstrained inpainter
+fills a painting gap with semantically plausible but geometrically
+inconsistent content. A dilation radius expands the surrounding
+context to supply texture reference, ensuring the filled region blends
+with adjacent brushwork. The resulting scene $\mathcal{S}^*$ and its
+depth map $\mathcal{D}^*$ are forwarded to the downstream modules.
+
+\input{figures/fig03_base_modules2}
+
+% =====================================================================
+\subsection{ArtiFlow: Geometry-Grounded Video Synthesis}
+\label{sec:method:artiflow}
+
+\paragraph{Design rationale.}
+Pure image-to-video diffusion applied to a painting produces plausible
+per-frame motion but suffers two failure modes: geometric drift, where
+objects wander off their intended trajectories, and boundary melting,
+where brushstroke edges blur across frames. ArtiFlow addresses both by
+grounding the diffusion in explicit 3D geometry. The composited scene
+is rendered into a multi-view keyframe stream that provides three
+control signals, RGB appearance, depth geometry, and edge boundary,
+which are injected into a video diffusion backbone as dual control
+branches. The depth branch anchors each frame to the 3D structure of
+$\mathcal{S}^*$, suppressing geometric drift; the edge branch preserves
+brushstroke-level boundary detail, suppressing boundary melting. The
+combined conditioning turns the diffusion backbone from a free-form
+motion generator into a geometry-anchored refiner whose temporal
+freedom is restricted to the residual motion that the 3D rendering
+does not already specify.
+
+\paragraph{Multi-view keyframe rendering.}
+Given $\mathcal{S}^*$, we define a smooth camera trajectory through
+$T$ poses $\{\mathbf{T}_t\}_{t=1}^{T}$, generated by cubic B-spline
+interpolation between a canonical front-facing start pose and a
+user-specified or auto-generated end pose. At each step $t$,
+differentiable rasterization produces an RGB frame
+$I_t = \mathcal{R}_\text{rgb}(\mathcal{S}^*,\mathbf{T}_t)$, a depth
+map $D_t = \mathcal{R}_\text{depth}(\mathcal{S}^*,\mathbf{T}_t)$, and
+an edge map $E_t = \text{Edge}(I_t)$. The keyframe count is set to
+$T = 8N+1$ to align with the temporal chunk constraints of modern
+video diffusion backbones. In the full pipeline, these renders are
+produced by ViewCtrl under a user-specified trajectory
+(\S\ref{sec:method:viewctrl}); the B-spline arc is the default when no
+trajectory is given.
+
+\paragraph{Dual-conditioned video diffusion.}
+Two parallel control branches inject geometric and boundary cues into
+the video diffusion backbone. The depth branch, conditioned on
+$\{D_t\}$ at strength $s_d$, anchors each frame to the 3D structure of
+$\mathcal{S}^*$, preventing the geometric drift that plagues pure I2V
+models. The edge branch, conditioned on $\{E_t\}$ at strength $s_e$,
+preserves brushstroke-level boundary detail. The combined conditioning
+signal per frame is
+\begin{equation}
+    \mathbf{c}_t \;=\; s_d \, \mathbf{c}_t^\text{depth}
+                   \;+\; s_e \, \mathbf{c}_t^\text{edge},
+    \label{eq:dual_control}
+\end{equation}
+injected at the corresponding residual connections of the backbone.
+Temporal coherence is further reinforced by first-frame latent
+anchoring: subsequent frames' initial noise is set to the first-frame
+latent plus a position-encoded Gaussian perturbation
+$\boldsymbol{\epsilon}_t \sim \mathcal{N}(0, \sigma_t^2 \mathbf{I})$
+with $\sigma_t$ growing linearly with $|t-1|$, so that motion freedom
+increases smoothly away from the anchored first frame.
+
+\paragraph{Per-object motion verification.}
+After generation, we verify motion fidelity by computing the IoU
+between rendered object masks and segmented masks in each generated
+frame. If the average IoU falls below a threshold $\tau_\text{mo}$,
+the pipeline triggers a re-composition step (dashed arrow in
+Figure~\ref{fig:overview}) that adjusts control strengths or
+regenerates the affected segment with stronger depth conditioning,
+closing the loop between composition and synthesis.
+
+% =====================================================================
+\subsection{SceneGraph3D: Explicit 3D Scene Graph Construction}
+\label{sec:method:scenegraph3d}
+
+\paragraph{Design rationale.}
+The base pipeline produces a composited 3D scene $\mathcal{S}^*$ but
+leaves its relational structure implicit: the only relation between
+two objects is their depth ordering, encoded as a sort key. This
+suffices for fixed-camera animation but is insufficient for two new
+capabilities we target, viewpoint-controllable exploration and
+relation-anchored video synthesis, both of which require reasoning
+about which object is where, in front of what, and supporting or
+occluding which other object. SceneGraph3D lifts the implicit
+depth-sorted scene into an explicit, editable, serializable 3D scene
+graph $\mathcal{G}_\text{scene} = (\mathcal{V}, \mathcal{E})$, whose
+nodes carry per-object geometric and semantic attributes and whose
+edges carry typed, quantified spatial relations. The graph is the
+single handshake representation consumed by both ViewCtrl
+(\S\ref{sec:method:viewctrl}) and SpatialFlow
+(\S\ref{sec:method:spatialflow}), and it is the locus of user
+spatial-relation editing: the user modifies the graph, not the pixels,
+and downstream modules re-render and re-generate accordingly.
+
+\paragraph{Nodes and attributes.}
+Each foreground object $i$ from PaintParse and a single background
+node $b$ become graph nodes. Each node carries (i) semantic
+attributes: category label and salience
+$s_i = 0.5\tilde{a}_i + 0.3 c_i + 0.2(1 - \tilde{r}_i)$, combining
+normalized mask area $\tilde{a}_i$, detection confidence $c_i$, and
+normalized center offset $\tilde{r}_i$; (ii) geometric attributes:
+metric 3D center $\boldsymbol{\mu}_i$, axis-aligned 3D bounding box,
+volume, height, and depth range $[d_i^\text{near}, d_i^\text{far}]$
+from the MonoSplat metric rescaling; and (iii) rendering handles: the
+3DGS model path and original 2D mask. The scene extent
+$\boldsymbol{\xi} = (\xi_x, \xi_y, \xi_z)$ is the outer bounding box
+of all foreground nodes and defines the spatial scale against which
+relation thresholds are normalized, making the graph scale-invariant.
+
+\paragraph{Typed spatial relations.}
+For every ordered pair of foreground nodes $(i, j)$, $i \neq j$,
+SceneGraph3D infers up to four typed relations:
+\begin{itemize}
+    \item \emph{2D projection} (\textsc{left-of}, \textsc{right-of},
+    \textsc{above}, \textsc{below}): comparing the $x,y$ components of
+    $\boldsymbol{\mu}_i$ and $\boldsymbol{\mu}_j$ against
+    $\varepsilon_{xy} = 0.1\,\xi_x$, with confidence proportional to
+    the normalized offset.
+    \item \emph{Depth ordering} (\textsc{in-front-of},
+    \textsc{behind}): if $d_i^\text{far} < d_j^\text{near}$ then $i$
+    is \textsc{in-front-of} $j$ with confidence
+    $(d_j^\text{near} - d_i^\text{far})/\xi_z$; otherwise the
+    centroids decide with confidence $0.5$.
+    \item \emph{Topological} (\textsc{inside}, \textsc{adjacent},
+    \textsc{occludes}): computed from the 2D masks.
+    \textsc{occludes} fires when mask overlap exceeds $0.05$ and $i$
+    is in front of $j$; \textsc{inside} when IoU $> 0.9$ and coverage
+    $> 0.8$; \textsc{adjacent} when masks are disjoint but within a
+    5-pixel dilation.
+    \item \emph{Physical support} (\textsc{supports},
+    \textsc{leans-on}): a heuristic that fires when $i$'s bbox bottom
+    is within $0.05\,\xi_y$ of $j$'s bbox top and $i$ is above $j$,
+    capturing the painterly convention that one object rests on
+    another.
+\end{itemize}
+Each relation edge stores a confidence in $[0,1]$ and, where
+applicable, a quantified attribute such as 3D Euclidean distance, mask
+overlap ratio, or depth gap, so that downstream reasoning can be soft
+rather than categorical. Every foreground node is additionally
+connected to the background node by an \textsc{in-front-of} edge with
+confidence $0.95$. The graph is serialized to JSON, making it a
+checkpointable, editable artifact.
+
+\paragraph{Scene graph editing.}
+The graph exposes a small editing API (\textsc{move},
+\textsc{rotate}, \textsc{scale}, \textsc{add/remove/change-relation})
+that SpatialFlow consumes. This is the key affordance that makes
+relation-controllable video possible: the user expresses ``move the
+person to the left of the building and behind the tree'' as a graph
+edit, not a text prompt, and the edit propagates deterministically
+through ViewCtrl and SpatialFlow rather than being interpreted
+stochastically by a language model.
+
+\input{figures/fig04_scene_graph}
+
+% =====================================================================
+\subsection{ViewCtrl: Viewpoint-Controllable Novel-View Rendering}
+\label{sec:method:viewctrl}
+
+\paragraph{Design rationale.}
+The base pipeline renders keyframes along a fixed cubic-B-spline arc
+with a small amplitude, which suffices for parallax-rich animation but
+does not let the user explore the painting from a chosen viewpoint.
+ViewCtrl promotes the camera from a fixed trajectory to a
+user-specified specification, decoupling viewpoint control from video
+synthesis: the user declares where to look from, ViewCtrl renders the
+multi-view keyframe stream, and SpatialFlow and ArtiFlow animate
+between them. Two design choices follow. First, viewpoint is
+specified in world coordinates against the scene graph, not in pixel
+offsets, so the same trajectory specification portably applies to any
+painting whose SceneGraph3D has been built. Second, each rendered
+frame carries per-node visibility masks recording which foreground
+objects are in the frustum and unoccluded, because SpatialFlow's
+relation embedding is pooled over the visible node set and must know
+which nodes contribute.
+
+\input{figures/fig05_scene_modules}\paragraph{Trajectory specification.}
+A viewpoint trajectory is a list of camera poses
+$\{\mathbf{T}_t\}_{t=1}^{T}$, each pose being a position, a look-at
+point, an up vector, and a field of view. Trajectories are generated
+in one of five modes: \emph{manual} (user-supplied poses); \emph{orbit}
+(around a focus node at radius $1.5 h_\text{focus}$, sweeping a
+user-specified angle); \emph{dolly} (along the scene main axis,
+pushing in or pulling out); \emph{crane} (vertical boom, looking down
+or up at a fixed target); and \emph{auto-orbit} (orbit around the most
+salient foreground node by default). For orbit, dolly, and crane, the
+focus node is selected by $\arg\max_i s_i$ when the user does not
+specify one, tying viewpoint control to the SceneGraph3D salience
+ranking.
+
+\paragraph{Rendering and visibility.}
+For each pose $\mathbf{T}_t$, the composited scene $\mathcal{S}^*$
+from SketchComp is rendered by differentiable rasterization to produce
+an RGB frame $I_t$, a depth map $D_t$, and an edge map
+$E_t = \text{Edge}(I_t)$. The per-node visibility mask
+$V_t^i \in \{0,1\}$ for foreground node $i$ is computed by projecting
+$\boldsymbol{\mu}_i$ into the camera, checking frustum containment,
+and comparing the projected depth against $D_t$ at the projected
+location: a node is visible iff it lies inside the frustum and the
+scene depth at its projection is within a tolerance of the node's
+expected depth, indicating that no closer surface occludes it. The
+visible node set $\mathcal{V}_t = \{i : V_t^i = 1\}$ is passed to
+SpatialFlow as the pooling set for the relation embedding.
+
+% =====================================================================
+\subsection{SpatialFlow: Relation-Driven Video Synthesis}
+\label{sec:method:spatialflow}
+
+\paragraph{Design rationale.}
+ArtiFlow's dual control branches anchor the video diffusion backbone
+to per-frame geometry and boundary, but they carry no information
+about which objects are where relative to each other. As a result, the
+backbone can synthesize frames that are individually geometrically
+plausible yet collectively violate the edited scene graph, for example
+placing a person in front of a building in frame $t$ but behind it in
+frame $t+1$ when the user edited the graph to specify the opposite.
+SpatialFlow closes this gap by injecting a third control signal: a
+GNN-encoded scene-graph embedding, pooled per-frame over the visible
+node set, that supplies the relational context the depth and edge
+signals cannot. The embedding is added as a cross-attention context to
+the video diffusion transformer blocks, sharing the key/value space
+with the text prompt, so that text and graph jointly steer generation.
+A relation-consistency verification loop then re-prompts when
+generated frames violate the edited graph, closing the loop between
+editing and synthesis.
+
+\paragraph{Graph encoding.}
+Node features are constructed by concatenating a category one-hot
+vector, log-scaled geometric attributes (center, volume, height, depth
+range), and the salience score, then linearly projecting to a hidden
+dimension $d_h$. Two layers of mean-aggregation message passing
+propagate information along the typed relation edges:
+\begin{equation}
+    \mathbf{h}_i^{(\ell+1)} \;=\;
+        \tanh\!\Bigl(\mathbf{h}_i^{(\ell)} \;+\;
+        \frac{1}{|\mathcal{N}(i)|}\sum_{j \in \mathcal{N}(i)}
+        \mathbf{h}_j^{(\ell)}\Bigr),
+    \label{eq:gnn_mp}
+\end{equation}
+where $\mathcal{N}(i)$ is the set of nodes with an edge to $i$. The
+per-frame context vector is the mean of the visible nodes' embeddings:
+\begin{equation}
+    \mathbf{c}_t^\text{rel} \;=\;
+        \frac{1}{|\mathcal{V}_t|}\sum_{i \in \mathcal{V}_t}
+        \mathbf{h}_i^{(L)},
+    \label{eq:rel_ctx}
+\end{equation}
+with a fallback to the mean over all foreground nodes when
+$\mathcal{V}_t = \emptyset$. This visibility-aware pooling matters
+because as the viewpoint changes, the set of contributing objects
+changes and the relation embedding adapts, preventing the backbone
+from receiving stale relational context about objects that are no
+longer visible.
+
+\paragraph{Three-way control injection.}
+The combined per-frame conditioning signal extends ArtiFlow's dual
+control to a triple:
+\begin{equation}
+    \mathbf{c}_t \;=\;
+        s_d\, \mathbf{c}_t^\text{depth}
+        \;+\; s_e\, \mathbf{c}_t^\text{edge}
+        \;+\; s_r\, \mathbf{c}_t^\text{rel},
+    \label{eq:triple_control}
+\end{equation}
+where $s_d, s_e, s_r$ are the depth, edge, and relation strengths.
+The depth and edge branches inject as residual control as in ArtiFlow;
+the relation embedding $\mathbf{c}_t^\text{rel}$ is injected as a
+cross-attention context in the transformer blocks, sharing the
+key/value space with the text-prompt embedding so that text and graph
+can jointly steer generation. SpatialFlow supports three generation
+modes: \emph{I2V} (first frame = ViewCtrl render + depth + edge +
+relation, then video diffusion), \emph{T2V} (text + relation, first a
+first-frame image diffusion pass, then I2V), and \emph{hybrid} (user
+first frame + text + relation, then I2V).
+
+\paragraph{Relation-consistency verification loop.}
+After generation, each frame is segmented and the detected object
+layout is checked against the edited scene graph: (i) the visibility
+of each foreground node is compared against ViewCtrl's
+$\mathcal{V}_t$ (visibility IoU); (ii) the edited spatial relations
+(e.g., ``person left-of building'') are checked against the detected
+layout (relation accuracy). If the average visibility IoU falls below
+$\tau_\text{vis}$ or any edited relation is violated in more than a
+fraction $\tau_\text{rel}$ of frames, SpatialFlow triggers a
+re-prompt: it increases $s_r$, optionally appends an explicit textual
+description of the violated relation to the prompt, and regenerates
+the affected segment. This closes the loop between scene graph editing
+and video synthesis, and generalizes ArtiFlow's re-composition loop to
+the relational setting.
+
+% =====================================================================
+\subsection{Pipeline Algorithm and Implementation}
+\label{sec:method:algo}
+
+Algorithm~\ref{alg:canvas3d} summarizes the full Canvas3D pipeline.
+The modular design enables fault-tolerant resumption: each stage saves
+its outputs as checkpoint files, so any specialist can be upgraded or
+replaced without re-running downstream stages, for example swapping in
+a stronger 3D predictor or a different video backbone. Peak memory
+consumption across all stages is kept within a single 24\,GB budget
+through serial model loading with explicit memory release between
+stages, which is feasible precisely because the handshake
+representations between stages are small, serializable tensors rather
+than shared activations.
+
+\begin{algorithm}[t]
+\caption{Canvas3D Pipeline}
+\label{alg:canvas3d}
+{\footnotesize
+\begin{algorithmic}[1]
+\REQUIRE Painting $P$; line-art sketches $L=\{\ell_i\}_{i=1}^{K}$;
+         thresholds $\lambda_c$, $s_d$, $s_e$, $s_r$,
+         $\tau_\text{mo}$, $\tau_\text{vis}$, $\tau_\text{rel}$
+\ENSURE Animated video $V$ with per-object motion
+\medskip
+\STATE \textbf{// Stage 1, PaintParse: grouping + layers}
+\STATE $\{M_i\}_{i=1}^{K} \gets \text{SegAdapt}(P)$
+    \hfill $\triangleright$ art-domain-adapted segmentation
+\STATE $M_\text{bg} \gets 1 - \max_i M_i$
+    \hfill $\triangleright$ Eq.~\ref{eq:bg_mask}
+\STATE $D_\text{mono} \gets \text{DepthEstimator}(P)$
+\STATE \textbf{for} $i = 1$ \textbf{to} $K$ \textbf{do}
+\STATE \quad $\Omega_i \gets \{p \mid M_i(p){=}1\}$;
+    $d_i \gets \text{Median}\{D_\text{mono}(p) \mid p \in \Omega_i\}$
+\STATE \textbf{end for}
+\medskip
+\STATE \textbf{// Stage 2, MonoSplat: per-object 3D lifting}
+\STATE \textbf{for} $i = 1$ \textbf{to} $K$ \textbf{do}
+\STATE \quad $\widetilde{\mathcal{G}}_i \gets
+    \text{FeedForward3D}(P \odot M_i)$
+    \hfill $\triangleright$ canonical-space 3D
+\STATE \quad $\lambda_i \gets d_i \cdot h_i^\text{px}/f$
+    \hfill $\triangleright$ Eq.~\ref{eq:metric_scale}
+\STATE \quad $\mathcal{G}_i \gets \lambda_i \cdot \widetilde{\mathcal{G}}_i$
+    \hfill $\triangleright$ metric rescaling
+\STATE \quad $\text{Lib}[i] \gets (\mathcal{G}_i,\, d_i,\, M_i)$
+\STATE \textbf{end for}
+\medskip
+\STATE \textbf{// Stage 3, SketchComp: composition + inpainting}
+\STATE \textbf{for} $i = 1$ \textbf{to} $K$ \textbf{do}
+\STATE \quad $\Gamma_i \gets \text{ExternalContour}(\text{Canny}(\ell_i))$
+\STATE \quad $(\theta_i^*,\mathbf{t}_i^*,s_i^*) \gets
+    \arg\min \mathcal{L}_\text{cont}(\mathcal{G}_i,\Gamma_i)$
+    \hfill $\triangleright$ Eq.~\ref{eq:contour_reg}
+\STATE \quad $\mathcal{G}'_i \gets
+    \text{Transform}(\mathcal{G}_i,\theta_i^*,\mathbf{t}_i^*,s_i^*)$
+\STATE \textbf{end for}
+\STATE $\mathcal{S},\mathcal{D} \gets
+    \text{DepthSort}(\{\mathcal{G}'_i\},\,M_\text{bg},\,\{d_i\})$
+\STATE $\Omega_\text{gap} \gets
+    \text{DetectGap}(\mathcal{S},\,M_\text{bg}^\text{orig})$
+    \hfill $\triangleright$ Eq.~\ref{eq:gap}
+\STATE $\mathcal{S}^*,\mathcal{D}^* \gets
+    \text{DepthInpaint}(\mathcal{S},\,\mathcal{D},\,\Omega_\text{gap})$
+\medskip
+\STATE \textbf{// Stage 4, SceneGraph3D: typed relations}
+\STATE $\mathcal{G}_\text{scene} \gets
+    \text{BuildGraph}(\{\mathcal{G}'_i\},\,M_\text{bg},\,\{d_i\})$
+\STATE \textbf{if} user edits \textbf{then}
+    $\mathcal{G}_\text{scene} \gets \text{ApplyEdits}()$
+\medskip
+\STATE \textbf{// Stage 5, ViewCtrl: viewpoint keyframes}
+\STATE $\{\mathbf{T}_t\}_{t=1}^{T} \gets
+    \text{Trajectory}(\text{mode},\,\mathcal{G}_\text{scene})$
+\STATE \textbf{for} $t = 1$ \textbf{to} $T$ \textbf{do}
+\STATE \quad $I_t \gets \mathcal{R}_\text{rgb}(\mathcal{S}^*,\mathbf{T}_t)$;
+\STATE \quad $D_t \gets \mathcal{R}_\text{depth}(\mathcal{S}^*,\mathbf{T}_t)$;
+\STATE \quad $E_t \gets \text{Edge}(I_t)$;
+    \quad
+    $\mathcal{V}_t \gets \text{VisibleNodes}(\mathcal{G}_\text{scene},\mathbf{T}_t)$
+\STATE \textbf{end for}
+\medskip
+\STATE \textbf{// Stage 6+7, SpatialFlow + ArtiFlow: video synthesis}
+\STATE $\mathbf{c}_t^\text{rel} \gets
+    \text{GNNPool}(\mathcal{G}_\text{scene},\,\mathcal{V}_t)$
+    \hfill $\triangleright$ Eq.~\ref{eq:rel_ctx}
+\STATE $V \gets \text{VideoDiffusion}\bigl(\{I_t\},\,
+    s_d D_t + s_e E_t + s_r \mathbf{c}_t^\text{rel}\bigr)$
+    \hfill $\triangleright$ Eq.~\ref{eq:triple_control}
+\STATE \textbf{if} $\text{MotionIoU}(V) < \tau_\text{mo}$
+    \textbf{then} \textbf{go to} Stage 3
+    \hfill $\triangleright$ re-composition
+\STATE \textbf{if} $\text{RelAcc}(V) < \tau_\text{rel}$
+    \textbf{then} increase $s_r$, \textbf{go to} Stage 6
+    \hfill $\triangleright$ re-prompt
+\STATE \textbf{return} $V$
+\end{algorithmic}}
+\end{algorithm}

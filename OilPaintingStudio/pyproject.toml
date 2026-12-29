@@ -64,3 +64,4 @@ include = ["oilpainting_studio*"]
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
 testpaths = ["tests"]
+markers = ["slow: opt-in real Blender / heavyweight integration test"]
