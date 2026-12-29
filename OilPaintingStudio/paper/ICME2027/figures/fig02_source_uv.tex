@@ -1,0 +1,24 @@
+% Source-UV observability mechanism.
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.0cm,y=1.0cm]
+\node[canvas input, text width=1.9cm] (paint) at (0,2.1) {Source painting\\vertex projection $\tilde u_i$};
+\node[canvas module, text width=2.2cm] (depth) at (3.0,2.1) {Source IDs and depth\\$I_0(u),z_0(u)$};
+\node[canvas scene, text width=1.9cm] (query) at (6.0,2.1) {Same ID and $|\Delta z|<\delta_z$?};
+\node[canvas output, text width=2.2cm] (uv) at (6.0,-0.2) {$U_t(p),q_t(p)$\\always recorded, trust gated};
+\node[canvas module, text width=2.3cm] (regions) at (3.0,-0.2) {Region gate\\source-visible / opened / unseen};
+\node[canvas synthesis, text width=2.3cm] (refine) at (6.0,-2.45) {$Y_t=B_t+\alpha_tW_tR(P)(U_t)$};
+\draw[canvas arrow] (paint) -- (depth);
+\draw[canvas arrow] (depth) -- (query);
+\draw[canvas arrow] (query) -- (uv);
+\draw[canvas arrow] (uv) -- (regions);
+\draw[canvas arrow] (regions) -- (refine);
+\draw[canvas arrow] (uv.east) -| (refine.east);
+\node[canvas artifact, text width=2.2cm] (negative) at (0,-1.2) {If $q=0$, retain coordinates only;\\never copy trusted texture};
+\end{tikzpicture}
+\caption{Source-UV is a visibility decision, not a raw image projection.
+Source IDs and depth validate observability before a source mark may be
+used. The open and unseen regions require separate completion logic;
+blind UV projection supplies the negative control in our experiments.}
+\label{fig:source_uv}
+\end{figure}

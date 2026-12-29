@@ -5,44 +5,27 @@
 \label{sec:conclusion}
 
 We presented Canvas3D, a geometry--art framework for editable painting
-scene animation. Its central idea is to coordinate geometry and painterly
-identity through an observability-aware correspondence, rather than
-using a white-model image as an unstructured appearance hint. A shared
-scene format connects automatic or artist-edited geometry, a
-floating-point Blender G-buffer, conditional video interfaces, and
-surface-anchored artistic correction.
+scene animation. Instead of treating a white-model image as an
+unstructured cue, we link editable geometry and painterly identity with
+observability-aware Source-UV. The same scene feeds conditional video
+interfaces and geometry-stable artistic refinement.
 
-The implementation validates the representation at two levels. First,
-source-view depth and object identity distinguish reliable surface
-evidence from unseen geometry. Second, persistent Source-UV and
-spatially local stroke coherence regularize appearance while leaving
-geometry fixed. On the controlled four-view setup, the mean measured
-high-frequency residual error decreases from $0.015966$ to $0.007561$,
-and the fixed-geometry stroke loss decreases from $0.0025625$ to
-$0.0007672$. The blind-UV condition reveals an additional important
-boundary: unsupported mapping can look effective on averaged metrics
-while assigning untrusted details to hundreds of pixels. A useful
-painting-animation system must report regional correctness as well as
-global appearance.
+On four controlled views, the validated residual correction reduces the
+mean detail error from $0.015966$ to $0.007561$; fixed-geometry color
+optimization reduces the controlled stroke loss by $70.1\%$. Blind UV
+projection nevertheless assigns untrusted detail to $721$ pixels across
+these views, demonstrating why regional safety must be evaluated rather
+than inferred from global similarity alone.
 
 \smallskip
-\noindent\textbf{Limitations and required next work.}
-The verified components do not yet constitute a completed real-painting
-neural-video evaluation. The current controlled pattern is not a
-historical artwork, and the color/orientation superpixels are not
-manually annotated ground-truth brush strokes. The apparent relief proxy
-is not physical impasto. Real feed-forward asset generation and complete
-diffusion-video inference remain to be run and documented with actual
-model versions, weights, model outputs, and matched comparisons. The
-proposed evaluation protocol deliberately separates these missing
-results from the implemented Blender/reference geometry evidence.
-
-The next steps are to (i) integrate and independently score a genuine
-feed-forward asset provider on geometric ground-truth and manually
-inspected real paintings; (ii) exercise the Wan/LTX backends with matched
-control sequences and preserve all video outputs and run manifests;
-(iii) learn or artistically validate reliable disocclusion completion
-that does not over-expand trusted source texture; and (iv) evaluate
-longer trajectories and painterly temporal stability on the resulting
-real-video set. Only after those gates should a real-painting benchmark,
-human evaluation, and broad generative superiority claims be added.
+\noindent\textbf{Limitations and next work.}
+The verified components are not yet a real-painting neural-video study.
+The controlled pattern is not a historical painting, the automated
+superpixels are not ground-truth brush strokes, and the relief proxy is
+not physical impasto. Genuine feed-forward generation and Wan/LTX video
+inference remain to be run with their versions, outputs and runtime
+logs. Subsequent evaluation should measure these backends on real
+paintings, then study disocclusion completion, longer trajectories,
+matched baselines and blinded human comparisons. Broad generative claims
+must be reserved for those evidence levels rather than inferred from
+controlled geometry and appearance validation.

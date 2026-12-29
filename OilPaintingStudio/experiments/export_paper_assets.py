@@ -17,6 +17,17 @@ def _font(size: int) -> ImageFont.ImageFont:
         return ImageFont.load_default()
 
 
+def _fitted_font(text: str, max_width: int, start: int) -> ImageFont.ImageFont:
+    font = _font(start)
+    size = start
+    while size > 7 and font.getbbox(text)[2] > max_width:
+        size -= 1
+        font = _font(size)
+    if font.getbbox(text)[2] > max_width:
+        raise ValueError(f"panel title cannot fit: {text}")
+    return font
+
+
 def _panels(items: list[tuple[str, Image.Image]], destination: Path, scale: int = 3) -> None:
     width, height = items[0][1].size
     header = 32 * scale
@@ -24,8 +35,13 @@ def _panels(items: list[tuple[str, Image.Image]], destination: Path, scale: int 
     draw = ImageDraw.Draw(canvas)
     for index, (title, panel) in enumerate(items):
         canvas.paste(panel.resize((width * scale, height * scale), Image.Resampling.NEAREST), (index * width * scale, header))
-        draw.text((index * width * scale + 8, 5), title, fill="black", font=_font(12 * scale))
+        draw.text((index * width * scale + 8, 5), title, fill="black", font=_fitted_font(title, width * scale - 16, 12 * scale))
     canvas.save(destination)
+
+
+def _region_preview(region: np.ndarray) -> Image.Image:
+    palette = np.array([[230, 235, 238], [45, 128, 114], [218, 163, 77]], dtype=np.uint8)
+    return Image.fromarray(palette[np.clip(region, 0, 2)])
 
 
 def export_paper_assets(study: Path, paper: Path) -> list[Path]:
@@ -46,7 +62,7 @@ def export_paper_assets(study: Path, paper: Path) -> list[Path]:
         ("Linear depth", Image.open(study / "source_gbuffer" / "depth.png").convert("RGB")),
         ("Camera normal", Image.open(study / "source_gbuffer" / "normal.png").convert("RGB")),
         ("Source-UV + confidence", Image.fromarray(uv_rgb)),
-        ("Discrete surface region", Image.open(study / "source_gbuffer" / "regions.png").convert("RGB")),
+        ("Region classes", _region_preview(source_buffers["region"])),
     ], destination / "controlled_gbuffer.png")
     blender = destination / "blender_clay.png"
     if (study / "blender" / "clay.png").exists():
@@ -62,11 +78,11 @@ def export_paper_assets(study: Path, paper: Path) -> list[Path]:
     lines = [
         "\\begin{table}[t]",
         "\\centering",
-        "\\footnotesize",
+        "\\scriptsize",
         "\\caption{Measured controlled-scene validation. $E_{\\rm detail}$ is the source-anchored high-frequency residual error (mean of four views); PV-$L_1$ is defined only at the source camera. Unsafe UV counts are shown for the negative control, not used by the proposed method.}",
         "\\label{tab:controlled_validation}",
-        "\\setlength{\\tabcolsep}{2.8pt}",
-        "\\begin{tabular}{@{}lcccr@{}}",
+        "\\setlength{\\tabcolsep}{2.2pt}",
+        "\\begin{tabular*}{\\columnwidth}{@{\\extracolsep{\\fill}}lcccr@{}}",
         "\\toprule",
         "Variant & $E_{\\rm detail}^{\\rm base}$ & $E_{\\rm detail}^{\\rm final}$ & PV-$L_1$ (view 0) & Unsafe UV \\\\",
         "\\midrule",
@@ -77,7 +93,7 @@ def export_paper_assets(study: Path, paper: Path) -> list[Path]:
         source = next(row for row in rows if row["frame"] == 0)
         unsafe = sum(row["unsafe_projection_pixels"] for row in rows)
         lines.append(f"{labels[name]} & {base:.6f} & {final:.6f} & {source['source_view_l1']:.6f} & {unsafe} \\\\")
-    lines.extend(["\\bottomrule", "\\end{tabular}", "\\end{table}", ""])
+    lines.extend(["\\bottomrule", "\\end{tabular*}", "\\end{table}", ""])
     table = destination / "controlled_verification.tex"
     table.write_text("\n".join(lines), encoding="utf-8")
     stroke = report["stroke_optimization"]

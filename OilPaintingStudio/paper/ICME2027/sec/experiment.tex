@@ -51,10 +51,13 @@ painting reconstruction.
 For source-visible pixels, we compare the high-pass component of output
 RGB with the residual sampled from the original source coordinates:
 \begin{equation}
-    E_{\rm detail}(Y_t,U_t)=
-    \frac{1}{|\Omega_t|}\sum_{p\in\Omega_t}
-    \left|(Y_t-G_\sigma Y_t)(p)-R(P)(U_t(p))\right|,
-    \label{eq:detail_error}
+\begin{aligned}
+    E_{\rm detail}(Y_t,U_t)={}&
+    \frac{1}{|\Omega_t|}\sum_{p\in\Omega_t}\bigg|
+       (Y_t-G_\sigma Y_t)(p)\\
+    &\hspace{3.4cm}-R(P)(U_t(p))\bigg|,
+\end{aligned}
+\label{eq:detail_error}
 \end{equation}
 where $\Omega_t$ contains only reliable source-visible pixels. The mean
 over four views preserves per-view errors instead of hiding camera
@@ -87,7 +90,7 @@ A low-dimensional controlled set contains four fixed positions and two
 source-mark labels. Color is optimized with spatial kNN smoothness within
 marks and an inter-mark hinge retaining boundaries. Positions, labels and
 geometric geometry are immutable. The recorded loss falls from
-$0.0025625$ to $0.0007672$ over 60 optimization updates
+$0.0021250$ to $0.0006362$ over 60 optimization updates
 (Table~\ref{tab:stroke_verification}). Analytic-gradient and
 occluded-source checks supplement this measured example in the test
 suite. This is evidence for art-only refinement, not for keeping real
