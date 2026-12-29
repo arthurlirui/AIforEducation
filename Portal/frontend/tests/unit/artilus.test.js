@@ -3,6 +3,12 @@ import { createPinia, setActivePinia } from 'pinia'
 import { MuseumScene } from '../../src/three/MuseumScene.js'
 import { loadCurated } from '../../src/artilus/content.js'
 import { useArtilusStore } from '../../src/stores/artilus.js'
+import { getArtworkInfo } from '../../src/api/artwork.js'
+import api from '../../src/api/index.js'
+
+vi.mock('../../src/api/index.js', () => ({
+  default: { get: vi.fn(async () => ({ data: { id: 'starry-night' } })) },
+}))
 
 function controller() {
   return Object.assign(Object.create(MuseumScene.prototype), {
@@ -40,6 +46,57 @@ describe('museum visitor movement', () => {
     expect(scene.keys.has('forward')).toBe(true)
     scene.setWalk('forward', false)
     expect(scene.keys.has('forward')).toBe(false)
+  })
+
+  it('gives the chandelier a damped pendulum impulse', () => {
+    const scene = controller()
+    const group = { rotation: { x: 0, z: 0 } }
+    scene.chandelierGroup = group
+    scene.chandelierSwing = { angle: 0, velocity: 0, direction: 1 }
+    scene.swingChandelier()
+    scene.updateChandelierSwing(.2)
+    expect(group.rotation.z).toBeLessThan(0)
+    scene.swingChandelier()
+    expect(scene.chandelierSwing.direction).toBe(1)
+    for (let index = 0; index < 350; index++) scene.updateChandelierSwing(1 / 60)
+    expect(group.rotation.z).toBe(0)
+    expect(scene.chandelierSwing.elapsed).toBeNull()
+    scene.updateChandelierSwing(1)
+    expect(group.rotation.z).toBe(0)
+  })
+
+  it('selects the chandelier separately from the gallery artworks', () => {
+    const scene = controller()
+    const crystal = { name: 'Chandelier crystal prisms' }
+    scene.chandelierTargets = new Set([crystal])
+    scene.renderer = { domElement: { getBoundingClientRect: () => ({ left: 0, top: 0, width: 800, height: 600 }) } }
+    scene.camera = {}
+    scene.raycaster = { setFromCamera: vi.fn(), intersectObjects: vi.fn(() => [{ object: crystal }]) }
+    scene.swingChandelier = vi.fn()
+    scene.pickArtwork({ clientX: 400, clientY: 300 })
+    expect(scene.swingChandelier).toHaveBeenCalledOnce()
+  })
+
+  it('loads a plaque dossier through the backend artwork-detail API', async () => {
+    const detail = await getArtworkInfo('starry-night')
+    expect(detail.id).toBe('starry-night')
+    expect(api.get).toHaveBeenCalledWith('/artilus/artworks/starry-night/detail')
+  })
+
+  it('pauses walk controls while reading the dossier, then resumes', () => {
+    const scene = controller()
+    scene.renderer = { domElement: {} }
+    scene.yaw = 0
+    scene.setWalk('forward', true)
+    scene.setOverlayOpen(true)
+    expect(scene.keys.size).toBe(0)
+    scene.setWalk('forward', true)
+    expect(scene.keys.has('forward')).toBe(false)
+    scene.look(50, 0)
+    expect(scene.yaw).toBe(0)
+    scene.setOverlayOpen(false)
+    scene.setWalk('forward', true)
+    expect(scene.keys.has('forward')).toBe(true)
   })
 
   it('falls back to drag-look when pointer lock is unavailable', async () => {

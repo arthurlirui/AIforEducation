@@ -36,6 +36,7 @@ def main() -> None:
         (public_brand / name).write_bytes(source.read_bytes())
     commands = [
         [args.python, "-X", "utf8", str(scripts / "export_content.py"), "--repo", str(repo)],
+        [args.python, "-X", "utf8", str(scripts / "export_artwork_info.py"), "--repo", str(repo)],
         [args.python, "-X", "utf8", str(scripts / "prepare_images.py"), "--repo", str(repo)],
     ]
     for command in commands:
