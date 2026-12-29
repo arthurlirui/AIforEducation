@@ -5,7 +5,7 @@ const { t } = useI18n()
 <template>
   <footer class="footer">
     <div class="container inner">
-      <div class="footer-brand"><img src="/artilus/artilus-mark.png" width="28" height="28" alt="" /><span class="footer-brand-copy"><strong>Artilus</strong><small>AI for Art and Education</small></span></div>
+      <div class="footer-brand"><img src="/artilus/artilus-oil-mark.svg" width="28" height="28" alt="" /><span class="footer-brand-copy"><strong>Artilus</strong><small>AI for Art and Education</small></span></div>
       <p class="note">{{ t('footer.note') }}</p>
       <router-link to="/projects" class="research">{{ t('footer.research') }}</router-link>
     </div>

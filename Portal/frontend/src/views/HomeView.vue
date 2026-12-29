@@ -61,7 +61,7 @@ onMounted(async () => {
         <div class="intro">
           <p class="eyebrow-line"><span class="signal"></span>AI FOR ART AND EDUCATION<span class="separator">/</span>{{ locale === 'zh' ? '交互式艺术教育' : 'ART · LEARNING · EXPLORATION' }}</p>
           <h1 id="home-title" class="home-brand-name">
-            <img src="/artilus/artilus-oil-wordmark.png" width="953" height="393" alt="" fetchpriority="high" decoding="async" />
+            <img src="/artilus/artilus-oil-wordmark.svg" width="953" height="393" alt="" fetchpriority="high" decoding="async" />
             <span class="home-brand-text">Artilus</span>
           </h1>
           <p class="hero-tagline">{{ locale === 'zh' ? '从观看一幅画，' : 'Step inside a painting.' }}<span>{{ locale === 'zh' ? '到走进一个世界。' : 'Discover a new way to learn.' }}</span></p>
@@ -221,7 +221,7 @@ onMounted(async () => {
     </section>
 
     <section class="closing-call container">
-      <div class="closing-brand"><img src="/artilus/artilus-mark.png" width="38" height="38" alt="" /><span>ARTILUS</span></div>
+      <div class="closing-brand"><img src="/artilus/artilus-oil-mark.svg" width="38" height="38" alt="" /><span>ARTILUS</span></div>
       <p class="closing-kicker">{{ locale === 'zh' ? '艺术启迪，螺旋生长。' : 'Art inspires learning.' }}</p>
       <h2>{{ locale === 'zh' ? '这一次，让我们走进画里。' : 'This time, enter the painting.' }}</h2>
       <router-link class="cta-main" to="/experience/gallery">{{ text.enter }}<span aria-hidden="true">↗</span></router-link>

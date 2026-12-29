@@ -5,40 +5,54 @@
 推荐中文释义：**艺术启迪，自然生长**。
 推荐英文标语：**Art inspires learning.**
 
-## 当前界面油画版（2026-12-24 归档）
+## 油画版及当前网页 SVG（2026-12-24 归档 · SVG 矢量重绘）
 
-这一组独立使用 `artilus-oil-*` 命名，归档当前界面实际使用的油画鹦鹉螺及从同一张完整版中提取的手写字标。它不会覆盖下文保留的几何矢量研究版，也不替代旧文件名的引用。
+当前网页使用 `artilus-oil-*.svg` 油画品牌家族。SVG 均包含可直接编辑的真实路径，**没有内嵌 JPEG/PNG，没有 `<image>` 位图，也没有字体依赖**；归档 JPEG/PNG 仍保留用于来源核对。
 
-### 文件、形态与用途
+### SVG 文件与布局
 
-| 文件 | 实际格式与尺寸 | 用途与限制 |
+| 文件 | 尺寸与内容 | 用途 |
 |---|---|---|
-| `artilus-oil-lockup.jpg` | RGB JPEG，1486×1062；与界面完整版源文件逐字节一致 | 图文完整版，适合品牌展示、说明页与来源复核。**保留 JPEG 原图，不含透明通道，也不把另制图片冒充原图。** |
-| `artilus-oil-mark.png` | RGBA PNG，1024×1024；与无字透明源文件逐字节一致 | 无字鹦鹉螺成品，适合界面图标、头像及需要透明底的场景。源 alpha 范围为 0–255。 |
-| `artilus-oil-wordmark.png` | RGBA PNG，953×393，包含真实透明像素与不透明笔触 | 从完整版原图提取的实际「Artilus」手写字标。适合浅色简洁背景上的文字标识与组合排版；保留干笔、飞白和原 JPEG 的细节限制。 |
-| `artilus-oil-wordmark.svg` | SVG 容器，953×393 视图；内嵌同一张透明 PNG | 便于在支持 SVG 的网页或工具中复用，可用 `<img>` 引用。**这是 raster-embedded SVG（嵌入位图的 SVG），不是已矢量追踪的真实矢量路径，也不能无限无损放大。** |
-| `archive_oil_logo.py` | 本地 Python/Pillow 归档脚本 | 重建、检查源文件并验证输出；只读取 `OilPaintingStudio` 中的源资产。 |
+| `artilus-oil-word.svg` | 1430×430 · 左图形、右字标 · 浅底 | 网页导航栏、横版展示 |
+| `artilus-oil-word-reversed.svg` | 1430×430 · 深青底 + 反白字标 | 深色主题导航栏 |
+| `artilus-oil-lockup.svg` | 1486×1062 · 原图完整构图 · 浅底 | 品牌展示、说明页 |
+| `artilus-oil-lockup-reversed.svg` | 1486×1062 · 原图完整构图 · 深底 | 深色展示环境 |
+| `artilus-oil-mark.svg` | 1024×1024 · 透明背景 · 纯鹦鹉螺图形 | 页脚、收尾条和独立图标 |
+| `artilus-oil-wordmark.svg` | 953×393 · 透明背景 · 「Artilus」手写字标 | 首页 Hero、浅色简洁背景的文字标志 |
+
+导航使用单独排版而不是直接缩小原图：原完整图为 1.4:1，不支持缩到 44px 后保持文字可读；导航横版在与原图相同的系列图形上重新排布为左图形、右字标。
+
+`build_oil_svg.py` 使用 OpenCV 对归档油画图形做颜色聚类、区域轮廓重建与平滑，字标使用透明轮廓提取后转为矢量路径；这保留了油画的色块与干笔风格，但不是原分层设计稿，也不声称是逐像素照原图矢量化。运行此脚本需要 Python、Pillow、OpenCV 和 NumPy。
+
+### 原始归档文件
+
+| 文件 | 实际格式与尺寸 |
+|---|---|
+| `artilus-oil-lockup.jpg` | RGB JPEG，1486×1062；与界面完整版源文件逐字节一致；网页目录对应 `artilus-oil-word.jpg`。 |
+| `artilus-oil-mark.png` | RGBA PNG，1024×1024；与无字透明源文件逐字节一致；网页目录对应同名文件。 |
+| `artilus-oil-wordmark.png` | RGBA PNG，953×393；从完整版提取的实际手写纯文字版本。 |
+| `archive_oil_logo.py` | 本地 Python/Pillow 归档脚本；只恢复归档位图，不会把新 SVG 覆写为位图内嵌版。 |
+| `build_oil_svg.py` | 从归档位图生成以上真正的 SVG 路径文件。 |
 
 ### 来源与制作方法
 
 - 图文完整版只读来源：`OilPaintingStudio/gui/public/brand/artilus/artilus-lockup.jpg`，SHA-256 为 `42ba14c93b47b34b4ffa50bcb99780ab2c1b6d600d0b29dc0795ec4fdaf44a6e`。
 - 无字透明版只读来源：`OilPaintingStudio/gui/public/brand/artilus/artilus-mark.png`，SHA-256 为 `9091ec9e5b025a62555f97dcfcf6f718b89049d8cdb7fbb3c3102ff8d00dfe4a`。
 - 无字版的原图参考记录：`OilPaintingStudio/assets/brand/artilus-wordless/reference.jpg`（1501×1270 RGB JPEG）。它只作为来源记录读取，不修改，也不用它拼贴当前透明成品。
-- 纯字标直接取自上述 `artilus-lockup.jpg`，通过两个限定字形空间的多边形遮罩排除螺壳，再做白底转 alpha、清理与裁切。**没有使用 Georgia 或其他字体重写「Artilus」，也没有手工伪造复杂 SVG 路径或生成式补画。** 两份输出均来自提取后的位图。
-- 字标不是无损的原始分层设计稿：JPEG 压缩、局部抗锯齿和笔触边缘的限制仍会继承；本次不声称无限放大、印刷转曲或原笔画分层可编辑。深蓝色字标优先用于白色、珍珠白等浅底，深色反白版未在本次伪造生成。
-- 本归档只记录文件来源与格式，不额外声称图像版权、商标或商用许可已经清查。
+- 纯字标通过两个多边形空间隔离螺壳与字形，再做白底转 alpha；没有用 Georgia 或其他字体重写「Artilus」。接下来将其透明轮廓平滑为 SVG 路径，不是字体排版替代。
+- 本归档只记录文件来源与格式，不额外声称图像版权、商标或商用许可已经清查；正式发布前应按需求进行品牌与素材权利核验。
 
-在仓库根目录可复现构建与检查（需要 Python/Pillow）：
+在仓库根目录可复现检查（位图归档只需 Python/Pillow）：
+
 
 ```bash
-py -X utf8 Artilus/brand/archive_oil_logo.py --build
 py -X utf8 Artilus/brand/archive_oil_logo.py --verify
 py -X utf8 Artilus/brand/archive_oil_logo.py --inspect
 ```
 
-`--verify` 会检查文件可读性、尺寸、通道、透明范围、非空像素、JPEG/PNG 与源文件的逐字节一致性，以及 SVG 的内嵌 PNG 是否与字标成品一致。
+`--verify` 检查归档文件、原始位图逐字节一致性、预览引用有效，以及当前 SVG 确实是路径格式、没有嵌入位图。
 
-**范围提示：下文色彩、字体、文件和使用建议均描述保留的几何矢量研究版，不是油画版的替代字标。**
+**范围提示：下文色彩、字体和使用建议是历史几何矢量研究记录；当前网页以本节的油画 SVG 为准。**
 
 ## 几何矢量研究版：侧视鹦鹉螺
 

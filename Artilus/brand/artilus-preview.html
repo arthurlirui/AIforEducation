@@ -78,42 +78,42 @@
       <div class="formula">Art + Nautilus = Artilus</div>
     </header>
     <section class="oil-archive" aria-labelledby="oil-title">
-      <div class="eyebrow-small">CURRENT UI · OIL-PAINTED ARCHIVE</div>
-      <h2 id="oil-title">当前界面油画版</h2>
-      <p>以下文件以独立的 <code>artilus-oil-*</code> 命名，归档当前界面的油画鹦鹉螺及同源手写字标；下方已有几何矢量研究版与未提交文件原样保留。</p>
+      <div class="eyebrow-small">CURRENT WEB · TRUE-VECTOR OIL BRAND</div>
+      <h2 id="oil-title">油画标志：真正的 SVG 版本</h2>
+      <p>当前网页已切换为最新油画 SVG 家族。所有标志均为真实路径，不包括内嵌 PNG/JPEG 或字体依赖；原始位图仍保留用于来源复核。</p>
       <figure class="oil-lockup">
-        <a href="artilus-oil-lockup.jpg" title="打开完整油画 JPEG 原图"><img src="artilus-oil-lockup.jpg" alt="当前界面的 Artilus 油画鹦鹉螺与手写字标完整版" /></a>
-        <figcaption><strong>图文完整版 · JPEG 原图</strong> · 1486×1062 · RGB，无透明通道。与界面源文件逐字节一致，未把另制图片伪装成原图。</figcaption>
+        <a href="artilus-oil-lockup.jpg" title="打开完整油画 JPEG 原图"><img src="artilus-oil-lockup.svg" alt="当前界面的 Artilus 油画鹦鹉螺与手写字标完整版" /></a>
+        <figcaption><strong>图文完整版 · SVG 路径</strong> · 1486×1062。保留原图构图。<a href="artilus-oil-lockup.jpg">JPEG 原始归档</a>用于来源复核。</figcaption>
       </figure>
       <div class="oil-forms">
         <article class="oil-card">
-          <div class="oil-image"><img class="oil-mark-image" src="artilus-oil-mark.png" alt="Artilus 无字透明油画鹦鹉螺图形" /></div>
-          <h3>无字透明图形</h3>
-          <p>用于界面图标、头像和需要透明底的独立图形。保留原始笔触及透明通道，不改写源文件。</p>
-          <p class="file-meta">PNG · 1024×1024 · RGBA · alpha 0–255<br /><a href="artilus-oil-mark.png">artilus-oil-mark.png</a>（与无字源 PNG 逐字节一致）</p>
+          <div class="oil-image"><img class="oil-mark-image" src="artilus-oil-mark.svg" alt="Artilus 无字透明油画鹦鹉螺图形" /></div>
+          <h3>无字图形：SVG</h3>
+          <p>用于界面图标、头像和需要透明底的独立图形。已重建为可编辑的真实矢量路径，不含任何位图节点。</p>
+          <p class="file-meta">纯路径 SVG · 1024×1024<br /><a href="artilus-oil-mark.png">artilus-oil-mark.png</a>（与无字源 PNG 逐字节一致）</p>
         </article>
         <article class="oil-card">
-          <div class="oil-image"><img class="oil-wordmark-image" src="artilus-oil-wordmark.png" alt="从完整版实际提取的 Artilus 手写纯字标" /></div>
-          <h3>纯文字手写标</h3>
+          <div class="oil-image"><img class="oil-wordmark-image" src="artilus-oil-wordmark.svg" alt="从完整版实际提取的 Artilus 手写纯字标" /></div>
+          <h3>纯文字手写标：SVG</h3>
           <p>实际「Artilus」字形来自左侧完整版，未用 Georgia 或其他字体重排。保留笔触、飞白及长收笔，已排除螺壳并裁切。</p>
-          <p class="file-meta">953×393 · 透明 PNG 与 SVG 容器<br /><a href="artilus-oil-wordmark.png">PNG</a> · <a href="artilus-oil-wordmark.svg">raster-embedded SVG</a></p>
+          <p class="file-meta">953×393 · 透明纯路径 SVG<br /><a href="artilus-oil-wordmark.png">PNG</a> · <a href="artilus-oil-wordmark.svg">artilus-oil-wordmark.svg</a>（真正矢量路径）</p>
         </article>
       </div>
       <div class="format-note">
-        <p><strong>SVG 格式边界：</strong>此 SVG 内嵌同一张已提取的透明 PNG，便于网页和工具复用；它是明确标记的 raster-embedded SVG，不是矢量追踪路径，不应按无限无损缩放的 true vector 使用。</p>
-        <p><strong>成像限制：</strong>字标直接继承 JPEG 的分辨率、抗锯齿、干笔边缘及压缩细节，并非原始分层设计稿。推荐浅色简洁背景；没有伪造深色反白版，也未声称完成版权或商标清查。</p>
+        <p><strong>SVG 格式：</strong>当前文件均为真正的矢量路径，不是位图容器。手写字标从现有油画标志中提取，未用系统字体重排。重建脚本：<a href="build_oil_svg.py">build_oil_svg.py</a>。</p>
+        <p><strong>导航重排：</strong>导航使用 <code>artilus-oil-word.svg</code> 与深底反白版本，保持左侧图形、右侧文字的结构，避免原始完整构图在 44px 高时文字过小。归档脚本不再覆写新的 SVG。</p>
       </div>
       <div class="source-paths">
         <strong>只读来源：</strong>完整版 <code>OilPaintingStudio/gui/public/brand/artilus/artilus-lockup.jpg</code>；无字透明版 <code>OilPaintingStudio/gui/public/brand/artilus/artilus-mark.png</code>；无字原图参考 <code>OilPaintingStudio/assets/brand/artilus-wordless/reference.jpg</code>。纯字标由本地 Python/Pillow 从完整版遮罩提取并转 alpha，无字体重写、无生成式补画。复现与验证脚本：<a href="archive_oil_logo.py">archive_oil_logo.py</a>。
       </div>
     </section>
     <section class="vector-heading">
-      <div class="eyebrow-small">GEOMETRIC VECTOR · RETAINED STUDY</div>
-      <h2>几何矢量研究版（保留）</h2>
-      <p>以下深青 / 陶珊瑚配色、Georgia 等衬线字标和相关说明仅属于保留的矢量研究版，不用于替代上方油画手写标。</p>
+      <div class="eyebrow-small">OIL SVG · LIGHT AND DARK</div>
+      <h2>网页导航：左图形、右手写字标</h2>
+      横版油画 SVG 保留当前图形和手写字标，在原图基础上做了适合导航的紧凑重排。
     </section>
-    <section class="hero"><img src="artilus-logo.svg" alt="Artilus 浅色底新版主标志" /></section>
-    <section class="hero dark"><img src="artilus-logo-reversed.svg" alt="Artilus 深色底新版主标志" /></section>
+    <section class="hero"><img src="artilus-oil-word.svg" alt="Artilus 浅色底新版主标志" /></section>
+    <section class="hero dark"><img src="artilus-oil-word-reversed.svg" alt="Artilus 深色底新版主标志" /></section>
     <div class="intro">
       <section>
         <div class="eyebrow-small">FORM & MEANING</div>
@@ -128,10 +128,10 @@
       <aside>
         <div class="eyebrow-small">MARK & PROPORTION</div>
         <div class="icon-study">
-          <img class="major" src="artilus-mark.svg" alt="独立侧视图标 144px" />
+          <img class="major" src="artilus-oil-mark.svg" alt="独立侧视图标 144px" />
           <div class="sizes">
-            <span class="minor"><img src="artilus-mark.svg" alt="80px 图标" />80 px</span>
-            <span class="minor"><img src="artilus-mark.svg" alt="56px 图标" />56 px</span>
+            <span class="minor"><img src="artilus-oil-mark.svg" alt="80px 图标" />80 px</span>
+            <span class="minor"><img src="artilus-oil-mark.svg" alt="56px 图标" />56 px</span>
           </div>
         </div>
       </aside>

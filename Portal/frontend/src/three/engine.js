@@ -72,7 +72,7 @@ export class ThreeDemo {
     // 先渲染一帧: 快速滚动立即可见, 隐藏页 (rAF 节流) 也有内容
     this.update(0.016)
     this.renderer.render(this.scene, this.camera)
-    if (REDUCED_MOTION) return
+    if (REDUCED_MOTION && !this.options.keepInteractiveRendering) return
     if (this._raf !== null) return
     const loop = () => {
       if (this.disposed) return

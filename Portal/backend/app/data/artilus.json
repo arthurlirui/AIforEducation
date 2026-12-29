@@ -87,12 +87,12 @@
       "image": "/artilus/paintings/mona-lisa.jpg",
       "color": "#9a7450",
       "camera": [
-        -5.6,
+        -5.68,
         2.9,
         -15.4
       ],
       "target": [
-        -5.65,
+        -5.68,
         3.05,
         -19.66
       ],
@@ -141,12 +141,12 @@
       "image": "/artilus/paintings/pissarro-garden.jpg",
       "color": "#8a9c73",
       "camera": [
-        5.6,
+        5.86,
         2.9,
         -15.4
       ],
       "target": [
-        5.65,
+        5.86,
         3.05,
         -19.66
       ],
@@ -197,12 +197,12 @@
       "camera": [
         -7.96,
         2.9,
-        -4.8
+        -4.19
       ],
       "target": [
         -13.38,
         3.0,
-        -4.8
+        -4.19
       ],
       "lesson_zh": "沿着透视消失线找到画面中心，再观察人物姿态如何形成一组组叙事节奏。",
       "lesson_en": "Follow the perspective lines to the central figure, then observe the rhythm of gestures among the groups.",
@@ -251,12 +251,12 @@
       "camera": [
         -7.96,
         2.9,
-        5.6
+        5.78
       ],
       "target": [
         -13.38,
         3.0,
-        5.6
+        5.78
       ],
       "lesson_zh": "比较人物、庭院与远山三个空间层次，找出用来建立深度的物体和视线。",
       "lesson_en": "Compare the figures, courtyard and distant mountains. Which objects and sight lines establish depth?",
@@ -305,12 +305,12 @@
       "camera": [
         7.96,
         2.9,
-        -4.8
+        -8.37
       ],
       "target": [
         13.38,
         3.0,
-        -4.8
+        -8.37
       ],
       "lesson_zh": "观察人物的肩、头与银鼠分别朝向哪里。不同方向怎样让静态肖像充满动势？",
       "lesson_en": "Compare the directions of the sitter's shoulders, head and the ermine. How do they animate a still portrait?",
@@ -359,12 +359,12 @@
       "camera": [
         7.96,
         2.9,
-        5.6
+        5.73
       ],
       "target": [
         13.38,
         3.0,
-        5.6
+        5.73
       ],
       "lesson_zh": "留意乐谱、目光与明暗交界。画家如何用一个动作提示人物的身份？",
       "lesson_en": "Notice the score, gaze and changing light. How does one gesture reveal something about this person?",
@@ -411,12 +411,12 @@
       "image": "/artilus/paintings/ginevra-de-benci.jpg",
       "color": "#6a5a3c",
       "camera": [
-        -10.45,
+        -10.22,
         2.9,
         -14.9
       ],
       "target": [
-        -10.45,
+        -10.22,
         3.0,
         -19.66
       ],
@@ -465,12 +465,12 @@
       "image": "/artilus/paintings/madonna-carnation.jpg",
       "color": "#5e6660",
       "camera": [
-        10.55,
+        10.67,
         2.9,
         -14.9
       ],
       "target": [
-        10.55,
+        10.67,
         3.05,
         -19.66
       ],
@@ -521,12 +521,12 @@
       "camera": [
         8.8,
         2.9,
-        14.05
+        15.93
       ],
       "target": [
         13.38,
         3.05,
-        14.05
+        15.93
       ],
       "lesson_zh": "观察光从哪一侧照到脸上，又如何在暗背景里只用白色衣领和红发把人物托出来。",
       "lesson_en": "Trace the light across the face, and see how the white collar and red hair alone lift the sitter from the dark.",
@@ -575,12 +575,12 @@
       "camera": [
         8.8,
         2.9,
-        -14.0
+        -14.23
       ],
       "target": [
         13.38,
         3.05,
-        -14.0
+        -14.23
       ],
       "lesson_zh": "看看人物轮廓怎样从蓝色背景中分离出来，再在画面下缘找到那行签名。",
       "lesson_en": "See how the silhouette separates from the blue ground, then find the signature slip along the lower edge.",
@@ -629,12 +629,12 @@
       "camera": [
         -8.8,
         2.9,
-        -18.05
+        -9.41
       ],
       "target": [
         -13.38,
         3.05,
-        -18.05
+        -9.41
       ],
       "lesson_zh": "模仿先知的姿态看他的重心落在哪里，再想想为什么支着头会被读作哀伤。",
       "lesson_en": "Follow the prophet's posture to see where his weight rests, then ask why a hand on the cheek reads as grief.",
@@ -683,12 +683,12 @@
       "camera": [
         -8.8,
         2.9,
-        -14.5
+        -17.43
       ],
       "target": [
         -13.38,
         3.05,
-        -14.5
+        -17.43
       ],
       "lesson_zh": "沿着展开的卷轴看人物的手与目光，再找一找宝座下方的名字铭牌。",
       "lesson_en": "Follow the open scroll through the prophet's hands and eyes, then find the name plaque below his throne.",
@@ -791,12 +791,12 @@
       "camera": [
         8.8,
         2.9,
-        17.5
+        -3.58
       ],
       "target": [
         13.38,
         3.0,
-        17.5
+        -3.58
       ],
       "lesson_zh": "找出母亲与两个孩子组成的三角形，再留意右侧树缝之间露出的是哪一座建筑。",
       "lesson_en": "Find the triangle formed by mother and children, then identify the building glimpsed between the trees at the right.",
@@ -845,12 +845,12 @@
       "camera": [
         -8.8,
         2.9,
-        13.85
+        -14.18
       ],
       "target": [
         -13.38,
         3.05,
-        13.85
+        -14.18
       ],
       "lesson_zh": "比较黑帽、胡须与暗背景之间的明暗关系，并思考：一件作品被说成是名家手笔时，需要哪些证据？",
       "lesson_en": "Compare the darks of cap, beard and background, then ask what evidence is needed before calling a work autograph.",
@@ -899,12 +899,12 @@
       "camera": [
         -8.6,
         2.9,
-        17.45
+        15.93
       ],
       "target": [
         -13.38,
         3.0,
-        17.45
+        15.93
       ],
       "lesson_zh": "看屋顶的暖红与天空的冷蓝如何相互映衬，再观察水面的碎笔怎样把桥和房屋打散。",
       "lesson_en": "See how warm red roofs answer the cool blue sky, then watch broken strokes loosen bridge and houses in the water.",
@@ -953,12 +953,12 @@
       "camera": [
         8.8,
         2.9,
-        -17.55
+        -17.53
       ],
       "target": [
         13.38,
         3.05,
-        -17.55
+        -17.53
       ],
       "lesson_zh": "找出群魔围成的圆形旋涡，对比圣安东尼的静止与周围怪物的扭动。",
       "lesson_en": "Find the circular swirl of demons and contrast Anthony's stillness with the twisting creatures around him.",
