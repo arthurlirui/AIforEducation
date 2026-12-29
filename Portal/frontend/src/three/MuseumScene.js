@@ -298,6 +298,7 @@ export class MuseumScene extends ThreeDemo {
         }
       })
       this.scene.add(this.model)
+      await this.addLogoSign()
       this.addChandelierGlow()
       this.buildSlotMarkers()
       if ((this.installations || []).length) this.buildInstallations()
@@ -308,6 +309,50 @@ export class MuseumScene extends ThreeDemo {
     } catch (error) {
       if (!this.disposed) this.onStatus('error', error.message)
     }
+  }
+
+  /** 远墙正中央上部的 Artilus 铭牌: 品牌鹦鹉螺 + 手写字标, 墨底反白适配深墙。 */
+  async addLogoSign() {
+    const [mark, word] = await Promise.all(['/artilus/artilus-oil-mark.png', '/artilus/artilus-oil-wordmark.png'].map(async (src) => {
+      const img = new Image()
+      img.src = src
+      await img.decode()
+      return img
+    }))
+    if (this.disposed) return
+    // 画心排布: mark 靠左、手写 Artilus 靠右, 两者按各自原始比例缩放
+    const iconH = 250
+    const iconW = iconH * (mark.width / mark.height)
+    const wordW = 1040
+    const wordH = wordW * (word.height / word.width)
+    const gap = 70
+    const totalW = iconW + gap + wordW
+    const contentH = Math.max(iconH, wordH)
+    const canvas = document.createElement('canvas')
+    canvas.width = 1600
+    canvas.height = contentH + 160
+    const ctx = canvas.getContext('2d')
+    const cy = canvas.height / 2
+    const startX = (canvas.width - totalW) / 2
+    ctx.drawImage(mark, startX, cy - iconH / 2, iconW, iconH)
+    ctx.drawImage(word, startX + iconW + gap, cy - wordH / 2, wordW, wordH)
+    // 原图为深色墨迹 → 反白, 与首页油画字标的深底适配语义一致
+    ctx.globalCompositeOperation = 'source-in'
+    ctx.fillStyle = '#f8f6ed'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+    const texture = new THREE.CanvasTexture(canvas)
+    texture.colorSpace = THREE.SRGBColorSpace
+    texture.anisotropy = Math.min(8, this.renderer.capabilities?.getMaxAnisotropy?.() || 1)
+    const o = this.options
+    const width = o.logoSignWidth ?? 6.4
+    const mesh = new THREE.Mesh(
+      new THREE.PlaneGeometry(width, width * contentH / totalW),
+      new THREE.MeshBasicMaterial({ map: texture, transparent: true, toneMapped: false, depthWrite: false }),
+    )
+    mesh.name = 'ArtilusLogoSign'
+    mesh.position.set(0, o.logoSignY ?? 6.55, o.logoSignZ ?? -19.62)
+    this.logoSign = mesh
+    this.scene.add(mesh)
   }
 
   addChandelierGlow() {
