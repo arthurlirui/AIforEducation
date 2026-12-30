@@ -5,9 +5,17 @@ import httpx
 from fastapi import APIRouter, HTTPException, Response
 
 from ..artilus_schema import AnimationRequest, Capabilities, ScenePlanRequest, ScenePlanResponse
-from ..services import artilus, artilus_proxy
+from ..services import artilus, artilus_proxy, artwork_info
 
 router = APIRouter(prefix="/api/artilus", tags=["Artilus"])
+
+
+@router.get("/artworks/{artwork_id}/detail")
+def get_artwork_detail(artwork_id: str):
+    info = artwork_info.get_artwork_info(artwork_id)
+    if info is None:
+        raise HTTPException(status_code=404, detail="Artwork dossier not found")
+    return info
 
 
 @router.get("/catalog")

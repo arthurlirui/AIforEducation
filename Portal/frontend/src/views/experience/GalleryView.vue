@@ -10,6 +10,7 @@ import { artilusText } from '../../artilus/text.js'
 import { gallery as fetchMarketGallery } from '../../api/market.js'
 import ExperienceShell from '../../components/artilus/ExperienceShell.vue'
 import SceneLoader from '../../components/artilus/SceneLoader.vue'
+import ArtworkInfoDialog from '../../components/artilus/ArtworkInfoDialog.vue'
 
 const { locale } = useI18n()
 const text = computed(() => artilusText[locale.value] || artilusText.en)
@@ -22,6 +23,7 @@ const chapters = ref([])
 const status = ref('loading')
 const errorMessage = ref('')
 const selected = ref(null)
+const detailArtwork = ref(null)
 const booths = ref([])
 const selectedInstallation = ref(null)
 const appreciationOpen = ref(false)
@@ -57,6 +59,19 @@ function chooseBooth(installation, focus = true) {
   appreciationOpen.value = false
   if (focus) scene?.focusSlot(installation.slot)
   if (tour.playing.value || tour.progress.value > 0) { tour.pause(); tour.goto(0) }
+}
+function openArtworkInfo(art) {
+  if (!art) return
+  detailArtwork.value = art
+}
+function closeArtworkInfo() {
+  detailArtwork.value = null
+}
+function focusArtworkFromInfo(id) {
+  const art = catalog.value?.artworks.find(item => item.id === id)
+  if (!art) return
+  detailArtwork.value = null
+  chooseArtwork(art, true, false)
 }
 async function loadBooths() {
   try {
@@ -95,13 +110,17 @@ async function initScene() {
       benches: catalog.value.benches,
       installations: booths.value,
       onStatus: statusChanged,
-      onSelect: (art, context) => chooseArtwork(art, false, context?.source === 'appreciation'),
+      onSelect: (art, context) => {
+        chooseArtwork(art, false, context?.source === 'appreciation')
+        if (context?.source === 'appreciation') openArtworkInfo(art)
+      },
       onSelectInstallation: (installation, slot) => chooseBooth({ ...installation, slot: installation.slot || slot }, false),
       onFreeMoveChange: state => {
         freeMoveActive.value = Boolean(state?.active)
         freeMoveMode.value = state?.mode || ''
       },
     })
+    scene.setOverlayOpen(Boolean(detailArtwork.value))
     scene.start()
   } catch (error) { statusChanged('error', error.message) }
 }
@@ -117,6 +136,7 @@ onMounted(async () => {
     clock = window.setInterval(() => tour.tick(100), 100)
   } catch (error) { statusChanged('error', error.message) }
 })
+watch(detailArtwork, value => scene?.setOverlayOpen(Boolean(value)))
 watch(stageVisible, value => {
   if (value) {
     initScene().then(() => scene?.start())
@@ -233,6 +253,7 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
               <h3 class="observation-title">{{ text.artTask }}</h3>
               <p>{{ locale === 'zh' ? selected.lesson_zh : selected.lesson_en }}</p>
               <button class="read-source" @click="scene?.focusArtwork(selected)">{{ text.focus }} ↗</button>
+              <button class="read-source dossier-entry" @click="openArtworkInfo(selected)">{{ text.plaqueDetails }} ↗</button>
               <details class="rights">
                 <summary>{{ text.rights }}</summary>
                 <p>{{ locale === 'zh' ? selected.rights_zh : selected.rights_en }}</p>
@@ -248,6 +269,8 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
       </footer>
     </template>
   </ExperienceShell>
+
+  <ArtworkInfoDialog v-if="detailArtwork" :artwork="detailArtwork" @close="closeArtworkInfo" @focus-artwork="focusArtworkFromInfo" />
 
   <div v-if="activeQuiz" class="quiz-overlay" role="dialog" aria-modal="true" :aria-label="text.quiz" @keydown.esc="activeQuiz = false">
     <section class="quiz-card">
@@ -320,6 +343,7 @@ onBeforeUnmount(() => { window.clearInterval(clock); tour.pause(); scene?.dispos
 .appreciation h3, .observation-title { margin: 11px 0 6px; font-size: 12px; }
 .appreciation p { font-size: 12px; line-height: 1.85; }
 .read-source { padding: 0; border: 0; background: transparent; color: var(--primary); font-size: 12px; cursor: pointer; }
+.dossier-entry { display: block; margin-top: 7px; }
 .rights { margin-top: 16px; color: var(--text-faint); font-size: 10px; }
 .rights summary { cursor: pointer; }
 .rights p { font-size: 10px; }

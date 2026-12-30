@@ -78,6 +78,7 @@ export class MuseumScene extends ThreeDemo {
     this.onSelectSlot = o.onSelectSlot || (() => {})
     this.onFreeMoveChange = o.onFreeMoveChange || (() => {})
     this.pointerLocked = false
+    this.overlayOpen = false
     this.freeMoveFallback = false
     this.bounds = o.bounds || { x: 8.65, z: 12.45 }
     this.benches = o.benches || []
@@ -90,6 +91,8 @@ export class MuseumScene extends ThreeDemo {
     this.pitch = .03
     this.walkSpeed = 4.5
     this.flight = null
+    this.chandelierTargets = new Set()
+    this.chandelierSwing = { angle: 0, velocity: 0, direction: 1, elapsed: null }
     this.raycaster = new THREE.Raycaster()
     this.drag = null
     this.walkTouch = false
@@ -298,7 +301,7 @@ export class MuseumScene extends ThreeDemo {
         }
       })
       this.scene.add(this.model)
-      this.addChandelierGlow()
+      this.setupChandelier()
       this.buildSlotMarkers()
       if ((this.installations || []).length) this.buildInstallations()
       this.updateLook()
@@ -306,23 +309,45 @@ export class MuseumScene extends ThreeDemo {
       this.renderer.render(this.scene, this.camera)
       this.onStatus('ready')
     } catch (error) {
+      console.error('Artilus museum scene failed to load', error)
       if (!this.disposed) this.onStatus('error', error.message)
     }
   }
 
-  addChandelierGlow() {
-    const core = this.model?.getObjectByName('Chandelier_Core')
-    const position = new THREE.Vector3(0, 7.25, 0)
-    if (core) core.getWorldPosition(position)
-    // Visible inner light source: the GLB carries the emissive crystal lantern
-    // core and candle flames; this adds the real warm point light and halo.
+  setupChandelier() {
+    this.model.updateMatrixWorld(true)
+    this.scene.updateMatrixWorld(true)
+    const pivot = new THREE.Group()
+    pivot.name = 'ChandelierPendulum'
+    pivot.position.set(0, 9.10, 0)
+    this.scene.add(pivot)
+    this.chandelierGroup = pivot
+    // The ceiling rose is mounted to the vault; only the suspended chandelier
+    // and its crystal tiers swing around the attachment point.
+    const parts = []
+    this.model.traverse(obj => {
+      if (!obj.isMesh || !obj.name?.startsWith('Chandelier')) return
+      this.chandelierTargets.add(obj)
+      if (obj.name === 'Chandelier ceiling rose' || obj.name === 'Chandelier rose boss' ||
+          /^Chandelier[ _](ceiling[ _]rose|rose[ _]boss|rose[ _](ring|ray))/.test(obj.name)) return
+      parts.push(obj)
+    })
+    // Don't detach nodes while Three.js is still traversing model.children.
+    for (const part of parts) pivot.attach(part)
+    const core = this.model.getObjectByName('Chandelier_Core')
+    const position = core
+      ? core.getWorldPosition(new THREE.Vector3())
+      : new THREE.Vector3(0, 7.25, 0)
+    pivot.worldToLocal(position)
+    // Visit raycasting detects every crystal/flame mesh, while the emissive
+    // inner lantern and glow follow the same moving parent as the chandelier.
     const lamp = new THREE.PointLight(0xffe0aa, 130, 34, 1.6)
     lamp.position.copy(position)
     lamp.name = 'ChandelierWarmLight'
     this.chandelierBaseIntensity = lamp.intensity
     this.chandelierPhase = 0
     this.chandelierLight = lamp
-    this.scene.add(lamp)
+    pivot.add(lamp)
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({
       map: chandelierGlowTexture(),
       color: 0xffe7bf,
@@ -335,13 +360,13 @@ export class MuseumScene extends ThreeDemo {
     halo.scale.set(4.4, 4.4, 1)
     halo.name = 'ChandelierGlow'
     this.chandelierGlow = halo
-    this.scene.add(halo)
+    pivot.add(halo)
   }
 
   bindControls() {
     const canvas = this.renderer.domElement
     canvas.tabIndex = 0
-    canvas.setAttribute('aria-label', 'Interactive museum: WASD to walk, drag to look, click a painting or its information podium')
+    canvas.setAttribute('aria-label', 'Interactive museum: WASD to walk, drag to look, click a painting or its information podium, click the chandelier to swing it')
     this.listeners = []
     const listen = (element, name, fn, options) => {
       element.addEventListener(name, fn, options)
@@ -380,6 +405,7 @@ export class MuseumScene extends ThreeDemo {
     })
     listen(canvas, 'pointercancel', () => { this.drag = null })
     listen(window, 'keydown', event => {
+      if (this.overlayOpen) return
       if (event.code === 'Escape' && this.freeMoveFallback) {
         this.exitDragLookFallback()
         return
@@ -413,6 +439,7 @@ export class MuseumScene extends ThreeDemo {
   }
 
   look(dx, dy) {
+    if (this.overlayOpen) return
     // Direct, user-driven camera look stays available even under reduced motion;
     // only automatic camera flights are shortened elsewhere.
     this.flight = null
@@ -465,9 +492,73 @@ export class MuseumScene extends ThreeDemo {
     }
   }
 
+  setOverlayOpen(open) {
+    this.overlayOpen = Boolean(open)
+    if (!this.overlayOpen) return
+    this.keys.clear()
+    this.drag = null
+    this.flight = null
+    if (document.pointerLockElement === this.renderer.domElement) document.exitPointerLock?.()
+  }
+
   setWalk(key, pressed) {
+    if (this.overlayOpen) return
     if (pressed) { this.flight = null; this.keys.add(key) }
     else this.keys.delete(key)
+  }
+
+  swingChandelier() {
+    const swing = this.chandelierSwing
+    swing.direction *= -1
+    if (REDUCED_MOTION) {
+      // Respect reduced motion: give direct visual feedback without the
+      // subsequent large pendulum oscillation.
+      swing.angle = swing.direction * .18
+      swing.velocity = 0
+      swing.elapsed = null
+      this.updateChandelierSwing(0)
+      return
+    }
+    swing.elapsed = 0
+    swing.velocity = THREE.MathUtils.clamp(swing.velocity + swing.direction * 2.8, -3.4, 3.4)
+  }
+
+  updateChandelierSwing(dt) {
+    if (!this.chandelierGroup) return
+    const swing = this.chandelierSwing
+    if (REDUCED_MOTION) {
+      this.chandelierGroup.rotation.z = swing.angle
+      this.chandelierGroup.rotation.x = swing.angle * .16
+      return
+    }
+    if (swing.elapsed === null) return
+    // One click starts a finite sway cycle. The spring follows natural damping
+    // first, then a smooth tail-off guarantees an exact, permanent upright stop.
+    swing.elapsed += Math.max(0, Math.min(dt || 0, .05)) * 1000
+    let remaining = Math.max(0, Math.min(dt || 0, .05))
+    while (remaining > 0) {
+      const step = Math.min(remaining, 1 / 120)
+      swing.velocity += (-7.8 * swing.angle - 1.15 * swing.velocity) * step
+      swing.angle += swing.velocity * step
+      remaining -= step
+    }
+    if (Math.abs(swing.angle) < .0005 && Math.abs(swing.velocity) < .005) {
+      swing.angle = 0
+      swing.velocity = 0
+    }
+    let angle = swing.angle
+    if (swing.elapsed > 4000) {
+      const phase = Math.min((swing.elapsed - 4000) / 1600, 1)
+      angle *= 1 - phase * phase * (3 - 2 * phase)
+    }
+    if (swing.elapsed >= 5600) {
+      swing.angle = 0
+      swing.velocity = 0
+      swing.elapsed = null
+      angle = 0
+    }
+    this.chandelierGroup.rotation.z = angle
+    this.chandelierGroup.rotation.x = angle * .16
   }
 
   artworkForObject(object) {
@@ -488,7 +579,8 @@ export class MuseumScene extends ThreeDemo {
     )
     this.raycaster.setFromCamera(point, this.camera)
     const selectable = [
-      ...(this.options.artworks || []).flatMap(art => [
+      ...(this.chandelierTargets || []),
+      ...(this.options?.artworks || []).flatMap(art => [
         this.model?.getObjectByName(`${art.mesh}_Artwork`),
         this.model?.getObjectByName(`${art.mesh}_Info_Plaque`),
       ]).filter(Boolean),
@@ -496,6 +588,10 @@ export class MuseumScene extends ThreeDemo {
       ...(this.showSlots ? (this.slotPickables || []) : []),
     ]
     for (const hit of this.raycaster.intersectObjects(selectable, true)) {
+      if (this.chandelierTargets?.has(hit.object)) {
+        this.swingChandelier()
+        return
+      }
       const match = this.artworkForObject(hit.object)
       if (match) { this.focusArtwork(match.art); this.onSelect(match.art, { source: match.source }); return }
       const installation = this.dataForObject(hit.object, 'installation')
@@ -578,6 +674,7 @@ export class MuseumScene extends ThreeDemo {
       this.updateLook()
       if (t === 1) this.flight = null
     }
+    this.updateChandelierSwing(dt)
     if (!REDUCED_MOTION && this.chandelierLight) {
       this.chandelierPhase = (this.chandelierPhase || 0) + (Number.isFinite(dt) ? dt : 0)
       const pulse = 1 + Math.sin(this.chandelierPhase * 2.1) * .025 + Math.sin(this.chandelierPhase * 5.3) * .012
