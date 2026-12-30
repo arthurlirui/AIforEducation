@@ -102,6 +102,51 @@ def textured_material(name, image_path, roughness=.5, metallic=0.,
     return m
 
 
+def han_baiyu_textures():
+    """Fine white jade marble, pale-grey veining and hairline floor joints."""
+    field = OUT / "textures"
+    natural = bpy.data.images.load(str(SOURCE / "textures" / "WainscotCreamMarble.jpg"))
+    width, height = natural.size
+    pixels = np.empty(width * height * 4, dtype=np.float32)
+    natural.pixels.foreach_get(pixels)
+    stone = pixels.reshape(height, width, 4).copy()
+    luminance = np.mean(stone[:, :, :3], axis=2)
+    # Retain the real stone's fine veins, but remove its ochre cast and strong
+    # mineral contrast so the dome and paving read as polished Han-baiyu.
+    shade = .855 + (luminance - float(np.median(luminance))) * .63
+    shade -= np.maximum(.57 - luminance, 0) * .36
+    stone[:, :, :3] = np.clip(shade, .66, .94)[:, :, None] * np.array([1.002, 1., .984])
+    stone_path = field / "HanBaiyuMarble.png"
+    image = bpy.data.images.new("HanBaiyuMarble", width=width, height=height)
+    image.pixels.foreach_set(stone.ravel())
+    image.filepath_raw = str(stone_path)
+    image.file_format = "PNG"
+    image.save()
+    image.pack()
+
+    size = width * 2
+    paving = np.empty((size, size, 4), dtype=np.float32)
+    for row in range(2):
+        for col in range(2):
+            slab = np.flipud(stone) if (row + col) % 2 else np.fliplr(stone)
+            if row != col:
+                slab = slab[:, :, :].transpose(1, 0, 2)
+            paving[row*height:(row+1)*height, col*width:(col+1)*width] = slab
+    joint = max(1, round(width * .002))
+    coords = np.arange(size)
+    joint_mask = (coords < joint) | (coords == width)
+    paving[:, joint_mask, :3] = np.array([.70, .72, .70])
+    paving[joint_mask, :, :3] = np.array([.70, .72, .70])
+    paving_path = field / "HanBaiyuFloor.png"
+    floor = bpy.data.images.new("HanBaiyuFloor", width=size, height=size)
+    floor.pixels.foreach_set(paving.ravel())
+    floor.filepath_raw = str(paving_path)
+    floor.file_format = "PNG"
+    floor.save()
+    floor.pack()
+    return stone_path, paving_path
+
+
 def mesh_obj(name, verts, faces, mat, uvs=None):
     mesh = bpy.data.meshes.new(name)
     mesh.from_pydata(verts, [], faces)
@@ -453,24 +498,43 @@ def build_gallery():
     bronze = material("Dark antique gilt", "60503B", .32, .54)
     dark = material("Walnut frame", "221D1A", .4)
     marble_a = material("Honed cream marble", "D7CCB3", .29)
-    floor_mat = textured_material("Grand teal-and-cream marble floor", textures / "GrandFloorTiles.jpg", .17, .04)
+    marble_path, floor_path = han_baiyu_textures()
+    floor_mat = textured_material("Polished Han-baiyu marble paving", floor_path, .36, 0., specular=.18)
+    grout_mat = material("Recessed warm-grey marble joints", "A9AAA3", .58)
+    vault_mat = textured_material("Fine Han-baiyu marble vault", marble_path, .42, 0., specular=.20)
     border_mat = material("Deep green-black marble border", "182C31", .2, .06)
     wall_mat = textured_material("Petrol-blue damask silk wall", textures / "TealDamaskWall.jpg", .56, .04)
     dado_mat = textured_material("Honed cream marble dado", textures / "WainscotCreamMarble.jpg", .26)
-    roof = material("Barrel vault blue", "24444C", .75)
     box("Marble foundation", (0,0,-.22), (2*W+.6,2*D+.6,.4), marble_a)
-    # CC0 Tiles081 marble quatrefoil field, framed by dark stone and brass inlay.
+    # Pale marble paving with 1.5 m slabs, fine joints and restrained gold inlay.
     inset = .85
     fx0, fx1, fy0, fy1 = -W + inset, W - inset, -D + inset, D - inset
-    floor_tile = 5.0
-    mesh_obj("Grand checkered marble floor", [
-        (fx0, fy0, .012), (fx1, fy0, .012), (fx1, fy1, .012), (fx0, fy1, .012),
-    ], [(0, 1, 2, 3)], floor_mat, [
-        (fx0 / floor_tile + .125, fy0 / floor_tile + .125),
-        (fx1 / floor_tile + .125, fy0 / floor_tile + .125),
-        (fx1 / floor_tile + .125, fy1 / floor_tile + .125),
-        (fx0 / floor_tile + .125, fy1 / floor_tile + .125),
-    ])
+    floor_tile = 1.5
+    mesh_obj("Marble paving joint bed", [
+        (fx0, fy0, .004), (fx1, fy0, .004), (fx1, fy1, .004), (fx0, fy1, .004),
+    ], [(0, 1, 2, 3)], grout_mat)
+    # Actual four-millimetre slab joints stay visible under grazing light. Each
+    # slab samples a quadrant of the two-by-two marble atlas with a different
+    # orientation, rather than drawing a grid over one large planar texture.
+    floor_verts, floor_faces, floor_uvs = [], [], []
+    joint = .004
+    for ix in range(-8, 9):
+        for iy in range(-13, 14):
+            cx, cy = ix * floor_tile, iy * floor_tile
+            x0, x1 = cx - floor_tile/2 + joint/2, cx + floor_tile/2 - joint/2
+            y0, y1 = cy - floor_tile/2 + joint/2, cy + floor_tile/2 - joint/2
+            base = len(floor_verts)
+            floor_verts.extend([(x0,y0,.012), (x1,y0,.012), (x1,y1,.012), (x0,y1,.012)])
+            floor_faces.append(tuple(base + k for k in range(4)))
+            cell_u, cell_v = (ix % 2)/2, (iy % 2)/2
+            flip_x, flip_y = (ix + iy) % 2 == 0, ix % 3 == 0
+            for u, v in ((0,0), (1,0), (1,1), (0,1)):
+                if flip_x:
+                    u = 1-u
+                if flip_y:
+                    v = 1-v
+                floor_uvs.append((cell_u + u/2, cell_v + v/2))
+    mesh_obj("Grand checkered marble floor", floor_verts, floor_faces, floor_mat, floor_uvs)
     box_batch("Deep marble floor border", [
         ((0, (fy1 + D) / 2, -.004), (2*W, inset, .036), 0),
         ((0, -(fy1 + D) / 2, -.004), (2*W, inset, .036), 0),
@@ -526,18 +590,36 @@ def build_gallery():
         (13.4, -D + .45/2 + .012, 1.3), (-13.4, -D + .45/2 + .012, 1.3),
         (-13.4, -D + .45/2 + .012, 4.8), (13.4, -D + .45/2 + .012, 4.8),
     ], wall_mat, 26.8/damask_tile, 3.5/damask_tile)
-    # Barrel vault, overlaid with measured ribs and gilded inner arch bands.
+    # Dense enough to keep the silhouette continuous, with smooth vertex normals
+    # exported to glTF; no flat-shaded highlights across the long barrel surface.
+    angular_segments, length_segments = 256, 80
+    roof_texture_metres = 2.6
+    arc = [0.]
+    previous = None
+    for i in range(angular_segments + 1):
+        theta = math.pi * i / angular_segments
+        point = Vector((W*math.cos(theta), 4.8 + 4.6*math.sin(theta)))
+        if previous is not None:
+            arc.append(arc[-1] + (point - previous).length)
+        previous = point
     verts, faces, uvs = [], [], []
-    for y in (-D,D):
-        for i in range(41):
-            theta = math.pi*i/40
-            verts.append((W*math.cos(theta), y, 4.8+4.6*math.sin(theta)))
-            uvs.append((i/40, (y+D)/(2*D)))
-    faces.extend((i, i+1, i+42, i+41) for i in range(40))
-    mesh_obj("Elliptical gallery vault", verts, faces, roof, uvs)
+    for j in range(length_segments + 1):
+        y = -D + 2*D * j / length_segments
+        for i in range(angular_segments + 1):
+            theta = math.pi * i / angular_segments
+            verts.append((W*math.cos(theta), y, 4.8 + 4.6*math.sin(theta)))
+            uvs.append((arc[i] / roof_texture_metres, (y + D) / roof_texture_metres))
+    row = angular_segments + 1
+    faces.extend(
+        (j*row + i, j*row + i+1, (j+1)*row + i+1, (j+1)*row + i)
+        for j in range(length_segments) for i in range(angular_segments)
+    )
+    vault = mesh_obj("Elliptical gallery vault", verts, faces, vault_mat, uvs)
+    for polygon in vault.data.polygons:
+        polygon.use_smooth = True
     for y in (-15,-9,-3,3,9,15):
-        tube("Vault limestone rib", arch_points(0,y,4.8,W,4.6), .12, ivory)
-        tube("Vault gilded inner edge", arch_points(0,y-.035,4.76,W-.18,4.51), .032, gold)
+        tube("Vault limestone rib", arch_points(0,y,4.8,W,4.6,steps=128), .12, ivory)
+        tube("Vault gilded inner edge", arch_points(0,y-.035,4.76,W-.18,4.51,steps=128), .032, gold)
     # Longitudinal coffers and gold fillets.
     for fraction in (-.75,-.5,-.25,0,.25,.5,.75):
         x = W*fraction
@@ -553,7 +635,7 @@ def build_gallery():
             box("Pilaster base", (x-side*.02,y,1.2), (.64,.75,.24), pale, .035)
             box("Corinthian capital", (x-side*.03,y,4.46), (.77,.87,.24), pale, .025)
             box("Capital gilded detail", (x-side*.05,y,4.61), (.82,.92,.055), gold)
-    # 18 framed works spaced in equal gaps inside the eleven-metre bays between
+    # 21 framed works spaced in equal gaps inside the eleven-metre bays between
     # fitting rooms, pilasters and rentable booth positions (market.json).
     exhibits = [
         # Far end wall: equal gaps around the symmetric Starry Night frame.
@@ -594,9 +676,15 @@ def build_gallery():
          ("Portrait of a Young Man", "Giovanni Bellini", "c. 1480")),
         ("TormentOfSaintAnthony", "TheTormentOfSaintAnthony.jpg", (art_x,17.525,3.05), 2.4,3.3,(0,0,-math.pi/2),
          ("The Torment of Saint Anthony", "Michelangelo", "c. 1487–1488")),
-        # Entrance wall (y = -19.66)
-        ("CastelfrancoMadonna", "Madonna Enthroned with the Child between St. Francis and St. Libera.jpg", (0,entrance_y,3.05), 2.5,3.45,(0,0,math.pi),
+        # Entrance wall (y = -19.66): four works retain their source aspect ratios.
+        ("BattledoreShuttlecock", "BattledoreShuttlecock.jpg", (-9.6,entrance_y,3.05), 2.15,3.24,(0,0,math.pi),
+         ("Battledore and Shuttlecock", "Attribution under review", "Date unverified")),
+        ("CastelfrancoMadonna", "Madonna Enthroned with the Child between St. Francis and St. Libera.jpg", (-3.2,entrance_y,3.05), 2.5,3.45,(0,0,math.pi),
          ("Castelfranco Madonna", "Giorgione", "c. 1503–1504")),
+        ("AntonyCleopatra", "antony.jpg", (3.2,entrance_y,3.05), 4.35,3.09,(0,0,math.pi),
+         ("Antony and Cleopatra", "Lawrence Alma-Tadema", "1883")),
+        ("SonjaKnips", "SonjaKnips.jpg", (9.6,entrance_y,3.05), 3.17,3.20,(0,0,math.pi),
+         ("Portrait of Sonja Knips", "Gustav Klimt", "1898")),
     ]
     for name, filename, loc, width, height, rot, caption in exhibits:
         # The painting mesh faces local -Y; both texture and its reading podium

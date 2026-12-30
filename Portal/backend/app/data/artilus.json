@@ -735,12 +735,12 @@
       "image": "/artilus/paintings/castelfranco-madonna.jpg",
       "color": "#8f5b4d",
       "camera": [
-        0,
+        -3.2,
         2.9,
         14.9
       ],
       "target": [
-        0,
+        -3.2,
         3.05,
         19.66
       ],
@@ -988,6 +988,168 @@
         ]
       },
       "asset": "/media/images/TheTormentOfSaintAnthony.jpg",
+      "rights_status": "original_public_domain_digital_source_pending",
+      "rights_zh": "原作为公共领域；本地数字图像的来源及复制授权尚待核验，仅限本地项目演示。",
+      "rights_en": "The original artwork is public domain. The source and reproduction rights of this local digital file still require verification; local demonstration only."
+    },
+    {
+      "id": "battledore-shuttlecock",
+      "mesh": "BattledoreShuttlecock",
+      "title_zh": "板羽球游戏",
+      "title_en": "Battledore and Shuttlecock",
+      "artist_zh": "作者归属待核验",
+      "artist_en": "Attribution under review",
+      "year": "年代待核验",
+      "collection": "作者、年代与馆藏信息待核验",
+      "source_url": null,
+      "image": "/artilus/paintings/battledore-shuttlecock.jpg",
+      "color": "#aaa695",
+      "camera": [
+        -9.6,
+        2.9,
+        14.9
+      ],
+      "target": [
+        -9.6,
+        3.05,
+        19.66
+      ],
+      "lesson_zh": "沿着地砖寻找室内空间的深度，再比较四个人物的动作、视线与明暗层次。",
+      "lesson_en": "Follow the floor tiles into the room, then compare the four figures' gestures, gazes and tonal contrasts.",
+      "appreciation": {
+        "sections": [
+          {
+            "id": "overview",
+            "title_zh": "球拍举起的瞬间",
+            "title_en": "The Moment the Racket Rises",
+            "text_zh": "室内四个人物共同参与一场轻松的游戏：中央白衣女子侧身举起球拍，视线追向画面上方；左侧女孩抬手回应，右侧坐着的人物抱着孩子。画题中的 Battledore and Shuttlecock 指早期的板羽球游戏，球拍与羽毛球是其核心道具。人物关系保持开放，不必把她们猜成某个确定的家庭故事；先观察四个人如何通过视线、动作与间距连在一起。",
+            "text_en": "Four people share an indoor game: the woman in white raises a battledore and follows its flight, a girl answers with a lifted hand, and a seated figure holds a child. The title names an early racket-and-shuttlecock pastime. Their exact relationships need not be invented; begin with the way gaze, gesture and spacing connect the four figures across the room."
+          },
+          {
+            "id": "visual",
+            "title_zh": "白衣、地砖与室内透视",
+            "title_en": "White Dresses, Tiles and Interior Perspective",
+            "text_zh": "几组白色衣裙并不相同：球拍旁的薄纱、左侧较直的裙身与右侧柔软的织物各有边缘和阴影，褐色软垫与门口暗部把它们从背景中分出。地面方砖形成向室内退去的斜线，柱廊、门框和家具则建立纵横方向。试试从最近的一块砖看向远处门洞，空间的深度并不只靠人物大小，还来自这些建筑线条的汇聚。",
+            "text_en": "The white textiles are not treated as one flat shape: gauzy sleeves, straighter skirts and softer folds each carry distinct edges and shadows, while ochre upholstery and the dark doorway separate them from the wall. Floor tiles run diagonally into the room as columns, door frames and furniture set cross-directions. Follow a nearby tile toward the distant doorway: architectural convergence, as much as figure scale, creates the interior's depth."
+          },
+          {
+            "id": "context",
+            "title_zh": "从板羽球到现代羽毛球",
+            "title_en": "From Battledore to Badminton",
+            "text_zh": "板羽球用浅色木框球拍击打带羽毛的 shuttlecock，是现代羽毛球运动的历史前身之一；它也常出现在近代欧洲室内与郊游题材绘画中。此幅本地数字文件的文件名只提供了画题，现有资料不足以可靠确认作者、年代和馆藏。展签因此保留“归属及年代待核验”，赏析仅讨论可以直接看见的服饰、动作和空间，并把图像来源核验列为后续工作。",
+            "text_en": "Battledore and shuttlecock, played with a light racket and feathered projectile, is one of the historical antecedents of badminton and also appears in European scenes of domestic and outdoor recreation. The local file supplies a title but not enough reliable evidence for an attribution, date or collection. The label therefore marks these points as under review; this reading stays with visible clothing, movement and space while source verification remains outstanding."
+          }
+        ]
+      },
+      "asset": "/media/images/BattledoreShuttlecock.jpg",
+      "rights_status": "original_public_domain_digital_source_pending",
+      "rights_zh": "原作为公共领域；本地数字图像的来源及复制授权尚待核验，仅限本地项目演示。",
+      "rights_en": "The original artwork is public domain. The source and reproduction rights of this local digital file still require verification; local demonstration only."
+    },
+    {
+      "id": "sonja-knips",
+      "mesh": "SonjaKnips",
+      "title_zh": "索尼娅·克尼普斯肖像",
+      "title_en": "Portrait of Sonja Knips",
+      "artist_zh": "古斯塔夫·克里姆特",
+      "artist_en": "Gustav Klimt",
+      "year": "1898",
+      "collection": "维也纳美景宫奥地利画廊",
+      "source_url": "https://sammlung.belvedere.at/",
+      "image": "/artilus/paintings/sonja-knips.jpg",
+      "color": "#b5828c",
+      "camera": [
+        9.6,
+        2.9,
+        14.9
+      ],
+      "target": [
+        9.6,
+        3.05,
+        19.66
+      ],
+      "lesson_zh": "找出画面中最小却最醒目的红色细节，再比较面部、衣料与深色背景的不同画法。",
+      "lesson_en": "Find the smallest but most insistent red accent, then compare the handling of face, fabric and dark ground.",
+      "appreciation": {
+        "sections": [
+          {
+            "id": "overview",
+            "title_zh": "暗影中的粉色肖像",
+            "title_en": "A Pink Portrait against Shadow",
+            "text_zh": "索尼娅·克尼普斯坐在画面右侧，浅粉色长裙向左下方铺开，上方的花枝从画边伸入。她的脸、立领和胸前衣料细节最清晰，裙摆则以较长的笔触顺着身体与座椅的方向展开。一只手靠近腰间，另一只手握着一块醒目的红色物品。先从这块红色与面部的视线出发，再看画家如何把近处的清晰和远处的放松并置。",
+            "text_en": "Sonja Knips sits at the right, her pale-pink dress spreading toward the lower left while flowering branches enter from above. Her face, standing collar and bodice carry the sharpest description; longer strokes open out through the skirt. One hand rests near her waist and the other holds a small but insistent red accent. Start with that accent and her gaze, then notice the contrast between close description and looser surrounding paint."
+          },
+          {
+            "id": "visual",
+            "title_zh": "华丽衣料与凝视的平衡",
+            "title_en": "Balancing Sumptuous Cloth and a Direct Gaze",
+            "text_zh": "深色背景占去画面的大半，却没有成为空白的配角：左侧冷暖交叠的暗色把裙子推向亮处，右上方花朵则在面部周围形成较细的节奏。画家的处理重点并不平均分配，目光、鼻唇和手部比宽大裙摆更清晰，让观者先遇到人物，再回到衣饰的丰富质感。粉红色的明度很高，但灰调使其没有脱离整幅画的沉着气氛。",
+            "text_en": "The dark ground fills much of the canvas but is no inert backdrop: layered cool and warm notes at the left push the dress forward, while blossoms set a finer rhythm around the head above right. Detail is not distributed evenly. Eyes, nose, lips and hands are more closely described than the broad skirt, so the sitter is encountered before the ornament. The pink is luminous yet greyed enough to remain within the portrait's restrained atmosphere."
+          },
+          {
+            "id": "context",
+            "title_zh": "分离派前夕的克里姆特",
+            "title_en": "Klimt before the Secession",
+            "text_zh": "古斯塔夫·克里姆特于1898年画下这幅索尼娅·克尼普斯肖像，作品现由维也纳美景宫收藏。它作于维也纳分离派成立之后不久、克里姆特著名“金色风格”形成之前，仍能看到19世纪末社会肖像的体态与华服，也显示了疏松笔触和图案化背景带来的变化。将它与克里姆特后来的肖像比较，可以观察平面装饰性如何逐步增强，而不必把这幅早期作品直接归入金色时期。",
+            "text_en": "Gustav Klimt painted this portrait of Sonja Knips in 1898; the work is held by the Belvedere in Vienna. Made shortly after the Vienna Secession's formation and before Klimt's best-known golden manner, it retains the bearing and sumptuous dress of a late nineteenth-century society portrait while looser strokes and a pattern-like ground signal change. Compare it with later portraits to see flattened ornament increase without assigning this earlier work itself to the golden period."
+          }
+        ]
+      },
+      "asset": "/media/images/SonjaKnips.jpg",
+      "rights_status": "original_public_domain_digital_source_pending",
+      "rights_zh": "原作为公共领域；本地数字图像的来源及复制授权尚待核验，仅限本地项目演示。",
+      "rights_en": "The original artwork is public domain. The source and reproduction rights of this local digital file still require verification; local demonstration only."
+    },
+    {
+      "id": "antony-cleopatra",
+      "mesh": "AntonyCleopatra",
+      "title_zh": "安东尼与克里奥帕特拉的会面",
+      "title_en": "The Meeting of Antony and Cleopatra",
+      "artist_zh": "劳伦斯·阿尔玛-塔德玛",
+      "artist_en": "Lawrence Alma-Tadema",
+      "year": "1883",
+      "collection": "馆藏信息待核验",
+      "source_url": null,
+      "image": "/artilus/paintings/antony-cleopatra.jpg",
+      "color": "#9a7b52",
+      "camera": [
+        3.2,
+        2.9,
+        14.9
+      ],
+      "target": [
+        3.2,
+        3.05,
+        19.66
+      ],
+      "lesson_zh": "从帷幕两侧分别寻找两位主角，观察织物、视线与冷暖色彩怎样连接他们。",
+      "lesson_en": "Find both principals beyond the curtains and see how drapery, gazes and warm–cool colour connect them.",
+      "appreciation": {
+        "sections": [
+          {
+            "id": "overview",
+            "title_zh": "帘幕内外的相遇",
+            "title_en": "A Meeting across the Curtains",
+            "text_zh": "画面把埃及王后克里奥帕特拉与罗马将军安东尼放在两种空间里：她斜倚在装饰华丽的船舱中，白色长袍顺着躺椅展开；安东尼身披白衣，站在外侧临水的一边。两人的视线越过帘幕与船舷相接，周围随从、乐手和船工让这场相遇带有公开仪式的气氛。先分别找出主角，再观察他们之间的距离如何成为叙事的一部分。",
+            "text_en": "Cleopatra and the Roman general Antony occupy contrasting spaces: she reclines inside an opulent barge, her white drapery continuing along the couch, while he stands at the water's edge outside. Their gazes cross curtains and rail as attendants, musicians and boatmen give the encounter a public, ceremonial character. Locate the two principals first, then consider how the space between them becomes part of the story."
+          },
+          {
+            "id": "visual",
+            "title_zh": "织物构成的舞台",
+            "title_en": "A Stage Made of Drapery",
+            "text_zh": "厚重帷幕从上方垂落并在两侧扎起，像剧场幕布一样把中央场面框住。褐色织物的纵向褶皱与人物衣袍的白色曲线相互对照，豹纹、花环、镶嵌和金属器表面提供密集的小尺度节奏。外侧的水色与天空较清冷，衬出船舱的暖金。观看时可以比较：画面让多少细节服务奢华，又用多少留白般的亮色让两位主角仍然清楚。",
+            "text_en": "Heavy curtains drop from above and knot back at either side, framing the scene like a theatre. Their vertical brown folds answer the pale curves of the figures' robes, while leopard pattern, garlands, inlay and metalwork supply a finer ornamental rhythm. Cooler blues of water and sky outside set off the cabin's warm gold. Notice which details build opulence, and which broad light accents keep the two principals legible amid it."
+          },
+          {
+            "id": "context",
+            "title_zh": "维多利亚时代的历史想象",
+            "title_en": "A Victorian Vision of Antiquity",
+            "text_zh": "英国画家劳伦斯·阿尔玛-塔德玛在1883年创作《安东尼与克里奥帕特拉的会面》，以古代地中海历史为题材。作品依据古典故事展开，但舟船布置、服饰和室内陈设属于19世纪画家对古代世界的视觉重构，不是一张历史现场的记录。把它当作历史画来欣赏时，可以同时追问：哪些元素建立考古般的真实感，哪些元素又在组织一场为当时观众设计的戏剧化观看。",
+            "text_en": "The British painter Lawrence Alma-Tadema made The Meeting of Antony and Cleopatra in 1883, returning to the ancient Mediterranean for its subject. The picture develops a classical story, but its vessel, dress and furnishings are a nineteenth-century visual reconstruction rather than a record of the historical event. Read it as history painting by asking both which details create an archaeologically inflected sense of authenticity and which stage an opulent spectacle for a Victorian audience."
+          }
+        ]
+      },
+      "asset": "/media/images/antony.jpg",
       "rights_status": "original_public_domain_digital_source_pending",
       "rights_zh": "原作为公共领域；本地数字图像的来源及复制授权尚待核验，仅限本地项目演示。",
       "rights_en": "The original artwork is public domain. The source and reproduction rights of this local digital file still require verification; local demonstration only."

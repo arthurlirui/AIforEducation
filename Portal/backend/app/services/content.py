@@ -6,11 +6,9 @@ from functools import lru_cache
 from pathlib import Path
 
 from ..schemas import Paper, Project
+from .artilus import catalog as artilus_catalog
 
 DATA_DIR = Path(__file__).resolve().parents[1] / "data"
-
-# 共享名画素材数 (About 展示用; 仓库根 images/ 的固定事实)
-SHARED_PAINTINGS = 18
 
 
 @lru_cache(maxsize=4)
@@ -47,5 +45,5 @@ def stats() -> dict:
     return {
         "projects": len(projects()),
         "papers": len(papers()),
-        "paintings": SHARED_PAINTINGS,
+        "paintings": len(artilus_catalog()["artworks"]),
     }

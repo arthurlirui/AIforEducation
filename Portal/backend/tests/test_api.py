@@ -85,7 +85,7 @@ def test_stats(client):
     r = client.get("/api/stats")
     assert r.status_code == 200
     s = r.json()
-    assert s == {"projects": 9, "papers": 5, "paintings": 18}
+    assert s == {"projects": 9, "papers": 5, "paintings": 21}
 
 
 def test_data_files_schema_valid():

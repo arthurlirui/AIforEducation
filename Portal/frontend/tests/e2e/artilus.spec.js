@@ -72,8 +72,8 @@ test('Artilus homepage and museum are genuinely interactive', async ({ page }) =
   expect(errors).toEqual([])
 })
 
-test('all eighteen artworks have real frames and complete bilingual appreciations', async ({ page }) => {
-  test.setTimeout(180_000)
+test('all twenty-one artworks have real frames and complete bilingual appreciations', async ({ page }) => {
+  test.setTimeout(240_000)
   const errors = []
   page.on('pageerror', error => errors.push(error.message))
   await page.goto('/experience/gallery')
@@ -86,11 +86,24 @@ test('all eighteen artworks have real frames and complete bilingual appreciation
   expect(glb.subarray(0, 4).toString()).toBe('glTF')
   const model = JSON.parse(glb.subarray(20, 20 + glb.readUInt32LE(12)).toString('utf8'))
   const names = model.nodes.map(node => node.name || '')
-  expect(catalog.artworks).toHaveLength(18)
-  // 18 painting textures plus the CC0 floor, damask wall and marble dado maps.
-  expect(model.images).toHaveLength(catalog.artworks.length + 3)
+  expect(catalog.artworks).toHaveLength(21)
+  // Painting textures plus CC0 damask/dado and both Han-baiyu derivatives.
+  expect(model.images).toHaveLength(catalog.artworks.length + 4)
+  const materialNames = model.materials.map(material => material.name || '')
+  expect(materialNames).toContain('Polished Han-baiyu marble paving')
+  expect(materialNames).toContain('Fine Han-baiyu marble vault')
   expect(names).toContain('Grand checkered marble floor')
+  expect(names).toContain('Elliptical gallery vault')
   expect(names).toContain('Chandelier_Core')
+  const floor = model.meshes.find(mesh => mesh.name === 'Grand checkered marble floor')
+  expect(model.accessors[floor.primitives[0].attributes.POSITION].count).toBe(4 * 17 * 27)
+  const vault = model.meshes.find(mesh => mesh.name === 'Elliptical gallery vault')
+  expect(vault).toBeTruthy()
+  expect(vault.primitives).toHaveLength(1)
+  expect(vault.primitives[0].attributes.NORMAL).toBeDefined()
+  for (const accessor of Object.values(vault.primitives[0].attributes)) {
+    expect(model.accessors[accessor].count).toBe(257 * 81)
+  }
 
   for (const art of catalog.artworks) {
     expect(names).toContain(`${art.mesh}_Artwork`)
@@ -111,7 +124,11 @@ test('all eighteen artworks have real frames and complete bilingual appreciation
       expect(section.title_zh && section.title_en && section.text_zh && section.text_en).toBeTruthy()
     }
     await page.locator('.work-list button', { hasText: art.title_zh }).click()
-    await expect(page.locator('.panel-eyebrow > span')).toHaveText('18')
+    if (['BattledoreShuttlecock', 'SonjaKnips', 'AntonyCleopatra'].includes(art.mesh)) {
+      await page.waitForTimeout(1800)
+      await record(page, `gallery-${art.id}`)
+    }
+    await expect(page.locator('.panel-eyebrow > span')).toHaveText('21')
     await page.getByRole('button', { name: '阅读作品赏析', exact: true }).click()
     await expect(page.locator('#artwork-appreciation article')).toHaveCount(art.appreciation.sections.length)
     expect((await page.locator('#artwork-appreciation').textContent()).length).toBeGreaterThan(80)
